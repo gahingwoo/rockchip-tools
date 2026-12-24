@@ -211,6 +211,11 @@ public sealed class SettingsService
                 string? inst = _devices.FindDeviceInstance(d.Driver);
                 return inst == null ? null : RegistryPaths.Enum + "\\" + inst + "\\Device Parameters";
             case "service_parameters":
+                // Never create the key of a driver that is not installed.
+                if (!_info.GetDriver(d.Driver).Present)
+                {
+                    return null;
+                }
                 return RegistryPaths.Services + "\\" + d.Driver + "\\Parameters";
             default:
                 string p = d.Path;

@@ -12,6 +12,11 @@ public sealed class WindowsRegistry : IRegistry
     {
         using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
         object? v = k?.GetValue(name);
+        if (v != null && v is not int)
+        {
+            // A value of another type is not "default": say so instead of hiding it.
+            throw new IOException("Registry value " + name + " is not a DWORD.");
+        }
         return v is int i ? unchecked((uint)i) : (uint?)null;
     }
 

@@ -141,6 +141,10 @@ public class SettingsTests
         Assert.Equal("device", data.GetProperty("restart").GetString());
         Assert.Equal(0u, rig.Reg.ReadDword(DeviceKey, "HdmiExtend"));
 
+        // A driver that is not installed never gets a key created for it.
+        Assert.Equal(ErrorCodes.DeviceNotFound, Code(rig.Helper("set", "npu.mode", "2")));
+        Assert.Null(rig.Reg.ReadDword(NpuKey, "Mode"));
+        rig.Info.PresentDrivers.Add("testnpu");
         rig.Helper("set", "npu.mode", "2");
         Assert.Equal(2u, rig.Reg.ReadDword(NpuKey, "Mode"));
         rig.Helper("set", "test.level", "10");

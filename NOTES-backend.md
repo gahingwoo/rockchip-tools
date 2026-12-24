@@ -18,5 +18,13 @@ Open, in order:
    audio) into `data/settings.json`; `--woa` check has no data yet.
 5. `update check/run`, `logs collect`, `boot list/set-default`, helper
    result file.
-6. Inventory rows with "?"; fan mode and start-once UEFI variables were
+6. Review (~/Desktop/rockchip-tools-review.md, B1 to B7). Fixed here,
+   not compiled: B3 (no key created for a driver that is not installed),
+   B4 (plain names only, hklm path only below SOFTWARE\\Rockchip* or
+   SOFTWARE\\RK3576), B7 for writes (a value of another type is an error;
+   `settings list` still shows it as default). Open: B1 one helper and
+   one grammar with main (`settings set --id X --value Y`, `rktool`),
+   B2 implement IToolBackend and match Models.cs field names, B6 keep
+   the registry write code out of the read-only exe, the missing tests.
+7. Inventory rows with "?"; fan mode and start-once UEFI variables were
    not found in the searched sources.

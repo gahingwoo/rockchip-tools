@@ -93,6 +93,48 @@ public sealed class SettingsFile
         }
     }
 
+    /// <summary>Letters, digits, underscore, dot and minus only.</summary>
+    private static bool IsPlainName(string s)
+    {
+        if (s.Length == 0)
+        {
+            return false;
+        }
+        foreach (char c in s)
+        {
+            bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+                || c == '_' || c == '.' || c == '-';
+            if (!ok)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>An hklm path must sit below SOFTWARE\Rockchip or SOFTWARE\RK3576, each part a plain name.</summary>
+    private static bool IsAllowedHklmPath(string path)
+    {
+        string[] parts = path.Split('\\');
+        if (parts.Length < 2 || !string.Equals(parts[0], "SOFTWARE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        if (!parts[1].StartsWith("Rockchip", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(parts[1], "RK3576", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        foreach (string part in parts)
+        {
+            if (!IsPlainName(part) || part == "." || part == "..")
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static SettingDef ParseSetting(JsonElement e)
     {
         if (e.ValueKind != JsonValueKind.Object)
@@ -116,9 +158,13 @@ public sealed class SettingsFile
         {
             throw Bad(id + ": only registry type dword is supported");
         }
-        if (valueName.Length == 0)
+        if (!IsPlainName(valueName))
         {
-            throw Bad(id + ": empty registry value name");
+            throw Bad(id + ": bad registry value name");
+        }
+        if (driver.Length != 0 && !IsPlainName(driver))
+        {
+            throw Bad(id + ": bad driver name");
         }
         switch (location)
         {
@@ -130,9 +176,9 @@ public sealed class SettingsFile
                 }
                 break;
             case "hklm":
-                if (path.Length == 0)
+                if (!IsAllowedHklmPath(path))
                 {
-                    throw Bad(id + ": hklm location needs a path");
+                    throw Bad(id + ": hklm path is not below an allowed key");
                 }
                 break;
             default:
