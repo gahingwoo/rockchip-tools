@@ -68,8 +68,9 @@ public sealed class FirmwareUpdater(IBoardProbe probe, IReleaseSource source, IF
         var board = await probe.ProbeAsync(ct).ConfigureAwait(false);
         if (board is null || BoardTable.Find(board.BoardId) is not BoardRelease row)
             return null;
-        FirmwareVersion.TryParse(board.FirmwareVersionText, out var installed);
-        var have = board.FirmwareVersionText is null ? null : installed;
+        FirmwareVersion? have = FirmwareVersion.TryParse(board.FirmwareVersionText, out var installed)
+            ? installed
+            : null;
         var releases = await source.GetReleasesAsync(row, ct).ConfigureAwait(false);
         var newest = ReleasePicker.Newest(releases, row, includePreRelease);
         if (newest is null)
