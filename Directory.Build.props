@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Project>
+  <PropertyGroup>
+    <!-- The one place with the version. CI builds add "-ci.<run>" and the commit. -->
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <Company>gahingwoo</Company>
+    <Product>Rockchip Tools</Product>
+    <Copyright>Copyright (c) 2026 Ga Hing Woo</Copyright>
+  </PropertyGroup>
+</Project>

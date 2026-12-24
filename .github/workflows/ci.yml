@@ -1,15 +1,20 @@
 # SPDX-License-Identifier: GPL-2.0-only
 name: ci
 
+# Tests, then packages for ARM64 and x64: an installer and a zip, installed,
+# started and removed again on a Windows of the same kind. A push to main
+# also replaces the rolling pre-release "ci" with them.
 on:
   push:
-    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Not on main: a cancel between removing and making the release loses it.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Only the publishing job may write.
 permissions:
   contents: read
 
@@ -23,7 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -31,43 +37,112 @@ jobs:
 
   build:
     needs: test
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: ARM64
-            rid: win-arm64
-          - platform: x64
-            rid: win-x64
+          - { platform: ARM64, arch: arm64 }
+          - { platform: x64, arch: x64 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
       - uses: microsoft/setup-msbuild@v2
 
+      - name: Version
+        shell: bash
+        run: |
+          base=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:\1:p' Directory.Build.props)
+          echo "VERSION=$base-ci.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "REVISION=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
       # The WinUI 3 XAML compiler needs msbuild, not dotnet build.
       - name: Build the window
-        run: msbuild src/RockchipTools.App/RockchipTools.App.csproj -restore -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=${{ matrix.rid }}
+        run: msbuild src/RockchipTools.App/RockchipTools.App.csproj -restore -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=win-${{ matrix.arch }} -p:Version=$env:VERSION -p:SourceRevisionId=$env:REVISION
 
-      - name: Publish the helper
-        run: dotnet publish src/RockchipTools.Helper/RockchipTools.Helper.csproj -c Release -r ${{ matrix.rid }} --self-contained false -o out/helper
+      # A native program: it needs no .NET, and no library from its folder.
+      - name: Build the helper
+        run: dotnet publish src/RockchipTools.Helper/RockchipTools.Helper.csproj -c Release -r win-${{ matrix.arch }} -o out/helper -p:Version=$env:VERSION -p:SourceRevisionId=$env:REVISION
 
-      # TODO(signing): sign out/helper/rktool-helper.exe here, before the
-      # upload. Not done yet: no certificate is set up for this repository.
-      # - name: Sign the helper
-      #   run: signtool sign /fd SHA256 /tr <timestamp url> /td SHA256 out/helper/rktool-helper.exe
+      - name: Files, installer, zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = 'pkg\Rockchip Tools'
+          $bin = Get-ChildItem "src\RockchipTools.App\bin\${{ matrix.platform }}\Release" -Recurse -Filter RockchipTools.exe | Select-Object -First 1
+          Copy-Item $bin.DirectoryName $app -Recurse
+          Copy-Item out\helper\rktool-helper.exe $app
+          Get-ChildItem $app -Recurse -Filter *.pdb | Remove-Item
+          # The licences of what comes along.
+          Copy-Item LICENSE "$app\LICENSE.txt"
+          $lic = New-Item -ItemType Directory "$app\licenses"
+          $sdk = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windowsappsdk" -Directory | Select-Object -First 1
+          foreach ($f in 'license.txt', 'NOTICE.txt') { if (Test-Path "$($sdk.FullName)\$f") { Copy-Item "$($sdk.FullName)\$f" "$lic\WindowsAppSDK-$f" } }
+          $net = Split-Path (Get-Command dotnet).Source
+          foreach ($f in 'LICENSE.txt', 'ThirdPartyNotices.txt') { Copy-Item "$net\$f" "$lic\dotnet-$f" }
+          Get-ChildItem $lic | Out-Host
+          $name = "rockchip-tools-app-$env:VERSION-win-${{ matrix.arch }}"
+          New-Item -ItemType Directory dist | Out-Null
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /WX /INPUTCHARSET UTF8 "/DVERSION=$env:VERSION" /DARCH=${{ matrix.arch }} "/DSOURCE=$PWD\$app" "/DOUTFILE=$PWD\dist\$name-setup.exe" installer\rockchip-tools.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis $LASTEXITCODE" }
+          Compress-Archive -Path $app -DestinationPath "dist\$name.zip" -CompressionLevel Optimal
+          Get-ChildItem dist | Out-Host
 
-      # Screenshots: open. They need an interactive x64 desktop session,
-      # which this job does not have, so nothing is attempted here.
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: rockchip-tools-${{ matrix.rid }}
-          path: |
-            src/RockchipTools.App/bin/${{ matrix.platform }}/Release/
-            out/helper/
+          name: package-${{ matrix.arch }}
+          path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  install:
+    name: Install, start, remove (${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-11-arm, arch: arm64 }
+          - { runner: windows-2022, arch: x64 }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-${{ matrix.arch }}
+          path: dist
+      - shell: pwsh
+        run: installer\check-install.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName
+
+  # Never for pull requests: only what is on main.
+  publish:
+    name: Rolling "ci" pre-release
+    needs: [build, install]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'gahingwoo/rockchip-tools'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: out
+      - name: Replace the ci release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          sha=${GITHUB_SHA::7}
+          printf '%s\n' "Development build of $sha. The window shows example data for now." "" \
+            "The files are not signed, so Windows SmartScreen warns when you open them." > notes.md
+          gh release delete ci --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create ci out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "CI build $sha $(date -u +%Y-%m-%d)" --notes-file notes.md

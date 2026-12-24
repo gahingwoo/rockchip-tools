@@ -17,6 +17,7 @@ public sealed partial class HelpPage : Page
     {
         ViewModel = new HelpViewModel(App.Backend);
         InitializeComponent();
+        VersionText.Text = string.Format(_strings.GetString("VersionText"), AppVersion.Text);
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ViewModel.ErrorCode)) ShowError();

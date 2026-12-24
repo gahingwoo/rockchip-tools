@@ -37,4 +37,7 @@
   <data name="ErrorText" xml:space="preserve">
     <value>错误：{0}</value>
   </data>
+  <data name="VersionText" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
 </root>
