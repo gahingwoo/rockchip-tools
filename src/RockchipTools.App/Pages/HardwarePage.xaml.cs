@@ -29,7 +29,7 @@ public sealed partial class HardwarePage : Page
     {
         try
         {
-            s_loader ??= new ResourceLoader("Hardware");
+            s_loader ??= Texts.Of("Hardware");
             return s_loader.GetString(key) ?? string.Empty;
         }
         catch (Exception)

@@ -2,7 +2,7 @@
 # check-install.ps1 -Setup <setup.exe>: install without questions, start the
 # window, look at what it loaded, uninstall, and look for what is left.
 # For CI only: it installs on the machine it runs on.
-param([Parameter(Mandatory = $true)][string]$Setup)
+param([Parameter(Mandatory = $true)][string]$Setup, [string]$Pictures)
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:ProgramW6432 'Rockchip Tools App'
 $lnk = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Rockchip Tools.lnk'
@@ -19,15 +19,44 @@ Get-ItemProperty $arp | Format-List DisplayName, DisplayVersion, EstimatedSize
 & "$dir\rktool-helper.exe" no such command
 if ($LASTEXITCODE -ne 2) { throw "helper: exit $LASTEXITCODE" }
 
-$app = Start-Process -FilePath "$dir\RockchipTools.exe" -PassThru
-Start-Sleep -Seconds 10
-$app.Refresh()
-if ($app.HasExited) {
-    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue | Format-List ProviderName, Message
-    throw "the window ended by itself, exit $($app.ExitCode)"
+$log = Join-Path $env:LOCALAPPDATA 'Rockchip Tools App\error.log'
+function Start-Window([string[]]$More, [int]$Seconds) {
+    $p = if ($More) { Start-Process -FilePath "$dir\RockchipTools.exe" -ArgumentList $More -PassThru }
+         else { Start-Process -FilePath "$dir\RockchipTools.exe" -PassThru }
+    Start-Sleep -Seconds $Seconds
+    $p.Refresh()
+    $ended = $p.HasExited
+    if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Write-Host }
+    if ($ended) { throw "the window ended by itself ($More), exit $($p.ExitCode)" }
+    if (Test-Path -LiteralPath $log) { throw "the window wrote an error ($More)" }
+    if ($p.MainWindowHandle -eq 0) { throw "no window ($More)" }
+    Write-Host "Running after $Seconds s ($More), title '$($p.MainWindowTitle)'"
+    $p
 }
-Write-Host "Running after 10 s, window title: '$($app.MainWindowTitle)'"
-if ($app.MainWindowHandle -eq 0) { throw 'no window' }
+# A picture of the screen, to look at.
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);'
+function Save-Picture($p, [string]$name) {
+    if (-not $Pictures) { return }
+    New-Item -ItemType Directory -Force $Pictures | Out-Null
+    $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    [Win.Api]::MoveWindow($p.MainWindowHandle, 0, 0, $s.Width, $s.Height, $true) | Out-Null
+    [Win.Api]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+    Start-Sleep -Seconds 2
+    $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
+    $g = [System.Drawing.Graphics]::FromImage($b)
+    $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
+    $b.Save((Join-Path $Pictures "$name.png"))
+}
+foreach ($lang in 'en-US', 'zh-Hans') {
+    foreach ($page in 'Overview', 'Updates', 'Hardware', 'Monitor', 'Disks', 'Help') {
+        $p = Start-Window @('--page', $page, '--lang', $lang) 6
+        Save-Picture $p "$page-$lang"
+        Stop-Process -InputObject $p -Force
+        Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+    }
+}
+$app = Start-Window @() 10
 
 # A fresh Windows has no .NET, no Windows App runtime and no Visual C++
 # runtime: every library has to be the app's own or part of Windows.
@@ -44,7 +73,7 @@ if ($bad) { $bad | Write-Host; throw 'the window uses libraries a fresh Windows 
 Start-Process -FilePath "$dir\uninstall.exe" -ArgumentList '/S' -Wait
 for ($n = 0; $n -lt 60 -and ((Test-Path -LiteralPath $dir) -or (Test-Path $arp)); $n++) { Start-Sleep -Seconds 1 }
 $left = @()
-foreach ($f in $dir, $lnk, $arp) { if (Test-Path -LiteralPath $f) { $left += $f } }
+foreach ($f in $dir, $lnk, $arp, (Split-Path $log)) { if (Test-Path -LiteralPath $f) { $left += $f } }
 if (Get-Process -Name RockchipTools -ErrorAction SilentlyContinue) { $left += 'the running window' }
 if ($left) { Get-ChildItem -LiteralPath $dir -Recurse -ErrorAction SilentlyContinue | Select-Object -First 20 | Out-Host; throw "left after the uninstall: $($left -join ', ')" }
 Write-Host 'Uninstalled, nothing left.'

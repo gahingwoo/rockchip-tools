@@ -9,7 +9,7 @@ namespace RockchipTools.App.Pages;
 
 public sealed partial class UpdatesPage : Page
 {
-    private readonly ResourceLoader _strings = new ResourceLoader("Updates");
+    private readonly ResourceLoader _strings = Texts.Of("Updates");
 
     public UpdatesViewModel ViewModel { get; }
 

@@ -118,7 +118,13 @@ jobs:
           name: package-${{ matrix.arch }}
           path: dist
       - shell: pwsh
-        run: installer\check-install.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName
+        run: installer\check-install.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName -Pictures pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.arch }}
+          path: pictures/
+          retention-days: 7
 
   # Never for pull requests: only what is on main.
   publish:

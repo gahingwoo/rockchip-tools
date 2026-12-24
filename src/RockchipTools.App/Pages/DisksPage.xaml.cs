@@ -9,7 +9,7 @@ namespace RockchipTools.App.Pages;
 
 public sealed partial class DisksPage : Page
 {
-    private readonly ResourceLoader _strings = new ResourceLoader("Disks");
+    private readonly ResourceLoader _strings = Texts.Of("Disks");
 
     public DisksViewModel ViewModel { get; }
 

@@ -11,8 +11,11 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Title = new ResourceLoader("Shell").GetString("AppTitle");
-        Nav.SelectedItem = Nav.MenuItems[0];
+        Title = Texts.Of("Shell").GetString("AppTitle");
+        // --page Updates: start on that page.
+        string? page = App.Option("--page");
+        Nav.SelectedItem = Nav.MenuItems.OfType<NavigationViewItem>()
+            .FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
     }
 
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

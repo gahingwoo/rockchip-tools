@@ -9,7 +9,7 @@ namespace RockchipTools.App.Pages;
 
 public sealed partial class HelpPage : Page
 {
-    private readonly ResourceLoader _strings = new ResourceLoader("Help");
+    private readonly ResourceLoader _strings = Texts.Of("Help");
 
     public HelpViewModel ViewModel { get; }
 

@@ -115,4 +115,7 @@ Section Uninstall
   Delete "$SMPROGRAMS\Rockchip Tools.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "${ARP}"
+  ; The settings and logs of the user who uninstalls.
+  SetShellVarContext current
+  RMDir /r "$LOCALAPPDATA\${NAME}"
 SectionEnd
