@@ -7,57 +7,123 @@
 
     <Page.Resources>
         <DataTemplate x:Key="UpdateRowTemplate" x:DataType="vm:UpdateRow">
-            <Grid ColumnSpacing="12" Padding="0,6,0,6">
+            <Grid ColumnSpacing="12" Padding="0,8,0,8"
+                  BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                  AutomationProperties.Name="{x:Bind Spoken}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="5*" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="110" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{x:Bind Id}" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind State}" TextWrapping="Wrap"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{x:Bind Note}" TextWrapping="Wrap" Visibility="{x:Bind HasNote}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
                 <TextBlock Grid.Column="1" Text="{x:Bind Installed}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="2" Text="{x:Bind Available}" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="{x:Bind Available}" TextWrapping="Wrap" />
+                    <HyperlinkButton x:Uid="/Updates/ReleaseLink" Padding="0" MinHeight="24"
+                                     NavigateUri="{x:Bind Link}" Visibility="{x:Bind HasLink}" />
+                </StackPanel>
+                <Button Grid.Column="3" Content="{x:Bind InstallText}" Tag="{x:Bind Id}"
+                        MinHeight="36" MinWidth="88" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Visibility="{x:Bind CanInstall}" Click="OnInstallClick" />
             </Grid>
         </DataTemplate>
     </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="24" Spacing="12" MaxWidth="900" HorizontalAlignment="Left">
-            <TextBlock x:Uid="/Updates/Title" Style="{ThemeResource TitleTextBlockStyle}" />
-            <TextBlock x:Uid="/Updates/Intro" TextWrapping="Wrap"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <StackPanel Padding="24" Spacing="12" MaxWidth="960" HorizontalAlignment="Stretch">
+            <TextBlock x:Uid="/Updates/Title" Style="{ThemeResource TitleTextBlockStyle}"
+                       AutomationProperties.HeadingLevel="Level1" />
 
-            <Button x:Name="InstallAllButton" x:Uid="/Updates/InstallAll"
-                    Style="{ThemeResource AccentButtonStyle}" MinHeight="40"
-                    IsEnabled="{x:Bind ViewModel.CanInstallAll, Mode=OneWay}"
-                    Click="OnInstallAllClick" />
-
-            <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="False" IsOpen="False" />
-
-            <Grid ColumnSpacing="12" Margin="0,12,0,0">
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" x:Uid="/Updates/ColName"
+                <TextBlock Text="{x:Bind ViewModel.CheckedText, Mode=OneWay}" TextWrapping="Wrap"
+                           VerticalAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock Grid.Column="1" x:Uid="/Updates/ColInstalled"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock Grid.Column="2" x:Uid="/Updates/ColAvailable"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button Grid.Column="1" x:Uid="/Updates/CheckButton" MinHeight="40"
+                        IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" Click="OnCheckClick" />
+                <Button Grid.Column="2" x:Uid="/Updates/InstallAllButton" MinHeight="40"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        IsEnabled="{x:Bind ViewModel.CanInstallAll, Mode=OneWay}" Click="OnInstallAllClick" />
             </Grid>
 
-            <TextBlock x:Uid="/Updates/DriversHeader" Style="{ThemeResource SubtitleTextBlockStyle}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Drivers, Mode=OneWay}"
-                          ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+            <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ShowBusy(ViewModel.IsBusy, ViewModel.IsInstalling), Mode=OneWay}" />
 
-            <TextBlock x:Uid="/Updates/GraphicsHeader" Style="{ThemeResource SubtitleTextBlockStyle}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Graphics, Mode=OneWay}"
-                          ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+            <Grid ColumnSpacing="12" RowSpacing="8" Visibility="{x:Bind ViewModel.IsInstalling, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind ViewModel.StepText, Mode=OneWay}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar Value="{x:Bind ViewModel.Percent, Mode=OneWay}"
+                                 IsIndeterminate="{x:Bind ViewModel.IsIndeterminate, Mode=OneWay}" />
+                </StackPanel>
+                <Button Grid.Column="1" x:Uid="/Updates/CancelButton" MinHeight="40"
+                        IsEnabled="{x:Bind ViewModel.CanCancel, Mode=OneWay}" Click="OnCancelClick" />
+            </Grid>
 
-            <TextBlock x:Uid="/Updates/FirmwareHeader" Style="{ThemeResource SubtitleTextBlockStyle}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Firmware, Mode=OneWay}"
-                          ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+            <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="False" IsOpen="False" />
+            <InfoBar x:Name="RolledBackBar" Severity="Warning" IsClosable="True" IsOpen="False" />
+            <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="False"
+                     IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.ResultText, Mode=OneWay}" />
+            <InfoBar x:Name="RestartWindowsBar" Severity="Informational" IsClosable="False"
+                     IsOpen="{x:Bind ViewModel.RestartWindows, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button x:Name="RestartWindowsButton" Click="OnRestartWindowsClick" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <InfoBar x:Name="RestartAppBar" Severity="Informational" IsClosable="False"
+                     IsOpen="{x:Bind ViewModel.RestartApp, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button x:Name="RestartAppButton" Click="OnRestartAppClick" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <StackPanel>
+                <Grid ColumnSpacing="12" Padding="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="5*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="110" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" x:Uid="/Updates/ColName"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" x:Uid="/Updates/ColInstalled"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="2" x:Uid="/Updates/ColAvailable"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                              ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+            </StackPanel>
+
+            <TextBlock x:Uid="/Updates/OptionsHeader" Style="{ThemeResource SubtitleTextBlockStyle}"
+                       AutomationProperties.HeadingLevel="Level2" Margin="0,12,0,0" />
+            <ToggleSwitch x:Name="AutoCheck" x:Uid="/Updates/AutoCheck" Toggled="OnOptionToggled" />
+            <ToggleSwitch x:Name="PreReleases" x:Uid="/Updates/PreReleases" Toggled="OnOptionToggled" />
+            <ToggleSwitch x:Name="FirmwareWrite" x:Uid="/Updates/FirmwareWrite" Toggled="OnOptionToggled" />
+            <TextBox x:Name="Mirrors" x:Uid="/Updates/Mirrors" AcceptsReturn="True" MinHeight="72"
+                     IsSpellCheckEnabled="False" />
+            <TextBlock x:Uid="/Updates/MirrorsNote" TextWrapping="Wrap"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Button x:Uid="/Updates/MirrorsSave" MinHeight="40" Click="OnMirrorsSaveClick" />
         </StackPanel>
     </ScrollViewer>
 </Page>

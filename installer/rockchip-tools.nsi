@@ -77,14 +77,15 @@ FunctionEnd
 
 Section
   !insertmacro CloseApp
-  ; Nothing of an older version stays between the files of this one.
-  ${If} ${FileExists} "$INSTDIR\*.*"
-    RMDir /r "$INSTDIR"
-    ${If} ${FileExists} "$INSTDIR\*.exe"
-      MessageBox MB_ICONSTOP "$(InUse)" /SD IDOK
-      SetErrorLevel 4
-      Abort "$(InUse)"
-    ${EndIf}
+  ; Nothing of an older version stays between the files of this one. The
+  ; helper's logs and saved firmware do.
+  RMDir /r "$INSTDIR\versions"
+  Delete "$INSTDIR\*.*"
+  ${If} ${FileExists} "$INSTDIR\versions\*.*"
+  ${OrIf} ${FileExists} "$INSTDIR\*.exe"
+    MessageBox MB_ICONSTOP "$(InUse)" /SD IDOK
+    SetErrorLevel 4
+    Abort "$(InUse)"
   ${EndIf}
   ClearErrors
   SetOutPath "$INSTDIR"

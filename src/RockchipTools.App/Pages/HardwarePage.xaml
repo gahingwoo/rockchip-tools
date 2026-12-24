@@ -49,11 +49,11 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind local:HardwarePage.NameFor(Id)}"
+                            <TextBlock Text="{x:Bind local:HardwarePage.TitleOf(Id, Title)}"
                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
                                        TextWrapping="Wrap" />
-                            <TextBlock Text="{x:Bind local:HardwarePage.SentenceFor(Id)}"
-                                       Visibility="{x:Bind local:HardwarePage.HasSentence(Id)}"
+                            <TextBlock Text="{x:Bind local:HardwarePage.DescriptionOf(Id, Description)}"
+                                       Visibility="{x:Bind local:HardwarePage.HasDescription(Id, Description)}"
                                        TextWrapping="Wrap" />
                             <TextBlock Text="{x:Bind local:HardwarePage.DefaultFor(Kind, Default)}"
                                        Style="{ThemeResource CaptionTextBlockStyle}"
@@ -71,7 +71,7 @@
                                       IsEnabled="False"
                                       IsOn="{x:Bind IsOn}"
                                       Visibility="{x:Bind IsBool}"
-                                      AutomationProperties.Name="{x:Bind local:HardwarePage.NameFor(Id)}" />
+                                      AutomationProperties.Name="{x:Bind local:HardwarePage.TitleOf(Id, Title)}" />
                         <ComboBox Grid.Column="1"
                                   VerticalAlignment="Center"
                                   MinWidth="160"
@@ -79,7 +79,7 @@
                                   ItemsSource="{x:Bind Choices}"
                                   SelectedItem="{x:Bind CurrentChoice}"
                                   Visibility="{x:Bind IsEnum}"
-                                  AutomationProperties.Name="{x:Bind local:HardwarePage.NameFor(Id)}" />
+                                  AutomationProperties.Name="{x:Bind local:HardwarePage.TitleOf(Id, Title)}" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

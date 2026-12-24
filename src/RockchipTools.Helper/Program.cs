@@ -1,104 +1,93 @@
 // SPDX-License-Identifier: GPL-2.0-only
-using System.ComponentModel;
-using System.Diagnostics;
+using System.IO.Pipes;
+using System.Reflection;
+using System.Runtime.Versioning;
+using System.Security.Principal;
 using System.Text;
-using System.Text.Json;
 using RockchipTools.Core;
+using RockchipTools.Core.Update;
 
 namespace RockchipTools.Helper;
 
-// Elevated helper. It accepts only the fixed commands in HelperCommands and
-// hands them to the rktool.exe that sits next to this file. The tool path
-// never comes from the arguments, the environment or PATH.
+// The elevated helper: the only program here that changes the system. It
+// takes the fixed commands in HelperCommands, no path and no script text.
+// It is a native program, so no setting of the user makes it load a library.
+[SupportedOSPlatform("windows")]
 internal static class Program
 {
-    private const string ToolFileName = "rktool.exe";
-
-    private static int Main(string[] args)
+    private static async Task<int> Main(string[] args)
     {
         if (!HelperCommands.TryParse(args, out HelperCommand cmd, out string error))
-        {
-            WriteError("bad_arguments", error);
-            return 2;
-        }
+            return Say(Envelope.Error(ErrorCodes.Usage, error));
 
-        // Run only from Program Files, where a normal user cannot replace
-        // rktool.exe or the libraries it loads.
-        string baseDir = Path.GetFullPath(AppContext.BaseDirectory);
-        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        if (string.IsNullOrEmpty(programFiles) ||
-            !baseDir.StartsWith(programFiles.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
-        {
-            WriteError("bad_location", "the helper runs only from Program Files");
-            return 1;
-        }
+        // Only from its place in Program Files, where a normal user cannot
+        // replace it or what it starts.
+        AppLayout? layout = AppLayout.Of(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+        if (layout is null)
+            return Say(Envelope.Error("bad_location", "the helper runs only from Program Files"));
 
-        string tool = Path.Combine(baseDir, ToolFileName);
-        if (!File.Exists(tool))
+        switch (cmd.Name)
         {
-            WriteError("tool_missing", ToolFileName + " was not found next to the helper");
-            return 1;
-        }
-
-        var info = new ProcessStartInfo
-        {
-            FileName = tool,
-            WorkingDirectory = AppContext.BaseDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            StandardOutputEncoding = new UTF8Encoding(false),
-        };
-        foreach (string argument in cmd.Arguments)
-        {
-            info.ArgumentList.Add(argument);
-        }
-
-        try
-        {
-            using Process? process = Process.Start(info);
-            if (process is null)
-            {
-                WriteError("tool_failed", ToolFileName + " did not start");
-                return 1;
-            }
-
-            // Pass the tool's stdout through unchanged, byte for byte.
-            using (Stream output = Console.OpenStandardOutput())
-            {
-                process.StandardOutput.BaseStream.CopyTo(output);
-                output.Flush();
-            }
-
-            process.WaitForExit();
-            return process.ExitCode;
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
-        {
-            WriteError("tool_failed", ex.Message);
-            return 1;
+            case HelperCommands.SettingsSet:
+                return Say(SetSetting(cmd.Arguments[3], cmd.Arguments[5]));
+            case HelperCommands.UpdateInstall:
+                return await UpdateAsync(layout, cmd.Arguments[3]);
+            default:
+                return Say(Envelope.Error("not_available", cmd.Name + " is not connected yet"));
         }
     }
 
-    private static void WriteError(string code, string message)
+    private static CommandResult SetSetting(string id, string value) => Commands.RunHelper(["set", id, value], () =>
     {
-        using var buffer = new MemoryStream();
-        using (var json = new Utf8JsonWriter(buffer))
+        IRegistry reg = new WindowsRegistry();
+        ISystemInfo info = new RegistrySystemInfo(reg);
+        return new Backend(new SettingsService(SettingsFile.LoadEmbedded(), reg, new RegistryDeviceLocator(reg), info), info);
+    }, IsElevated());
+
+    // The id is the name of the pipe the window waits at.
+    private static async Task<int> UpdateAsync(AppLayout layout, string pipeName)
+    {
+        if (!IsElevated()) return Say(Envelope.Error(ErrorCodes.NeedsElevation, "Administrator rights are required."));
+        using var one = new Mutex(false, @"Global\RockchipToolsUpdate");
+        try
         {
-            json.WriteStartObject();
-            json.WriteNumber("schema", 1);
-            json.WriteBoolean("ok", false);
-            json.WriteStartObject("error");
-            json.WriteString("code", code);
-            json.WriteString("message", message);
-            json.WriteEndObject();
-            json.WriteEndObject();
+            if (!one.WaitOne(0)) return Say(Envelope.Error("busy", "another update runs"));
+        }
+        catch (AbandonedMutexException) { }
+
+        // The window may see who the helper is, and may not act as it.
+        var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous,
+            TokenImpersonationLevel.Identification);
+        try { await pipe.ConnectAsync(10000); }
+        catch (Exception e) when (e is TimeoutException or IOException or UnauthorizedAccessException)
+        {
+            return Say(Envelope.Error("no_window", e.Message));
         }
 
-        // Raw UTF-8 bytes, so the console code page does not matter.
-        buffer.WriteByte((byte)'\n');
+        using var http = new UpdateHttp(UpdateHttp.NewMachineTrustHandler());
+        var machine = WindowsBackend.ReadMachine(AppVersion());
+        var installer = new UpdateInstaller(machine, layout, new ProgramRunner(),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+        var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest);
+        await server.RunAsync();
+        return 0;
+    }
+
+    private static string AppVersion() =>
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
+
+    private static bool IsElevated()
+    {
+        using WindowsIdentity id = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    // Raw UTF-8 bytes, so the console code page does not matter.
+    private static int Say(CommandResult r)
+    {
         using Stream output = Console.OpenStandardOutput();
-        output.Write(buffer.ToArray());
+        output.Write(Encoding.UTF8.GetBytes(r.Line + "\n"));
         output.Flush();
+        return r.ExitCode;
     }
 }

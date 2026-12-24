@@ -41,7 +41,7 @@
 
             <InfoBar x:Uid="/Overview/ErrorBar" Severity="Error" IsClosable="False"
                      IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
-                     Message="{x:Bind ViewModel.ErrorCode, Mode=OneWay}" />
+                     Message="{x:Bind ErrorText(ViewModel.ErrorCode), Mode=OneWay}" />
 
             <TextBlock x:Uid="/Overview/BoardHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock Text="{x:Bind ViewModel.BoardName, Mode=OneWay}" TextWrapping="Wrap" />

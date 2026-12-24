@@ -10,6 +10,9 @@ public sealed partial class OverviewPage : Page
 {
     public OverviewViewModel ViewModel { get; }
 
+    public string ErrorText(string? code) =>
+        code is null ? "" : string.Format(Texts.Of("Overview").GetString("ErrorText"), code);
+
     public OverviewPage()
     {
         ViewModel = new OverviewViewModel(App.Backend);

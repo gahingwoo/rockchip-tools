@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: dotnet test tests/RockchipTools.Core.Tests -c Release
+      - run: dotnet test tests/RockchipTools.Core.Tests -c Release --blame-hang --blame-hang-timeout 60s --blame-hang-dump-type none
 
   build:
     needs: test
@@ -64,9 +64,27 @@ jobs:
       - name: Build the window
         run: msbuild src/RockchipTools.App/RockchipTools.App.csproj -restore -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=win-${{ matrix.arch }} -p:Version=$env:VERSION -p:SourceRevisionId=$env:REVISION
 
-      # A native program: it needs no .NET, and no library from its folder.
-      - name: Build the helper
-        run: dotnet publish src/RockchipTools.Helper/RockchipTools.Helper.csproj -c Release -r win-${{ matrix.arch }} -o out/helper -p:Version=$env:VERSION -p:SourceRevisionId=$env:REVISION
+      # Native programs: they need no .NET, and no setting of a user makes
+      # them load anything.
+      - name: Build the helper, the starter and rktool
+        shell: pwsh
+        run: |
+          foreach ($p in 'Helper', 'Starter', 'Cli') {
+            dotnet publish "src/RockchipTools.$p/RockchipTools.$p.csproj" -c Release -r win-${{ matrix.arch }} -o "out/$p" "-p:Version=$env:VERSION" "-p:SourceRevisionId=$env:REVISION"
+            if ($LASTEXITCODE -ne 0) { throw $p }
+          }
+
+      # The program that writes firmware, from the drivers' repository: it
+      # has the table of boards and the safe order of the writes.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: gahingwoo/woa-rockchip
+          ref: 283d837903867589c46dc567a37662a57e1d04a2
+          path: woa
+          sparse-checkout: tools/firmware-update
+          persist-credentials: false
+      - name: Build the firmware program
+        run: msbuild woa\tools\firmware-update\firmware-update.vcxproj /p:Configuration=Release /p:Platform=${{ matrix.platform }} /m /nologo /v:minimal
 
       - name: Files, installer, zip
         shell: pwsh
@@ -75,7 +93,9 @@ jobs:
           $app = 'pkg\Rockchip Tools'
           $bin = Get-ChildItem "src\RockchipTools.App\bin\${{ matrix.platform }}\Release" -Recurse -Filter RockchipTools.exe | Select-Object -First 1
           Copy-Item $bin.DirectoryName $app -Recurse
-          Copy-Item out\helper\rktool-helper.exe $app
+          Copy-Item out\Helper\rktool-helper.exe, out\Cli\rktool.exe $app
+          New-Item -ItemType Directory "$app\firmware-update" | Out-Null
+          Copy-Item "woa\tools\firmware-update\${{ matrix.platform }}\Release\rockchip-firmware-update.exe" "$app\firmware-update"
           Get-ChildItem $app -Recurse -Filter *.pdb | Remove-Item
           # The licences of what comes along.
           Copy-Item LICENSE "$app\LICENSE.txt"
@@ -84,12 +104,17 @@ jobs:
           foreach ($f in 'license.txt', 'NOTICE.txt') { if (Test-Path "$($sdk.FullName)\$f") { Copy-Item "$($sdk.FullName)\$f" "$lic\WindowsAppSDK-$f" } }
           $net = Split-Path (Get-Command dotnet).Source
           foreach ($f in 'LICENSE.txt', 'ThirdPartyNotices.txt') { Copy-Item "$net\$f" "$lic\dotnet-$f" }
-          Get-ChildItem $lic | Out-Host
           $name = "rockchip-tools-app-$env:VERSION-win-${{ matrix.arch }}"
           New-Item -ItemType Directory dist | Out-Null
-          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /WX /INPUTCHARSET UTF8 "/DVERSION=$env:VERSION" /DARCH=${{ matrix.arch }} "/DSOURCE=$PWD\$app" "/DOUTFILE=$PWD\dist\$name-setup.exe" installer\rockchip-tools.nsi
-          if ($LASTEXITCODE -ne 0) { throw "makensis $LASTEXITCODE" }
           Compress-Archive -Path $app -DestinationPath "dist\$name.zip" -CompressionLevel Optimal
+          # What the installer puts into Program Files: the starter, and this
+          # version in a folder of its own, so that an update goes beside it.
+          New-Item -ItemType Directory pkg\root\versions | Out-Null
+          Move-Item $app "pkg\root\versions\$env:VERSION"
+          Copy-Item out\Starter\RockchipTools.exe pkg\root
+          '{"current":"' + $env:VERSION + '","previous":null,"id":"' + $env:GITHUB_RUN_ID + '"}' | Set-Content pkg\root\app.json -Encoding ascii -NoNewline
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /WX /INPUTCHARSET UTF8 "/DVERSION=$env:VERSION" /DARCH=${{ matrix.arch }} "/DSOURCE=$PWD\pkg\root" "/DOUTFILE=$PWD\dist\$name-setup.exe" installer\rockchip-tools.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis $LASTEXITCODE" }
           Get-ChildItem dist | Out-Host
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -126,10 +151,25 @@ jobs:
           path: pictures/
           retention-days: 7
 
+  update:
+    name: Real updates on Windows on ARM
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-arm64
+          path: dist
+      - shell: pwsh
+        run: installer\check-update.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName
+
   # Never for pull requests: only what is on main.
   publish:
     name: Rolling "ci" pre-release
-    needs: [build, install]
+    needs: [build, install, update]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'gahingwoo/rockchip-tools'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -147,7 +187,7 @@ jobs:
         run: |
           (cd out && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           sha=${GITHUB_SHA::7}
-          printf '%s\n' "Development build of $sha. The window shows example data for now." "" \
+          printf '%s\n' "Development build of $sha. It shows the board and what is installed, and looks for updates; changing settings and start entries is not connected yet." "" \
             "The files are not signed, so Windows SmartScreen warns when you open them." > notes.md
           gh release delete ci --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
           gh release create ci out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \

@@ -51,9 +51,7 @@ public class ViewModelBaseTests
         Assert.Equal(new[] { true, false }, seen);
     }
 
-    // Fails with the RunAsync of 7ac2532: the first call to end sets IsBusy
-    // to false while the second still runs. Remove Skip with the fix.
-    [Fact(Skip = "RunAsync is not safe for two calls at once yet")]
+    [Fact]
     public async Task BusyStaysTrueUntilTheLastOfTwoCallsEnds()
     {
         var vm = new Probe();

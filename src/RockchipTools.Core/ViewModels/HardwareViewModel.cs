@@ -14,7 +14,12 @@ public sealed class HardwareSettingItem
         Default = info.Default;
         Choices = info.Choices;
         RestartNeeded = info.RestartNeeded;
+        Title = info.Title;
+        Description = info.Description;
     }
+
+    public LocalizedText? Title { get; }
+    public LocalizedText? Description { get; }
 
     public string Id { get; }
     public string Kind { get; }

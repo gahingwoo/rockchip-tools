@@ -1,82 +1,197 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.ComponentModel;
+using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core.ViewModels;
 
-public sealed record UpdateRow(string Id, string Kind, string Installed, string Available, bool HasUpdate);
+// Texts come from the page's resources, by key: Name_drivers, Note_firmware_pc.
+public interface IUpdateTexts
+{
+    string Get(string key);
+}
+
+public sealed record UpdateRow(
+    string Id, string Name, string Installed, string Available, string State, string Note,
+    bool CanInstall, string InstallText, Uri? Link)
+{
+    public bool HasNote => Note.Length > 0;
+    public bool HasLink => Link is not null;
+    // One line for a screen reader.
+    public string Spoken => $"{Name}, {Installed}, {Available}, {State}";
+}
 
 public sealed class UpdatesViewModel : ViewModelBase
 {
-    public const string KindDrivers = "drivers";
-    public const string KindGraphics = "graphics";
-    public const string KindFirmware = "firmware";
-
     private readonly IToolBackend _backend;
-    private IReadOnlyList<UpdateRow> _drivers = Array.Empty<UpdateRow>();
-    private IReadOnlyList<UpdateRow> _graphics = Array.Empty<UpdateRow>();
-    private IReadOnlyList<UpdateRow> _firmware = Array.Empty<UpdateRow>();
+    private readonly IUpdateTexts _texts;
+    private IReadOnlyList<UpdateRow> _rows = [];
+    private UpdateOverview _overview = UpdateOverview.Empty;
+    private UpdateOptions _options = UpdateOptions.Default;
+    private CancellationTokenSource? _cancel;
+    private string _checkedText = "";
+    private string _stepText = "";
+    private double _percent;
+    private bool _isIndeterminate, _isInstalling, _canCancel, _restartWindows, _restartApp;
+    private string _resultText = "";
 
-    public UpdatesViewModel(IToolBackend backend)
+    public UpdatesViewModel(IToolBackend backend, IUpdateTexts texts)
     {
         _backend = backend;
+        _texts = texts;
         PropertyChanged += OnOwnPropertyChanged;
     }
 
-    public IReadOnlyList<UpdateRow> Drivers { get => _drivers; private set => Set(ref _drivers, value); }
-    public IReadOnlyList<UpdateRow> Graphics { get => _graphics; private set => Set(ref _graphics, value); }
-    public IReadOnlyList<UpdateRow> Firmware { get => _firmware; private set => Set(ref _firmware, value); }
+    public IReadOnlyList<UpdateRow> Rows { get => _rows; private set => Set(ref _rows, value); }
+    public UpdateOptions Options { get => _options; private set => Set(ref _options, value); }
+    public string CheckedText { get => _checkedText; private set => Set(ref _checkedText, value); }
 
-    public bool AnyAvailable =>
-        _drivers.Any(r => r.HasUpdate) || _graphics.Any(r => r.HasUpdate) || _firmware.Any(r => r.HasUpdate);
+    // While an update runs.
+    public bool IsInstalling { get => _isInstalling; private set => Set(ref _isInstalling, value); }
+    public string StepText { get => _stepText; private set => Set(ref _stepText, value); }
+    public double Percent { get => _percent; private set => Set(ref _percent, value); }
+    public bool IsIndeterminate { get => _isIndeterminate; private set => Set(ref _isIndeterminate, value); }
+    public bool CanCancel { get => _canCancel; private set => Set(ref _canCancel, value); }
 
-    // True when "install all" would also write firmware.
-    public bool FirmwareAvailable => _firmware.Any(r => r.HasUpdate);
-
-    public bool CanInstallAll => AnyAvailable && !IsBusy;
-
-    public bool IsFirmware(string id) => _firmware.Any(r => r.Id == id);
-
-    public Task LoadAsync(CancellationToken ct = default) => RunAsync(() => ReloadAsync(ct));
-
-    public Task InstallAsync(string id, CancellationToken ct = default) => RunAsync(async () =>
+    // After it.
+    public string ResultText
     {
-        await _backend.InstallUpdateAsync(id, ct);
-        await ReloadAsync(ct);
+        get => _resultText;
+        private set { if (Set(ref _resultText, value)) Raise(nameof(HasResult)); }
+    }
+    public bool HasResult => _resultText.Length > 0;
+    public bool RestartWindows { get => _restartWindows; private set => Set(ref _restartWindows, value); }
+    public bool RestartApp { get => _restartApp; private set => Set(ref _restartApp, value); }
+
+    public bool IsIdle => !IsBusy;
+
+    // "Update all" takes neither firmware nor what is not installed yet.
+    public IReadOnlyList<string> AllIds => _overview.Items
+        .Where(i => i.Status == UpdateStatus.Available && i.Id != Products.Firmware)
+        .Select(i => Products.PackageOf(i.Id)).Distinct().ToList();
+
+    public bool CanInstallAll => IsIdle && AllIds.Count > 0;
+
+    // IfDue asks the network at most once a day.
+    public Task LoadAsync(CancellationToken ct = default) => RunAsync(async () =>
+    {
+        Options = await _backend.GetUpdateOptionsAsync(ct);
+        Show(await _backend.GetUpdatesAsync(CheckMode.Cached, ct));
+        Show(await _backend.GetUpdatesAsync(CheckMode.IfDue, ct));
     });
 
-    public Task InstallAllAsync(CancellationToken ct = default) => RunAsync(async () =>
+    public Task CheckAsync(CancellationToken ct = default) => RunAsync(async () =>
     {
-        var ids = _drivers.Concat(_graphics).Concat(_firmware)
-            .Where(r => r.HasUpdate).Select(r => r.Id).ToList();
-        foreach (var id in ids)
-            await _backend.InstallUpdateAsync(id, ct);
-        await ReloadAsync(ct);
+        ResultText = "";
+        Show(await _backend.GetUpdatesAsync(CheckMode.Now, ct));
     });
 
-    private async Task ReloadAsync(CancellationToken ct)
+    public Task SetOptionsAsync(UpdateOptions options, CancellationToken ct = default) => RunAsync(async () =>
     {
-        var overview = await _backend.GetOverviewAsync(ct);
-        Drivers = Rows(overview, KindDrivers);
-        Graphics = Rows(overview, KindGraphics);
-        Firmware = Rows(overview, KindFirmware);
-        Raise(nameof(AnyAvailable));
-        Raise(nameof(FirmwareAvailable));
+        await _backend.SetUpdateOptionsAsync(options, ct);
+        Options = await _backend.GetUpdateOptionsAsync(ct);
+        Show(await _backend.GetUpdatesAsync(CheckMode.Cached, ct));
+    });
+
+    // Null when it could not be made; ErrorCode says why.
+    public async Task<UpdatePreview?> PreviewAsync(IReadOnlyList<string> ids, CancellationToken ct = default)
+    {
+        UpdatePreview? preview = null;
+        await RunAsync(async () => preview = await _backend.PreviewUpdatesAsync(ids, ct));
+        return preview;
+    }
+
+    public Task InstallAsync(UpdatePreview preview) => RunAsync(async () =>
+    {
+        if (IsInstalling) return;
+        using var cancel = new CancellationTokenSource();
+        _cancel = cancel;
+        ResultText = "";
+        CanCancel = true;
+        IsIndeterminate = true;
+        StepText = "";
+        IsInstalling = true;
+        try
+        {
+            var result = await _backend.InstallUpdatesAsync(
+                preview.Items.ToDictionary(i => i.Id, i => i.To), new Progress<UpdateProgress>(ShowProgress), cancel.Token);
+            RestartWindows |= result.RestartWindows;
+            RestartApp |= result.RestartApp;
+            var failed = result.Items.Where(i => i.Error is not null).ToList();
+            var lines = failed.Select(FailureText).ToList();
+            if (result.Items.Count > failed.Count) lines.Insert(0, _texts.Get("ResultDone"));
+            ResultText = string.Join("\n", lines);
+            ErrorCode = failed.FirstOrDefault(i => i.Error != "cancelled")?.Error;
+        }
+        finally
+        {
+            _cancel = null;
+            CanCancel = false;
+            IsInstalling = false;
+        }
+        Show(await _backend.GetUpdatesAsync(CheckMode.Cached));
+    });
+
+    public void Cancel()
+    {
+        CanCancel = false;
+        _cancel?.Cancel();
+    }
+
+    public string NameOf(string id) => _texts.Get("Name_" + id);
+
+    public string ErrorText(string code)
+    {
+        var text = _texts.Get("Error_" + code);
+        return text.Length > 0 ? text : string.Format(_texts.Get("ErrorOther"), code);
+    }
+
+    private string FailureText(UpdateOutcome o)
+    {
+        var text = $"{NameOf(o.Id)}: {ErrorText(o.Error!)}";
+        return o.Undone ? text + " " + _texts.Get("ResultUndone") : text;
+    }
+
+    private void ShowProgress(UpdateProgress p)
+    {
+        if (!IsInstalling) return;
+        var step = _texts.Get("Step_" + p.Step);
+        StepText = string.Format(_texts.Get("StepFormat"), NameOf(p.Id), step.Length > 0 ? step : p.Step);
+        IsIndeterminate = p.Percent is null;
+        Percent = p.Percent ?? 0;
+        CanCancel = p.CanCancel && _cancel is { IsCancellationRequested: false };
+    }
+
+    private void Show(UpdateOverview o)
+    {
+        _overview = o;
+        Rows = o.Items.Select(Row).ToList();
+        CheckedText = o.CheckedAt is DateTimeOffset t
+            ? string.Format(_texts.Get("CheckedAt"), t.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture))
+            : _texts.Get("NeverChecked");
+        if (o.Error is not null) ErrorCode = o.Error;
+        Raise(nameof(AllIds));
         Raise(nameof(CanInstallAll));
     }
 
-    private static IReadOnlyList<UpdateRow> Rows(Overview overview, string kind) =>
-        overview.Updates
-            .Where(u => u.Kind == kind)
-            .Select(u => new UpdateRow(
-                u.Id,
-                u.Kind,
-                u.Installed ?? "-",
-                u.Available ?? "-",
-                u.Available is not null && u.Available != u.Installed))
-            .ToList();
+    private UpdateRow Row(UpdateItem i)
+    {
+        // Graphics and NPU drivers have no button: they come with the drivers.
+        var part = Products.PackageOf(i.Id) != i.Id;
+        var installs = !part && (i.Status is UpdateStatus.Available or UpdateStatus.NotInstalled);
+        var note = i.Note is not null ? _texts.Get("Note_" + i.Note)
+            : part && i.Status == UpdateStatus.Available ? _texts.Get("Note_part") : "";
+        var state = i.Id == Products.Drivers && i.Status == UpdateStatus.Available && i.Changes > 0
+            ? string.Format(_texts.Get("DriverChanges"), i.Changes)
+            : _texts.Get("State_" + i.Status);
+        return new UpdateRow(i.Id, NameOf(i.Id), i.Installed ?? "-", i.Available ?? "-", state, note, installs,
+            _texts.Get(i.Status == UpdateStatus.NotInstalled ? "Install" : "Update"),
+            Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null);
+    }
 
     private void OnOwnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IsBusy)) Raise(nameof(CanInstallAll));
+        if (e.PropertyName != nameof(IsBusy)) return;
+        Raise(nameof(IsIdle));
+        Raise(nameof(CanInstallAll));
     }
 }

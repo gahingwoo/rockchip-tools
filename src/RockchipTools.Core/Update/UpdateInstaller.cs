@@ -1,0 +1,431 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+
+namespace RockchipTools.Core.Update;
+
+// Undone: what the failed install had changed was taken back.
+public sealed class InstallFailedException(string code, string detail, bool undone) : Exception(detail)
+{
+    public string Code { get; } = code;
+    public bool Undone { get; } = undone;
+}
+
+// Runs one program of Windows, or one of a checked package, and waits.
+public interface IProgramRunner
+{
+    // file: a full path. line gets each line it prints. Returns the exit code.
+    Task<int> RunAsync(string file, string arguments, string folder, Action<string> line, TimeSpan limit);
+}
+
+public delegate Task StepReport(string step, int? percent, bool mayCancel);
+
+// The elevated install of each product. Everything it unpacks and runs lies
+// below the program's folder in Program Files, where only administrators
+// write, and was compared with the hash of the release list there.
+public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramRunner runner, string windowsFolder)
+{
+    private const long MaxUnpacked = 2L << 30;
+    private const int MaxFiles = 20000;
+
+    public Machine Machine { get; } = machine;
+
+    // The program that writes firmware, next to this helper.
+    public string FirmwareTool { get; init; } =
+        Path.Combine(AppContext.BaseDirectory, "firmware-update", "rockchip-firmware-update.exe");
+
+    private string System32 => Path.Combine(windowsFolder, "System32");
+    private string CommandShell => Path.Combine(System32, "cmd.exe");
+
+    public void Log(string text)
+    {
+        try
+        {
+            Directory.CreateDirectory(layout.Logs);
+            var file = Path.Combine(layout.Logs, "update.log");
+            if (File.Exists(file) && new FileInfo(file).Length > 4 << 20) File.Move(file, file + ".old", true);
+            File.AppendAllText(file, $"{DateTime.Now:s} {text}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    // Refuses before a byte is sent.
+    public void Check(Product product, Offer offer, bool signed)
+    {
+        ReleaseVersion? have = product.Id switch
+        {
+            Products.App => ReleaseVersion.Parse(Machine.AppVersion),
+            Products.Tools => Machine.ToolsVersion,
+            Products.Firmware => ReleaseVersion.ParseFirmware(Machine.FirmwareText),
+            _ => null,
+        };
+        if (have is not null && offer.Version.CompareTo(have) <= 0) throw new UpdateException("not_newer", offer.Version.ToString());
+        if (product.Id == Products.Drivers && Machine.DriverBoard is null) throw new UpdateException("unknown_board");
+        if (product.Id == Products.Firmware)
+        {
+            if (Machine.Board is not Board board) throw new UpdateException("unknown_board");
+            if (!board.DirectWrite) throw new UpdateException("firmware_needs_pc");
+            // Without a signature nobody can say where the image is from.
+            if (!signed) throw new UpdateException("firmware_not_signed");
+            if (have is null) throw new UpdateException("firmware_unknown");
+            if (!File.Exists(FirmwareTool)) throw new UpdateException("firmware_no_tool");
+        }
+    }
+
+    // True when Windows has to restart.
+    public async Task<bool> InstallAsync(
+        Product product, Offer offer, Func<Stream, Task> receive, StepReport step, CancellationToken ct)
+    {
+        var work = Path.Combine(layout.Work, Guid.NewGuid().ToString("N")[..8]);
+        ClearFolder(layout.Work);
+        Directory.CreateDirectory(work);
+        try
+        {
+            CheckSpace(offer.Asset.Size * (product.Id == Products.Firmware ? 4 : 6));
+            var file = Path.Combine(work, offer.Asset.Name);
+            await step("receive", null, true).ConfigureAwait(false);
+            await using (var f = File.Create(file)) await receive(f).ConfigureAwait(false);
+            await step("verify", null, true).ConfigureAwait(false);
+            if (await Downloader.HashAsync(file, ct).ConfigureAwait(false) != offer.Asset.Sha256)
+                throw new UpdateException("hash_mismatch", offer.Asset.Name);
+            Log($"{product.Id} {offer.Version}: {offer.Asset.Name} {offer.Asset.Sha256} is right");
+            return product.Id switch
+            {
+                Products.Drivers => await DriversAsync(file, work, offer, step, ct).ConfigureAwait(false),
+                Products.Tools => await ToolsAsync(file, work, offer, step, ct).ConfigureAwait(false),
+                Products.App => await AppAsync(file, work, offer, step, ct).ConfigureAwait(false),
+                Products.Firmware => await FirmwareAsync(file, work, offer, step, ct).ConfigureAwait(false),
+                _ => throw new UpdateException("bad_item", product.Id),
+            };
+        }
+        finally
+        {
+            ClearFolder(layout.Work);
+        }
+    }
+
+    // ---- drivers: the package's own install.cmd /online <board> ----------
+
+    private async Task<bool> DriversAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
+    {
+        var board = Machine.DriverBoard ?? throw new UpdateException("unknown_board");
+        await step("unpack", null, true).ConfigureAwait(false);
+        var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
+        File.Delete(file);
+        var script = Path.Combine(package, "install.cmd");
+        var list = Path.Combine(package, "boards", board + ".txt");
+        if (!File.Exists(script)) throw new UpdateException("bad_package", "no install.cmd");
+        if (!File.Exists(list)) throw new UpdateException("no_board_in_package", board);
+        var hashes = Directory.EnumerateFiles(Path.Combine(package, "drivers"), "*.inf", SearchOption.AllDirectories)
+            .Select(HashOf).ToHashSet();
+        var total = Math.Max(1, File.ReadLines(list).Count(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith('#')));
+        var before = Machine.Drivers().Select(d => d.Oem).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        ct.ThrowIfCancellationRequested();
+
+        // From here on it runs to its end.
+        await step("install", 0, false).ConfigureAwait(false);
+        var staged = 0;
+        var code = await runner.RunAsync(CommandShell, $"/d /s /c \"\"{script}\" /online {board}\"", package, l =>
+        {
+            Log("  " + l);
+            if (!l.Contains(": staged ", StringComparison.Ordinal)) return;
+            staged++;
+            _ = step("install", Math.Min(95, staged * 95 / total), false);
+        }, TimeSpan.FromMinutes(30)).ConfigureAwait(false);
+        if (code != 0)
+        {
+            await step("undo", null, false).ConfigureAwait(false);
+            var undone = await UndoDriversAsync(before, hashes, offer.Version.ToString()).ConfigureAwait(false);
+            throw new InstallFailedException("install_failed", $"install.cmd: exit {code}", undone);
+        }
+        // Kept: its scripts fetch radio firmware later when there was no network.
+        Keep(package, "drivers");
+        return true;
+    }
+
+    // Takes out again what a failed install put into the driver store. The
+    // drivers from before are still in the store and in use. Only packages
+    // that were not there before and whose INF is one of this package go;
+    // never one a service already points at, and never by force.
+    private async Task<bool> UndoDriversAsync(HashSet<string> before, HashSet<string> ours, string version)
+    {
+        var added = Machine.Drivers().Where(d => !before.Contains(d.Oem) && ours.Contains(d.Sha256)).ToList();
+        var images = ServiceImages();
+        var all = true;
+        foreach (var d in added)
+        {
+            if (images.Any(i => i.Contains("\\" + d.StoreFolder + "\\", StringComparison.OrdinalIgnoreCase)))
+            {
+                Log($"undo: {d.Inf} ({d.Oem}) stays, a service already uses it");
+                all = false;
+                continue;
+            }
+            var code = await runner.RunAsync(Path.Combine(System32, "pnputil.exe"), "/delete-driver " + d.Oem, System32,
+                l => Log("  " + l), TimeSpan.FromMinutes(2)).ConfigureAwait(false);
+            Log($"undo: {d.Inf} ({d.Oem}): {(code == 0 ? "removed" : "exit " + code)}");
+            if (code != 0) all = false;
+        }
+        // The check after the restart would look for drivers that are gone.
+        if (all && FollowUpVersion() == version)
+        {
+            await runner.RunAsync(Path.Combine(System32, "schtasks.exe"), "/delete /tn rk3576-drivers-verify /f", System32,
+                l => Log("  " + l), TimeSpan.FromMinutes(1)).ConfigureAwait(false);
+        }
+        return all;
+    }
+
+    private IReadOnlyList<string> ServiceImages() =>
+        Machine.LocalMachine.SubKeyNames(RegistryPaths.Services)
+            .Select(s => Machine.LocalMachine.ReadString($@"{RegistryPaths.Services}\{s}", "ImagePath"))
+            .OfType<string>().ToList();
+
+    public string FollowUpFile { get; init; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RK3576", "drivers", "expected.json");
+
+    private string? FollowUpVersion()
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(FollowUpFile));
+            return ReleaseVersion.Parse(doc.RootElement.GetProperty("package").GetString())?.ToString();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException
+            or KeyNotFoundException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    // ---- tools: the bundle's install.cmd /quiet ----------------------------
+
+    private async Task<bool> ToolsAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
+    {
+        await step("unpack", null, true).ConfigureAwait(false);
+        var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
+        var script = Path.Combine(package, "install.cmd");
+        if (!File.Exists(script)) throw new UpdateException("bad_package", "no install.cmd");
+        // The installed files are the way back: the setup script installs any
+        // such folder, also a copy of the old one.
+        string? old = null;
+        if (Machine.ToolsFolder is string folder && File.Exists(Path.Combine(folder, "setup", "rk3576-setup.ps1")))
+        {
+            old = Path.Combine(work, "old");
+            await Task.Run(() => CopyFolder(folder, old), ct).ConfigureAwait(false);
+        }
+        ct.ThrowIfCancellationRequested();
+
+        await step("install", null, false).ConfigureAwait(false);
+        var code = await runner.RunAsync(CommandShell, $"/d /s /c \"\"{script}\" /quiet\"", package,
+            l => Log("  " + l), TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+        if (code == 0 && Machine.ToolsVersion?.CompareTo(offer.Version) == 0) return false;
+
+        var undone = false;
+        if (old is not null)
+        {
+            await step("undo", null, false).ConfigureAwait(false);
+            var setup = Path.Combine(old, "setup", "rk3576-setup.ps1");
+            var back = await runner.RunAsync(CommandShell,
+                $"/d /s /c \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{setup}\" -Action Install -Source \"{old}\"\"",
+                old, l => Log("  " + l), TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+            undone = back == 0;
+        }
+        throw new InstallFailedException("install_failed", $"install.cmd: exit {code}", undone);
+    }
+
+    // ---- the program itself -------------------------------------------------
+
+    // The new version goes beside the running one; the starter takes it at the
+    // next start, and goes back to the old one when it shows no window.
+    private async Task<bool> AppAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
+    {
+        await step("unpack", null, true).ConfigureAwait(false);
+        var version = offer.Version.ToString();
+        var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
+        foreach (var f in new[] { AppLayout.WindowFile, AppLayout.HelperFile })
+        {
+            if (!File.Exists(Path.Combine(package, f))) throw new UpdateException("bad_package", "no " + f);
+        }
+        ct.ThrowIfCancellationRequested();
+        await step("install", null, false).ConfigureAwait(false);
+        var running = ReleaseVersion.Parse(Machine.AppVersion)?.ToString();
+        var target = layout.VersionFolder(version);
+        if (version == running) throw new UpdateException("not_newer", version);
+        if (Directory.Exists(target)) Directory.Delete(target, true);
+        Directory.CreateDirectory(layout.Versions);
+        Directory.Move(package, target);
+        layout.WriteState(new AppState(version, running, Guid.NewGuid().ToString("N")[..8]));
+        foreach (var d in Directory.GetDirectories(layout.Versions))
+        {
+            var name = Path.GetFileName(d);
+            if (name != version && name != running) ClearFolder(d);
+        }
+        Log($"app: {version} is next, {running} stays as the way back");
+        return false;
+    }
+
+    // ---- firmware -----------------------------------------------------------
+
+    // rockchip-firmware-update.exe knows the boards. It looks at the board,
+    // the image, the partition table and the settings, refuses what does not
+    // fit, saves the old firmware, writes and compares.
+    private async Task<bool> FirmwareAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
+    {
+        await step("check", null, true).ConfigureAwait(false);
+        var image = file;
+        if (file.EndsWith(".gz", StringComparison.Ordinal))
+        {
+            image = file[..^3];
+            await using var from = new GZipStream(File.OpenRead(file), CompressionMode.Decompress);
+            await using var to = File.Create(image);
+            await CopyAsync(from, to, 64L << 20, ct).ConfigureAwait(false);
+        }
+        var sums = Path.Combine(work, "SHA256SUMS.txt");
+        await File.WriteAllTextAsync(sums, $"{offer.Asset.Sha256}  {offer.Asset.Name}\n", ct).ConfigureAwait(false);
+        if (await RunBitLockerCheckAsync(work).ConfigureAwait(false)) throw new UpdateException("firmware_bitlocker");
+
+        var backups = Path.Combine(layout.Root, "firmware-backup");
+        Directory.CreateDirectory(backups);
+        // The saved firmware holds the UEFI settings: for administrators only.
+        if (await runner.RunAsync(Path.Combine(System32, "icacls.exe"),
+            $"\"{backups}\" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F", System32,
+            l => Log("  " + l), TimeSpan.FromMinutes(1)).ConfigureAwait(false) != 0)
+            throw new UpdateException("disk_error", "icacls");
+        var backup = Path.Combine(backups, $"old-firmware-{DateTime.Now:yyyyMMdd-HHmmss}.img");
+        var common = $"--lang en --file \"{image}\" --asset \"{file}\" --sums \"{sums}\"";
+        if (await Tool(common + " --check").ConfigureAwait(false) != 0) throw new UpdateException("firmware_refused");
+        ct.ThrowIfCancellationRequested();
+
+        await step("write", 0, false).ConfigureAwait(false);
+        var code = await Tool($"{common} --backup \"{backup}\" --yes").ConfigureAwait(false);
+        // 3: it stopped while it wrote. Writing once more is the way out.
+        if (code == 3) code = await Tool($"{common} --backup \"{backup}.2\" --yes").ConfigureAwait(false);
+        if (code == 0) return true;
+        if (code != 3) throw new InstallFailedException("firmware_refused", $"exit {code}", true);
+        await step("undo", null, false).ConfigureAwait(false);
+        var back = await Tool($"--lang en --file \"{backup}\" --sums \"{backup}.sha256\" --backup \"{backup}.3\" --yes")
+            .ConfigureAwait(false);
+        throw new InstallFailedException(back == 0 ? "install_failed" : "firmware_half", $"exit {code}, back {back}", back == 0);
+
+        Task<int> Tool(string arguments) => runner.RunAsync(FirmwareTool, arguments, work, l =>
+        {
+            foreach (var part in l.Split('\r'))
+            {
+                var p = part.Trim();
+                if (p.StartsWith("Writing ", StringComparison.Ordinal) && p.EndsWith('%') &&
+                    int.TryParse(p[8..^1].Trim(), out var n)) _ = step("write", n, false);
+                else if (p.Length > 0) Log("  " + p);
+            }
+        }, TimeSpan.FromMinutes(20));
+    }
+
+    // True when BitLocker keeps the key of this Windows in a TPM.
+    private async Task<bool> RunBitLockerCheckAsync(string work)
+    {
+        const string script =
+            "$p = 0; try { $v = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop; " +
+            "if ($v.ProtectionStatus -eq 'On' -and ($v.KeyProtector.KeyProtectorType -match 'Tpm')) { $p = 7 } } catch { }; exit $p";
+        return await runner.RunAsync(CommandShell,
+            $"/d /s /c \"powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"{script}\"\"", work,
+            l => Log("  " + l), TimeSpan.FromMinutes(2)).ConfigureAwait(false) == 7;
+    }
+
+    // ---- files --------------------------------------------------------------
+
+    // Unpacks a zip with one folder at its top and returns that folder.
+    private static string Unpack(string file, string target, CancellationToken ct)
+    {
+        try
+        {
+            using var zip = ZipFile.OpenRead(file);
+            if (zip.Entries.Count > MaxFiles || zip.Entries.Sum(e => e.Length) > MaxUnpacked)
+                throw new UpdateException("bad_package", "too large");
+            Directory.CreateDirectory(target);
+            foreach (var e in zip.Entries)
+            {
+                ct.ThrowIfCancellationRequested();
+                var name = e.FullName.Replace('\\', '/');
+                var path = Path.GetFullPath(Path.Combine(target, name));
+                if (name.Contains(':') || !Machine.IsBelow(path, target)) throw new UpdateException("bad_package", "path " + name);
+                if (name.EndsWith('/'))
+                {
+                    Directory.CreateDirectory(path);
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                e.ExtractToFile(path, true);
+            }
+        }
+        catch (InvalidDataException e)
+        {
+            throw new UpdateException("bad_package", e.Message);
+        }
+        var folders = Directory.GetDirectories(target);
+        if (folders.Length != 1 || Directory.GetFiles(target).Length != 0) throw new UpdateException("bad_package", "layout");
+        return folders[0];
+    }
+
+    // One package of a kind stays on the disk: the installed one.
+    private void Keep(string package, string kind)
+    {
+        try
+        {
+            Directory.CreateDirectory(layout.Packages);
+            var target = Path.Combine(layout.Packages, kind);
+            ClearFolder(target);
+            Directory.Move(package, target);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log("keep " + kind + ": " + e.Message);
+        }
+    }
+
+    private void ClearFolder(string folder)
+    {
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("clean " + folder + ": " + e.Message); }
+    }
+
+    private static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        foreach (var d in Directory.GetDirectories(from))
+        {
+            if (!new DirectoryInfo(d).Attributes.HasFlag(FileAttributes.ReparsePoint))
+                CopyFolder(d, Path.Combine(to, Path.GetFileName(d)));
+        }
+    }
+
+    private static async Task CopyAsync(Stream from, Stream to, long limit, CancellationToken ct)
+    {
+        var buffer = new byte[128 * 1024];
+        long total = 0;
+        int n;
+        try
+        {
+            while ((n = await from.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            {
+                if ((total += n) > limit) throw new UpdateException("bad_package", "too large");
+                await to.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+            }
+        }
+        catch (InvalidDataException e)
+        {
+            throw new UpdateException("bad_package", e.Message);
+        }
+    }
+
+    private static string HashOf(string file) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
+
+    private void CheckSpace(long bytes)
+    {
+        try
+        {
+            if (new DriveInfo(layout.Root).AvailableFreeSpace < bytes) throw new UpdateException("no_space");
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException) { }
+    }
+}

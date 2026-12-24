@@ -19,13 +19,7 @@ public class OverviewViewModelTests
             new TemperatureReading("soc", "SoC", 45300),
             new TemperatureReading("gpu", "GPU", null),
         },
-        new List<DiskInfo> { new DiskInfo("eMMC", 64L * 1073741824, null, "emmc") },
-        new List<UpdateInfo>
-        {
-            new UpdateInfo("fw", "firmware", "0.6.2", "0.6.3"),
-            new UpdateInfo("gpu", "driver", "1.0", "1.0"),
-            new UpdateInfo("npu", "driver", "1.0", null),
-        });
+        new List<DiskInfo> { new DiskInfo("eMMC", 64L * 1073741824, null, "emmc") });
 
     [Fact]
     public async Task LoadFillsValues()
@@ -44,7 +38,7 @@ public class OverviewViewModelTests
         Assert.Equal("n/a", vm.FirmwareBuild);
         Assert.Equal("22631", vm.WindowsBuild);
         Assert.Equal("n/a", vm.WindowsEdition);
-        Assert.Equal(1, vm.UpdateCount);
+        Assert.Equal(3, vm.UpdateCount);
         Assert.Equal("n/a", vm.Drivers[0].Value);
         Assert.Equal("45.3 \u00B0C", vm.Temperatures[0].Value);
         Assert.Equal("n/a", vm.Temperatures[1].Value);

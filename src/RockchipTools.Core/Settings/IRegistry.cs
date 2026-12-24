@@ -2,7 +2,7 @@
 namespace RockchipTools.Core;
 
 /// <summary>
-/// HKEY_LOCAL_MACHINE only. Keys are paths relative to HKLM.
+/// One hive, HKEY_LOCAL_MACHINE unless said otherwise. Keys are paths below it.
 /// Implementations throw UnauthorizedAccessException when access is denied.
 /// </summary>
 public interface IRegistry

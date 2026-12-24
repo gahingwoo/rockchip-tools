@@ -11,4 +11,5 @@
   <data name="NavMonitor.Content" xml:space="preserve"><value>监视</value></data>
   <data name="NavDisks.Content" xml:space="preserve"><value>磁盘与系统</value></data>
   <data name="NavHelp.Content" xml:space="preserve"><value>帮助与日志</value></data>
+  <data name="Language" xml:space="preserve"><value>zh-Hans</value></data>
 </root>

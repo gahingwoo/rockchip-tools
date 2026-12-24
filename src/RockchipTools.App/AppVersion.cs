@@ -6,12 +6,16 @@ namespace RockchipTools.App;
 // The version of this build, for example "0.1.0-ci.45 (1a2b3c4)".
 internal static class AppVersion
 {
-    public static string Text { get; } = Read();
+    private static readonly string Full = typeof(AppVersion).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
 
-    private static string Read()
+    // Without the commit: "0.1.0-ci.45".
+    public static string Number { get; } = Full.Split('+')[0];
+
+    public static string Text { get; } = Read(Full);
+
+    private static string Read(string full)
     {
-        string full = typeof(AppVersion).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
         int plus = full.IndexOf('+');
         if (plus < 0) return full;
         string commit = full[(plus + 1)..];

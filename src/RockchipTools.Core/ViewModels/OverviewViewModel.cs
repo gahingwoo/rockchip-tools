@@ -76,6 +76,10 @@ public sealed class OverviewViewModel : ViewModelBase
         {
             Overview o = await _backend.GetOverviewAsync(ct);
             Apply(o);
+            // No network here: what the last check found.
+            var updates = await _backend.GetUpdatesAsync(Core.Update.CheckMode.Cached, ct);
+            UpdateCount = updates.Items.Count(i => i.Status == Core.Update.UpdateStatus.Available);
+            UpdateCountText = updates.CheckedAt is null ? Placeholder : UpdateCount.ToString(CultureInfo.InvariantCulture);
         });
         HasError = ErrorCode != null;
     }
@@ -89,14 +93,6 @@ public sealed class OverviewViewModel : ViewModelBase
         FirmwareBuild = o.Firmware.Build ?? Placeholder;
         WindowsBuild = o.Windows.Build.ToString(CultureInfo.InvariantCulture);
         WindowsEdition = o.Windows.Edition ?? Placeholder;
-
-        int count = 0;
-        foreach (UpdateInfo u in o.Updates)
-        {
-            if (u.Available != null && u.Available != u.Installed) count++;
-        }
-        UpdateCount = count;
-        UpdateCountText = count.ToString(CultureInfo.InvariantCulture);
 
         var drivers = new List<DisplayRow>();
         foreach (DriverInfo d in o.Drivers)

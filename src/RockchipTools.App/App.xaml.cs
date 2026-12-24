@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using Microsoft.UI.Xaml;
 using RockchipTools.Core;
+using RockchipTools.Core.Update;
 
 namespace RockchipTools.App;
 
 public partial class App : Application
 {
-    // The window never changes the system itself. Until the script
-    // functions (rktool.exe, docs/interface.md) exist, fixed data is shown.
-    public static IToolBackend Backend { get; private set; } = new FakeBackend();
+    // --demo: made-up data, for looking at the window on any PC.
+    public static IToolBackend Backend { get; } = Environment.GetCommandLineArgs().Contains("--demo")
+        ? new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300) }
+        : new WindowsBackend(AppContext.BaseDirectory, AppVersion.Number, ErrorLog.Folder);
 
     private Window? _window;
 
@@ -29,11 +31,22 @@ public partial class App : Application
         return i > 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
+    // Starts the version that is current now and ends this one.
+    public static void Restart()
+    {
+        if (Backend is WindowsBackend b && b.RestartApp()) Current.Exit();
+    }
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         try
         {
             _window = new MainWindow();
+            // The starter waits for this mark after an update.
+            if (AppLayout.Of(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles))
+                    ?.ReadState() is AppState state && state.Current == AppVersion.Number &&
+                _window.Content is FrameworkElement content)
+                content.Loaded += (_, _) => new StartMarks(ErrorLog.Folder).Set(StartPlan.Started, state);
             _window.Activate();
         }
         catch (Exception e)
@@ -41,5 +54,13 @@ public partial class App : Application
             ErrorLog.Write(e);
             throw;
         }
+        // At most once a day, and only when the user left it on.
+        _ = CheckForUpdatesAsync();
+    }
+
+    private static async Task CheckForUpdatesAsync()
+    {
+        try { await Backend.GetUpdatesAsync(CheckMode.IfDue); }
+        catch (Exception e) { ErrorLog.Write(e); }
     }
 }

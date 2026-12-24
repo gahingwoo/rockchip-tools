@@ -9,7 +9,6 @@ public sealed record WindowsInfo(int Build, string? Edition);
 public sealed record DriverInfo(string Id, string Name, string? Version, string? Date, string Status);
 public sealed record TemperatureReading(string Id, string Name, int? Millicelsius);
 public sealed record DiskInfo(string Name, long SizeBytes, long? FreeBytes, string? Bus);
-public sealed record UpdateInfo(string Id, string Kind, string? Installed, string? Available);
 
 public sealed record Overview(
     BoardInfo Board,
@@ -17,8 +16,7 @@ public sealed record Overview(
     WindowsInfo Windows,
     IReadOnlyList<DriverInfo> Drivers,
     IReadOnlyList<TemperatureReading> Temperatures,
-    IReadOnlyList<DiskInfo> Disks,
-    IReadOnlyList<UpdateInfo> Updates);
+    IReadOnlyList<DiskInfo> Disks);
 
 public sealed record ClusterSample(string Name, long? FreqHz);
 public sealed record CpuSample(double? LoadPercent, IReadOnlyList<ClusterSample> Clusters);
@@ -41,7 +39,12 @@ public sealed record SettingInfo(
     string Default,
     IReadOnlyList<string> Choices,
     bool RestartNeeded,
-    IReadOnlyList<string> Boards);
+    IReadOnlyList<string> Boards)
+{
+    // From data/settings.json. Null: the window's own texts, by id.
+    public LocalizedText? Title { get; init; }
+    public LocalizedText? Description { get; init; }
+}
 
 public sealed record BootEntry(string Id, string Name, bool IsDefault);
 public sealed record KnownProblem(string Id, string Title, string? Url);

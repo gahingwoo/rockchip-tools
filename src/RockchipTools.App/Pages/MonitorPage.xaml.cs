@@ -13,6 +13,9 @@ public sealed partial class MonitorPage : Page
 
     public MonitorViewModel ViewModel { get; }
 
+    public string ErrorText(string? code) =>
+        code is null ? "" : string.Format(Texts.Of("Monitor").GetString("ErrorText"), code);
+
     public MonitorPage()
     {
         ViewModel = new MonitorViewModel(App.Backend);

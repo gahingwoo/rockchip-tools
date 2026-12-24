@@ -163,7 +163,8 @@ public sealed class SettingsService
     {
         foreach (SettingDef d in _file.Settings)
         {
-            if (string.Equals(d.Id, id, StringComparison.Ordinal))
+            if (string.Equals(d.Id, id, StringComparison.Ordinal)
+                || string.Equals(SettingsAdapter.WindowId(d.Id), id, StringComparison.Ordinal))
             {
                 return d;
             }

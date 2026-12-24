@@ -9,6 +9,7 @@ public abstract class ViewModelBase : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private bool _isBusy;
+    private int _running;
     private string? _errorCode;
 
     public bool IsBusy { get => _isBusy; protected set => Set(ref _isBusy, value); }
@@ -28,14 +29,17 @@ public abstract class ViewModelBase : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     // Runs a backend call, sets IsBusy and ErrorCode around it.
+    // Two calls at once: busy until the last one ends.
     protected async Task RunAsync(Func<Task> work)
     {
+        _running++;
         IsBusy = true;
         ErrorCode = null;
         try { await work(); }
         catch (BackendException e) { ErrorCode = e.Error.Code; }
+        catch (Core.Update.UpdateException e) { ErrorCode = e.Code; }
         catch (OperationCanceledException) { }
         catch (Exception) { ErrorCode = "backend_failed"; }
-        finally { IsBusy = false; }
+        finally { IsBusy = --_running > 0; }
     }
 }

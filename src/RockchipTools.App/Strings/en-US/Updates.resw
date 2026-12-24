@@ -16,17 +16,11 @@
   <data name="Title.Text" xml:space="preserve">
     <value>Updates</value>
   </data>
-  <data name="Intro.Text" xml:space="preserve">
-    <value>Drivers, graphics and firmware for this board.</value>
+  <data name="CheckButton.Content" xml:space="preserve">
+    <value>Check now</value>
   </data>
-  <data name="DriversHeader.Text" xml:space="preserve">
-    <value>Drivers</value>
-  </data>
-  <data name="GraphicsHeader.Text" xml:space="preserve">
-    <value>Graphics</value>
-  </data>
-  <data name="FirmwareHeader.Text" xml:space="preserve">
-    <value>Firmware</value>
+  <data name="InstallAllButton.Content" xml:space="preserve">
+    <value>Update all</value>
   </data>
   <data name="ColName.Text" xml:space="preserve">
     <value>Name</value>
@@ -35,27 +29,291 @@
     <value>Installed</value>
   </data>
   <data name="ColAvailable.Text" xml:space="preserve">
-    <value>Available</value>
+    <value>Newest</value>
   </data>
-  <data name="InstallAll.Content" xml:space="preserve">
-    <value>Install all available</value>
+  <data name="ReleaseLink.Content" xml:space="preserve">
+    <value>What is new</value>
+  </data>
+  <data name="CancelButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CheckedAt" xml:space="preserve">
+    <value>Last check: {0}</value>
+  </data>
+  <data name="NeverChecked" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="Name_app" xml:space="preserve">
+    <value>Rockchip Tools</value>
+  </data>
+  <data name="Name_drivers" xml:space="preserve">
+    <value>Drivers</value>
+  </data>
+  <data name="Name_graphics" xml:space="preserve">
+    <value>Graphics driver</value>
+  </data>
+  <data name="Name_npu" xml:space="preserve">
+    <value>NPU driver</value>
+  </data>
+  <data name="Name_tools" xml:space="preserve">
+    <value>Monitor and command line tools</value>
+  </data>
+  <data name="Name_charsiu" xml:space="preserve">
+    <value>Charsiu Desktop</value>
+  </data>
+  <data name="Name_firmware" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="State_Unknown" xml:space="preserve">
+    <value>Not known</value>
+  </data>
+  <data name="State_UpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="State_Available" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="State_NotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="State_NoRelease" xml:space="preserve">
+    <value>No release yet</value>
+  </data>
+  <data name="State_OnlyPreRelease" xml:space="preserve">
+    <value>Only a pre-release</value>
+  </data>
+  <data name="State_RestartPending" xml:space="preserve">
+    <value>Restart Windows to finish</value>
+  </data>
+  <data name="State_Manual" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="DriverChanges" xml:space="preserve">
+    <value>{0} drivers to update</value>
+  </data>
+  <data name="Note_part" xml:space="preserve">
+    <value>Comes with the drivers.</value>
+  </data>
+  <data name="Note_firmware_pc" xml:space="preserve">
+    <value>Update it from a PC with Maskrom Studio.</value>
+  </data>
+  <data name="Note_firmware_other" xml:space="preserve">
+    <value>This firmware has no version number we know.</value>
+  </data>
+  <data name="Note_needs_setup" xml:space="preserve">
+    <value>To update from here, install Rockchip Tools with its setup program.</value>
+  </data>
+  <data name="Note_unknown_board" xml:space="preserve">
+    <value>This board is not supported.</value>
+  </data>
+  <data name="Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Install these updates?</value>
+  </data>
+  <data name="ConfirmYes" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="ConfirmNo" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ConfirmLine" xml:space="preserve">
+    <value>{0}: {1} to {2} ({3} MB)</value>
+  </data>
+  <data name="ConfirmLineNew" xml:space="preserve">
+    <value>{0} {1} ({2} MB)</value>
+  </data>
+  <data name="ConfirmDriver" xml:space="preserve">
+    <value>{0}: {1} to {2}</value>
+  </data>
+  <data name="ConfirmDriverNew" xml:space="preserve">
+    <value>{0}: {1}, new</value>
+  </data>
+  <data name="ConfirmRights" xml:space="preserve">
+    <value>Windows asks for administrator rights after the download.</value>
+  </data>
+  <data name="ConfirmRestart" xml:space="preserve">
+    <value>Windows has to restart afterwards. You choose when.</value>
+  </data>
+  <data name="ConfirmApp" xml:space="preserve">
+    <value>Rockchip Tools starts again afterwards.</value>
+  </data>
+  <data name="ConfirmFirmware" xml:space="preserve">
+    <value>This writes the firmware in the eMMC. Use mains power and do not switch off while it writes. If it is cut off, the board does not start until you write the firmware from a PC. The old firmware is saved first; settings and partitions stay.</value>
+  </data>
+  <data name="StepFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Step_download" xml:space="preserve">
+    <value>downloading</value>
+  </data>
+  <data name="Step_rights" xml:space="preserve">
+    <value>waiting for administrator rights</value>
+  </data>
+  <data name="Step_send" xml:space="preserve">
+    <value>checking</value>
+  </data>
+  <data name="Step_receive" xml:space="preserve">
+    <value>checking</value>
+  </data>
+  <data name="Step_verify" xml:space="preserve">
+    <value>checking</value>
+  </data>
+  <data name="Step_unpack" xml:space="preserve">
+    <value>unpacking</value>
+  </data>
+  <data name="Step_check" xml:space="preserve">
+    <value>checking</value>
+  </data>
+  <data name="Step_install" xml:space="preserve">
+    <value>installing</value>
+  </data>
+  <data name="Step_write" xml:space="preserve">
+    <value>writing, do not switch off</value>
+  </data>
+  <data name="Step_undo" xml:space="preserve">
+    <value>taking the changes back</value>
+  </data>
+  <data name="ResultTitle" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="ResultDone" xml:space="preserve">
+    <value>Installed.</value>
+  </data>
+  <data name="ResultUndone" xml:space="preserve">
+    <value>The changes were taken back.</value>
+  </data>
+  <data name="RestartWindowsText" xml:space="preserve">
+    <value>Restart Windows to use the new drivers.</value>
+  </data>
+  <data name="RestartAppText" xml:space="preserve">
+    <value>Rockchip Tools has a new version.</value>
+  </data>
+  <data name="RestartWindowsButton" xml:space="preserve">
+    <value>Restart Windows</value>
+  </data>
+  <data name="RestartAppButton" xml:space="preserve">
+    <value>Start the new version</value>
+  </data>
+  <data name="RolledBack" xml:space="preserve">
+    <value>Version {0} did not start, so the version before it is in use.</value>
   </data>
   <data name="ErrorTitle" xml:space="preserve">
     <value>That did not work</value>
   </data>
-  <data name="ErrorText" xml:space="preserve">
+  <data name="ErrorOther" xml:space="preserve">
     <value>Error: {0}</value>
   </data>
-  <data name="FirmwareDialogTitle" xml:space="preserve">
-    <value>Write new firmware?</value>
+  <data name="Error_offline" xml:space="preserve">
+    <value>No answer from the download server. Check the network, or add a mirror below.</value>
   </data>
-  <data name="FirmwareDialogText" xml:space="preserve">
-    <value>This writes new firmware to the boot storage of the board. Do not cut power until it is finished. The board restarts with the new firmware next time.</value>
+  <data name="Error_part_offline" xml:space="preserve">
+    <value>Some projects did not answer. Try again later.</value>
   </data>
-  <data name="FirmwareDialogYes" xml:space="preserve">
-    <value>Write firmware</value>
+  <data name="Error_rate_limited" xml:space="preserve">
+    <value>GitHub takes no more questions from this network for now. Try again in an hour.</value>
   </data>
-  <data name="FirmwareDialogNo" xml:space="preserve">
-    <value>Cancel</value>
+  <data name="Error_not_there" xml:space="preserve">
+    <value>The file is not on the server.</value>
+  </data>
+  <data name="Error_bad_address" xml:space="preserve">
+    <value>The server sent us to an address that is not allowed.</value>
+  </data>
+  <data name="Error_bad_answer" xml:space="preserve">
+    <value>The answer of the server cannot be read.</value>
+  </data>
+  <data name="Error_bad_signature" xml:space="preserve">
+    <value>The list of releases is not signed by us.</value>
+  </data>
+  <data name="Error_hash_mismatch" xml:space="preserve">
+    <value>The downloaded file is damaged. It was not installed.</value>
+  </data>
+  <data name="Error_no_space" xml:space="preserve">
+    <value>There is not enough free space on the disk.</value>
+  </data>
+  <data name="Error_disk_error" xml:space="preserve">
+    <value>A file could not be written.</value>
+  </data>
+  <data name="Error_cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="Error_rights_refused" xml:space="preserve">
+    <value>Administrator rights were not given. Nothing was changed.</value>
+  </data>
+  <data name="Error_helper_gone" xml:space="preserve">
+    <value>The part with administrator rights ended early. Try again.</value>
+  </data>
+  <data name="Error_needs_setup" xml:space="preserve">
+    <value>Install Rockchip Tools with its setup program first.</value>
+  </data>
+  <data name="Error_not_in_list" xml:space="preserve">
+    <value>This version is no longer offered. Check again.</value>
+  </data>
+  <data name="Error_not_newer" xml:space="preserve">
+    <value>This version is already installed.</value>
+  </data>
+  <data name="Error_unknown_board" xml:space="preserve">
+    <value>This board is not supported.</value>
+  </data>
+  <data name="Error_no_board_in_package" xml:space="preserve">
+    <value>The driver package has nothing for this board.</value>
+  </data>
+  <data name="Error_bad_package" xml:space="preserve">
+    <value>The package is not complete. It was not installed.</value>
+  </data>
+  <data name="Error_install_failed" xml:space="preserve">
+    <value>The installation failed. Collect the logs on the Help page.</value>
+  </data>
+  <data name="Error_firmware_not_signed" xml:space="preserve">
+    <value>Not written: the list of releases is not signed.</value>
+  </data>
+  <data name="Error_firmware_off" xml:space="preserve">
+    <value>Writing firmware is turned off below.</value>
+  </data>
+  <data name="Error_firmware_needs_pc" xml:space="preserve">
+    <value>The firmware of this board can only be written from a PC with Maskrom Studio.</value>
+  </data>
+  <data name="Error_firmware_unknown" xml:space="preserve">
+    <value>The firmware in use has no version number we know. Update it from a PC.</value>
+  </data>
+  <data name="Error_firmware_no_tool" xml:space="preserve">
+    <value>This package cannot write firmware.</value>
+  </data>
+  <data name="Error_firmware_refused" xml:space="preserve">
+    <value>This firmware does not fit the board or its disk. Nothing was written.</value>
+  </data>
+  <data name="Error_firmware_bitlocker" xml:space="preserve">
+    <value>BitLocker binds its key to the firmware. Suspend BitLocker first.</value>
+  </data>
+  <data name="Error_firmware_half" xml:space="preserve">
+    <value>The firmware is only half written. Do not switch off. Try the update again.</value>
+  </data>
+  <data name="OptionsHeader.Text" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="AutoCheck.Header" xml:space="preserve">
+    <value>Look for updates once a day</value>
+  </data>
+  <data name="PreReleases.Header" xml:space="preserve">
+    <value>Offer pre-releases</value>
+  </data>
+  <data name="FirmwareWrite.Header" xml:space="preserve">
+    <value>Write firmware from Windows (experimental)</value>
+  </data>
+  <data name="Mirrors.Header" xml:space="preserve">
+    <value>Mirrors, one address per line</value>
+  </data>
+  <data name="MirrorsNote.Text" xml:space="preserve">
+    <value>Used when GitHub does not answer. A mirror has the same paths as github.com. Every file is compared with the checksum from GitHub or from our signed list.</value>
+  </data>
+  <data name="MirrorsSave.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="MirrorsBad" xml:space="preserve">
+    <value>Not an https address: {0}</value>
   </data>
 </root>

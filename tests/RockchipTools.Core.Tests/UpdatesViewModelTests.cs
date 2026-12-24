@@ -1,90 +1,100 @@
 // SPDX-License-Identifier: GPL-2.0-only
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using RockchipTools.Core;
+using RockchipTools.Core.Update;
 using RockchipTools.Core.ViewModels;
-using Xunit;
 
 namespace RockchipTools.Core.Tests;
 
 public class UpdatesViewModelTests
 {
-    private static FakeBackend Backend()
+    private sealed class KeyTexts : IUpdateTexts
     {
-        var fake = new FakeBackend();
-        fake.Overview = fake.Overview with
+        public string Get(string key) => key switch
         {
-            Updates = new List<UpdateInfo>
-            {
-                new UpdateInfo("net", "drivers", "1.0", "1.1"),
-                new UpdateInfo("audio", "drivers", "2.0", "2.0"),
-                new UpdateInfo("gpu", "graphics", null, "0.9"),
-                new UpdateInfo("uefi", "firmware", "0.6.2", null),
-            },
+            "Error_unheard" => "",
+            "ErrorOther" => "other {0}",
+            _ => key,
         };
-        return fake;
+    }
+
+    private static UpdatesViewModel Make(FakeBackend b) => new(b, new KeyTexts());
+
+    [Fact]
+    public async Task LoadShowsWhatIsKnownThenAsksIfDue()
+    {
+        var b = new FakeBackend();
+        var vm = Make(b);
+        await vm.LoadAsync();
+        Assert.Equal(new[] { "update options", "updates Cached", "updates IfDue" }, b.Calls);
+        Assert.Equal(7, vm.Rows.Count);
+        Assert.Equal("DriverChanges", vm.Rows[1].State);
+        Assert.True(vm.Rows[1].CanInstall);
     }
 
     [Fact]
-    public async Task Load_groups_updates_by_kind()
+    public async Task GraphicsAndFirmwareForPcHaveNoButton()
     {
-        var vm = new UpdatesViewModel(Backend());
+        var vm = Make(new FakeBackend());
         await vm.LoadAsync();
+        Assert.False(vm.Rows.Single(r => r.Id == "graphics").CanInstall);
+        Assert.False(vm.Rows.Single(r => r.Id == "firmware").CanInstall);
+        Assert.Equal("Note_firmware_pc", vm.Rows.Single(r => r.Id == "firmware").Note);
+        Assert.Equal("Install", vm.Rows.Single(r => r.Id == "charsiu").InstallText);
+    }
 
-        Assert.Equal(2, vm.Drivers.Count);
-        Assert.Single(vm.Graphics);
-        Assert.Single(vm.Firmware);
-        Assert.True(vm.Drivers[0].HasUpdate);
-        Assert.False(vm.Drivers[1].HasUpdate);
-        Assert.Equal("-", vm.Graphics[0].Installed);
-        Assert.True(vm.Graphics[0].HasUpdate);
-        Assert.False(vm.Firmware[0].HasUpdate);
-        Assert.True(vm.AnyAvailable);
+    [Fact]
+    public async Task UpdateAllTakesDriversOnceAndNeverFirmware()
+    {
+        var b = new FakeBackend();
+        b.Updates = b.Updates with
+        {
+            Items = b.Updates.Items.Select(i => i.Id == "firmware" ? i with { Status = UpdateStatus.Available } : i).ToList(),
+        };
+        var vm = Make(b);
+        await vm.LoadAsync();
+        Assert.Equal(new[] { "drivers", "tools" }, vm.AllIds);
         Assert.True(vm.CanInstallAll);
-        Assert.False(vm.FirmwareAvailable);
-        Assert.True(vm.IsFirmware("uefi"));
-        Assert.False(vm.IsFirmware("net"));
+    }
+
+    [Fact]
+    public async Task InstallReportsRestartAndReloads()
+    {
+        var b = new FakeBackend();
+        var vm = Make(b);
+        await vm.LoadAsync();
+        var preview = await vm.PreviewAsync(vm.AllIds);
+        b.Calls.Clear();
+        await vm.InstallAsync(preview!);
+        Assert.Equal(new[] { "update install drivers tools", "updates Cached" }, b.Calls);
+        Assert.True(vm.RestartWindows);
+        Assert.False(vm.IsInstalling);
+        Assert.Equal("ResultDone", vm.ResultText);
         Assert.Null(vm.ErrorCode);
     }
 
     [Fact]
-    public async Task Install_calls_backend_and_reloads()
+    public async Task FailureNamesTheItemAndSaysItWasUndone()
     {
-        var fake = Backend();
-        var vm = new UpdatesViewModel(fake);
+        var b = new FakeBackend
+        {
+            InstallResult = new UpdateResult([new("drivers", "install_failed", true), new("tools", "unheard", false)], false, false),
+        };
+        var vm = Make(b);
         await vm.LoadAsync();
-        fake.Calls.Clear();
-
-        await vm.InstallAsync("net");
-
-        Assert.Equal(new[] { "update install net", "overview" }, fake.Calls);
-        Assert.False(vm.IsBusy);
+        await vm.InstallAsync((await vm.PreviewAsync(vm.AllIds))!);
+        Assert.Equal("Name_drivers: Error_install_failed ResultUndone\nName_tools: other unheard", vm.ResultText);
+        Assert.Equal("install_failed", vm.ErrorCode);
+        Assert.False(vm.RestartWindows);
     }
 
     [Fact]
-    public async Task InstallAll_installs_only_rows_with_an_update()
+    public async Task ErrorOfTheCheckIsShownWithTheOldRows()
     {
-        var fake = Backend();
-        var vm = new UpdatesViewModel(fake);
-        await vm.LoadAsync();
-        fake.Calls.Clear();
-
-        await vm.InstallAllAsync();
-
-        Assert.Equal(new[] { "update install net", "update install gpu", "overview" }, fake.Calls);
-    }
-
-    [Fact]
-    public async Task Backend_error_sets_error_code()
-    {
-        var fake = Backend();
-        fake.FailWith = new BackendError("not_available", "no");
-        var vm = new UpdatesViewModel(fake);
-
-        await vm.InstallAsync("net");
-
-        Assert.Equal("not_available", vm.ErrorCode);
+        var b = new FakeBackend();
+        b.Updates = b.Updates with { Error = "offline" };
+        var vm = Make(b);
+        await vm.CheckAsync();
+        Assert.Equal("offline", vm.ErrorCode);
+        Assert.NotEmpty(vm.Rows);
         Assert.False(vm.IsBusy);
-        Assert.False(vm.CanInstallAll);
     }
 }

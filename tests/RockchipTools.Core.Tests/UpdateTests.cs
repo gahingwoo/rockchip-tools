@@ -1,0 +1,639 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Security.Cryptography;
+using System.Text;
+using RockchipTools.Core.Update;
+
+namespace RockchipTools.Core.Tests;
+
+public class ReleaseVersionTests
+{
+    [Theory]
+    [InlineData("v0.7.0", "0.7.0")]
+    [InlineData("0.6", "0.6.0")]
+    [InlineData("v1.1-tspi4m.2", "1.1.0-tspi4m.2")]
+    [InlineData("0.1.0-ci.45+abc", "0.1.0-ci.45")]
+    public void Parses(string text, string expected) => Assert.Equal(expected, ReleaseVersion.Parse(text)?.ToString());
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ci")]
+    [InlineData("0.7.0-")]
+    [InlineData("1.2.3.4")]
+    [InlineData("1..2")]
+    [InlineData("99999999999.0.0")]
+    [InlineData("1.0-a/../b")]
+    public void Refuses(string text) => Assert.Null(ReleaseVersion.Parse(text));
+
+    [Theory]
+    [InlineData("0.3.0-tspi3m.10", "0.3.0-tspi3m.2")]
+    [InlineData("0.7.0-rc10", "0.7.0-rc2")]
+    [InlineData("0.7.0", "0.7.0-rc2")]
+    [InlineData("0.7.0-rc1", "0.6.9")]
+    [InlineData("0.1.0-ci.100", "0.1.0-ci.99")]
+    public void Orders(string newer, string older) =>
+        Assert.True(ReleaseVersion.Parse(newer)!.CompareTo(ReleaseVersion.Parse(older)) > 0);
+
+    [Theory]
+    [InlineData("rk3576-TaishanPi3M-0.7.0", "0.7.0")]
+    [InlineData("rk3576-CM5IO-0.8.0-rc1", "0.8.0-rc1")]
+    [InlineData("v1.1-tspi4m.2", "1.1.0-tspi4m.2")]
+    [InlineData("something else", null)]
+    public void ReadsFirmwareText(string text, string? expected) =>
+        Assert.Equal(expected, ReleaseVersion.ParseFirmware(text)?.ToString());
+
+    [Fact]
+    public void ABoardSuffixIsNoPreRelease()
+    {
+        Assert.False(ReleaseVersion.Parse("v2.3-tspi1m.4")!.IsPreRelease);
+        Assert.True(ReleaseVersion.Parse("0.1.0-ci.4")!.IsPreRelease);
+        Assert.True(ReleaseVersion.Parse("0.1.0-rc4")!.IsPreRelease);
+    }
+}
+
+public class CatalogTests
+{
+    private const string Manifest =
+        """{"schema":1,"issued":"2026-12-24T00:00:00Z","releases":[{"repo":"gahingwoo/woa-rockchip","tag":"0.8.3","prerelease":false,"assets":[{"name":"rockchip-tools-arm64-0.8.3.zip","size":5,"sha256":"SHA"}]},{"repo":"somebody/else","tag":"9.9.9","assets":[]}]}""";
+
+    private static (byte[] Manifest, byte[] Signature, string Key) Signed()
+    {
+        using var ec = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var m = Encoding.UTF8.GetBytes(Manifest.Replace("SHA", new string('a', 64)));
+        var sig = Encoding.ASCII.GetBytes(Convert.ToBase64String(
+            ec.SignData(m, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence)));
+        return (m, sig, Convert.ToBase64String(ec.ExportSubjectPublicKeyInfo()));
+    }
+
+    [Fact]
+    public void ReadsASignedListAndOnlyKnownProjects()
+    {
+        var (m, sig, key) = Signed();
+        var c = CatalogFormat.ReadSigned(m, sig, [key]);
+        Assert.True(c.Signed);
+        Assert.Equal("gahingwoo/woa-rockchip/releases/download/0.8.3/rockchip-tools-arm64-0.8.3.zip",
+            Assert.Single(Assert.Single(c.Releases).Assets).Path);
+    }
+
+    [Fact]
+    public void RefusesAChangedListAnotherKeyAndNoKey()
+    {
+        var (m, sig, key) = Signed();
+        var other = Signed().Key;
+        var changed = (byte[])m.Clone();
+        changed[^20] ^= 1;
+        Assert.Equal("bad_signature", Assert.Throws<UpdateException>(() => CatalogFormat.ReadSigned(changed, sig, [key])).Code);
+        Assert.Equal("bad_signature", Assert.Throws<UpdateException>(() => CatalogFormat.ReadSigned(m, sig, [other])).Code);
+        Assert.Equal("bad_signature", Assert.Throws<UpdateException>(() => CatalogFormat.ReadSigned(m, sig, [])).Code);
+        Assert.Equal("bad_signature", Assert.Throws<UpdateException>(() => CatalogFormat.ReadSigned(m, "nonsense!"u8.ToArray(), [key])).Code);
+    }
+
+    [Fact]
+    public void AFileWithoutAHashOrWithAPathIsNotOffered()
+    {
+        var c = CatalogFormat.ParseGitHub("gahingwoo/woa-rockchip", Encoding.UTF8.GetBytes(
+            "[{\"tag_name\":\"1.0.0\",\"assets\":[{\"name\":\"a.zip\",\"size\":1,\"digest\":null}," +
+            "{\"name\":\"../b.zip\",\"size\":1,\"digest\":\"sha256:" + new string('a', 64) + "\"}]}]"));
+        Assert.Empty(Assert.Single(c).Assets);
+    }
+
+    [Theory]
+    [InlineData("https://m.example/gh", "https://m.example/gh/")]
+    [InlineData("http://m.example/", null)]
+    [InlineData("https://user:pw@m.example/", null)]
+    [InlineData("https://m.example/?u=", null)]
+    [InlineData("file:///c:/x", null)]
+    public void MirrorAddresses(string text, string? expected) => Assert.Equal(expected, Sources.CleanMirror(text));
+
+    [Theory]
+    [InlineData("https://github.com/a", "https://release-assets.githubusercontent.com/b", true)]
+    [InlineData("https://github.com/a", "https://evil.example/b", false)]
+    [InlineData("https://github.com/a", "http://github.com/b", false)]
+    [InlineData("https://api.github.com/a", "https://release-assets.githubusercontent.com/b", false)]
+    [InlineData("https://m.example/a", "https://cdn.example/b", true)]
+    public void Redirects(string from, string to, bool ok) =>
+        Assert.Equal(ok, UpdateHttp.MayRedirect(new Uri(from), new Uri(to)));
+}
+
+public sealed class DownloaderTests : IDisposable
+{
+    private const string Mirror = "https://mirror.example/gh/";
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "rktools-dl-" + Guid.NewGuid().ToString("N"));
+    private readonly byte[] _data = RandomNumberGenerator.GetBytes(300_000);
+    private readonly FakeNet _net = new();
+    private readonly ReleaseAsset _asset;
+
+    public DownloaderTests()
+    {
+        _asset = new ReleaseAsset("a.zip", "o/r/releases/download/1/a.zip", _data.Length, Rig.Sha(_data));
+        _net.Files[UpdateHttp.GitHub + _asset.Path] = _data;
+    }
+
+    private Downloader Make() => new(new UpdateHttp(_net), _folder) { RetryDelay = TimeSpan.Zero };
+
+    [Fact]
+    public async Task GoesOnWhereItBroke()
+    {
+        _net.BreakAfter.Enqueue(100_000);
+        var path = await Make().GetAsync(_asset, [UpdateHttp.GitHub], null, default);
+        Assert.Equal(_data, File.ReadAllBytes(path));
+        Assert.Equal(new long?[] { null, 100_000 }, _net.Requests.Select(r => r.From));
+    }
+
+    [Fact]
+    public async Task GoesOnInTheNextRun()
+    {
+        for (var i = 0; i < 3; i++) _net.BreakAfter.Enqueue(50_000);
+        Assert.Equal("offline", (await Assert.ThrowsAsync<UpdateException>(
+            () => Make().GetAsync(_asset, [UpdateHttp.GitHub], null, default))).Code);
+        _net.Requests.Clear();
+        var path = await Make().GetAsync(_asset, [UpdateHttp.GitHub], null, default);
+        Assert.Equal(150_000, Assert.Single(_net.Requests).From);
+        Assert.Equal(_data, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public async Task AServerWithoutRangesStartsAgain()
+    {
+        _net.IgnoreRanges = true;
+        _net.BreakAfter.Enqueue(100_000);
+        Assert.Equal(_data, File.ReadAllBytes(await Make().GetAsync(_asset, [UpdateHttp.GitHub], null, default)));
+    }
+
+    [Fact]
+    public async Task WrongBytesAreRefusedAndLeaveNoFile()
+    {
+        _net.Files[UpdateHttp.GitHub + _asset.Path] = RandomNumberGenerator.GetBytes(_data.Length);
+        Assert.Equal("hash_mismatch", (await Assert.ThrowsAsync<UpdateException>(
+            () => Make().GetAsync(_asset, [UpdateHttp.GitHub], null, default))).Code);
+        Assert.Empty(Directory.GetFiles(_folder));
+    }
+
+    [Fact]
+    public async Task AMirrorHelpsWhenGitHubIsDead()
+    {
+        _net.DeadHosts.Add("github.com");
+        _net.Files[Mirror + _asset.Path] = _data;
+        Assert.Equal(_data, File.ReadAllBytes(await Make().GetAsync(_asset, [UpdateHttp.GitHub, Mirror], null, default)));
+    }
+
+    [Fact]
+    public async Task AMirrorWithOtherBytesIsNotBelieved()
+    {
+        _net.DeadHosts.Add("github.com");
+        _net.Files[Mirror + _asset.Path] = RandomNumberGenerator.GetBytes(_data.Length);
+        Assert.Equal("hash_mismatch", (await Assert.ThrowsAsync<UpdateException>(
+            () => Make().GetAsync(_asset, [UpdateHttp.GitHub, Mirror], null, default))).Code);
+    }
+
+    [Fact]
+    public async Task ALongerFileIsStopped()
+    {
+        _net.Files[UpdateHttp.GitHub + _asset.Path] = [.. _data, 1];
+        Assert.Equal("not_there", (await Assert.ThrowsAsync<UpdateException>(
+            () => Make().GetAsync(_asset, [UpdateHttp.GitHub], null, default))).Code);
+    }
+
+    [Fact]
+    public async Task CancelStopsIt()
+    {
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Make().GetAsync(_asset, [UpdateHttp.GitHub], null, cancel.Token));
+        Assert.False(File.Exists(Make().PathOf(_asset)));
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+    }
+}
+
+public sealed class UpdateServiceTests : IDisposable
+{
+    private const string Woa = "gahingwoo/woa-rockchip";
+    private static readonly byte[] OldInf = Rig.Inf("gpu", "12/01/2026", "3.0.0.1");
+    private static readonly byte[] NewInf = Rig.Inf("gpu", "12/20/2026", "3.0.0.2");
+    private static readonly byte[] SameInf = Rig.Inf("gpio", "12/01/2026", "1.0.0.0");
+
+    private readonly Rig _rig = new();
+
+    private void PublishDrivers(string version = "0.8.3")
+    {
+        _rig.Driver("oem1.inf", "maliwddm.inf", OldInf);
+        _rig.Driver("oem2.inf", "rk3xgpio.inf", SameInf);
+        _rig.Driver("oem3.inf", "stranger.inf", Rig.Inf("s", "01/01/2025", "1.0"));
+        _rig.Release(Woa, version, false, ($"rockchip-drivers-arm64-{version}.zip",
+            Rig.DriverZip(version, ("maliwddm", NewInf), ("rk3xgpio", SameInf))));
+    }
+
+    private static UpdateItem Item(UpdateOverview o, string id) => o.Items.Single(i => i.Id == id);
+
+    private static Dictionary<string, string> Want(string id, string version) => new() { [id] = version };
+
+    [Fact]
+    public async Task ComparesTheInstalledDriversWithThePackage()
+    {
+        PublishDrivers();
+        var o = await _rig.Service().GetAsync(CheckMode.Now, default);
+        Assert.Null(o.Error);
+        var d = Item(o, "drivers");
+        Assert.Equal((UpdateStatus.Available, "2026-12-01", "0.8.3", 1), (d.Status, d.Installed, d.Available, d.Changes));
+        var g = Item(o, "graphics");
+        Assert.Equal((UpdateStatus.Available, "3.0.0.1", "3.0.0.2"), (g.Status, g.Installed, g.Available));
+        // Only small pieces of the zip were read.
+        Assert.DoesNotContain(_rig.Net.Requests, r => r.Url.EndsWith(".zip", StringComparison.Ordinal) && r.From is null);
+    }
+
+    [Fact]
+    public async Task TheSameDriversAreUpToDate()
+    {
+        PublishDrivers();
+        _rig.Driver("oem1.inf", "maliwddm.inf", NewInf);
+        var d = Item(await _rig.Service().GetAsync(CheckMode.Now, default), "drivers");
+        Assert.Equal((UpdateStatus.UpToDate, "0.8.3"), (d.Status, d.Installed));
+    }
+
+    [Fact]
+    public async Task NewerDriversThanThePackageAreNoUpdate()
+    {
+        PublishDrivers();
+        _rig.Driver("oem1.inf", "maliwddm.inf", Rig.Inf("gpu", "12/22/2026", "1.0.0.0"));
+        Assert.Equal(UpdateStatus.UpToDate, Item(await _rig.Service().GetAsync(CheckMode.Now, default), "drivers").Status);
+    }
+
+    [Fact]
+    public async Task StagedDriversWaitForTheRestart()
+    {
+        PublishDrivers();
+        _rig.Driver("oem9.inf", "maliwddm.inf", NewInf, inUse: false);
+        Assert.Equal(UpdateStatus.RestartPending, Item(await _rig.Service().GetAsync(CheckMode.Now, default), "drivers").Status);
+    }
+
+    [Fact]
+    public async Task OfflineSaysSoAndKeepsWhatWasKnown()
+    {
+        PublishDrivers();
+        var s = _rig.Service();
+        await s.GetAsync(CheckMode.Now, default);
+        _rig.Net.DeadHosts.UnionWith(["api.github.com", "github.com"]);
+        var o = await s.GetAsync(CheckMode.Now, default);
+        Assert.Equal("offline", o.Error);
+        Assert.Equal(UpdateStatus.Available, Item(o, "drivers").Status);
+    }
+
+    [Fact]
+    public async Task ChecksOnceADayAndNotWhenTurnedOff()
+    {
+        var s = _rig.Service();
+        await s.GetAsync(CheckMode.IfDue, default);
+        var n = _rig.Net.Requests.Count;
+        Assert.True(n > 0);
+        _rig.Now += TimeSpan.FromHours(23);
+        await s.GetAsync(CheckMode.IfDue, default);
+        Assert.Equal(n, _rig.Net.Requests.Count);
+        s.Options = s.Options with { AutoCheck = false };
+        _rig.Now += TimeSpan.FromHours(2);
+        await s.GetAsync(CheckMode.IfDue, default);
+        Assert.Equal(n, _rig.Net.Requests.Count);
+        s.Options = s.Options with { AutoCheck = true };
+        await s.GetAsync(CheckMode.IfDue, default);
+        Assert.True(_rig.Net.Requests.Count > n);
+    }
+
+    [Fact]
+    public async Task PreReleasesOnlyWhenAskedFor()
+    {
+        _rig.Release(Products.AppRepo, "ci", true, ("rockchip-tools-app-0.1.1-ci.7-win-arm64.zip", "x"u8.ToArray()));
+        var s = _rig.Service();
+        Assert.Equal(UpdateStatus.OnlyPreRelease, Item(await s.GetAsync(CheckMode.Now, default), "app").Status);
+        s.Options = s.Options with { PreReleases = true };
+        var app = Item(await s.GetAsync(CheckMode.Cached, default), "app");
+        Assert.Equal((UpdateStatus.Available, "0.1.1-ci.7"), (app.Status, app.Available));
+    }
+
+    [Fact]
+    public async Task InstallsDriversWithThePackagesOwnScript()
+    {
+        PublishDrivers();
+        var s = _rig.Service();
+        var preview = await s.PreviewAsyncAfterCheck(["graphics"]);
+        Assert.Equal(new DriverRow("What maliwddm", "3.0.0.1", "3.0.0.2"), Assert.Single(Assert.Single(preview.Items).Drivers));
+        var steps = new List<UpdateProgress>();
+        var r = await s.InstallAsync(Want("drivers", "0.8.3"), new Sync(steps), default);
+        Assert.Null(Assert.Single(r.Items).Error);
+        Assert.True(r.RestartWindows);
+        Assert.Contains("install.cmd\" /online tspi3m\"", Assert.Single(_rig.Runner.Calls));
+        Assert.Contains(steps, p => p is { Step: "install", CanCancel: false });
+        Assert.True(File.Exists(Path.Combine(_rig.Layout.Packages, "drivers", "install.cmd")));
+        Assert.False(Directory.Exists(_rig.Layout.Work));
+    }
+
+    [Fact]
+    public async Task AFailedDriverInstallTakesOutOnlyItsOwn()
+    {
+        PublishDrivers();
+        File.WriteAllText(Path.Combine(_rig.Root, "expected.json"), "{\"package\":\"0.8.3\"}");
+        _rig.Runner.OnRun = (_, args, _) =>
+        {
+            if (!args.Contains("/online")) return 0;
+            _rig.Driver("oem10.inf", "maliwddm.inf", NewInf, inUse: false);
+            // Something else came in at the same time.
+            _rig.Driver("oem11.inf", "printer.inf", Rig.Inf("p", "01/01/2026", "1.0"), inUse: false);
+            return 1;
+        };
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Equal(new UpdateOutcome("drivers", "install_failed", true), Assert.Single(r.Items));
+        Assert.False(r.RestartWindows);
+        Assert.Equal(new[] { "pnputil.exe /delete-driver oem10.inf", "schtasks.exe /delete /tn rk3576-drivers-verify /f" },
+            _rig.Runner.Calls.Skip(1));
+    }
+
+    [Fact]
+    public async Task AFailedInstallLeavesADriverThatAServiceAlreadyUses()
+    {
+        PublishDrivers();
+        _rig.Runner.OnRun = (_, args, _) =>
+        {
+            if (!args.Contains("/online")) return 0;
+            _rig.Driver("oem10.inf", "maliwddm.inf", NewInf, inUse: false);
+            _rig.Registry.SetString(RegistryPaths.Services + @"\dwcsdhc", "ImagePath",
+                @"\SystemRoot\System32\DriverStore\FileRepository\maliwddm.inf_arm64_oem10\x.sys");
+            return 1;
+        };
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Equal(new UpdateOutcome("drivers", "install_failed", false), Assert.Single(r.Items));
+        Assert.Single(_rig.Runner.Calls);
+    }
+
+    // The window was told another hash than the helper finds by itself.
+    [Fact]
+    public async Task TheHelperBelievesOnlyItsOwnList()
+    {
+        PublishDrivers();
+        using var other = new Rig();
+        other.Release(Woa, "0.8.3", false, ("rockchip-drivers-arm64-0.8.3.zip",
+            Rig.DriverZip("0.8.3", ("maliwddm", NewInf), ("rk3xgpio", OldInf))));
+        _rig.HelperNet = other.Net;
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Contains(Assert.Single(r.Items).Error, new[] { "hash_mismatch", "bad_transfer" });
+        Assert.Empty(_rig.Runner.Calls);
+    }
+
+    [Fact]
+    public async Task ADamagedDownloadInstallsNothing()
+    {
+        PublishDrivers();
+        var s = _rig.Service();
+        var url = _rig.Net.Files.Keys.Single(k => k.EndsWith(".zip", StringComparison.Ordinal));
+        _rig.Net.Files[url] = (byte[])_rig.Net.Files[url].Clone();
+        _rig.Net.Files[url][50] ^= 0xff;
+        var r = await s.InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Equal("hash_mismatch", Assert.Single(r.Items).Error);
+        Assert.Null(_rig.Helper.Server);
+    }
+
+    [Fact]
+    public async Task NoRightsChangesNothing()
+    {
+        PublishDrivers();
+        _rig.Helper.Refuse = true;
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Equal("rights_refused", Assert.Single(r.Items).Error);
+        Assert.Empty(_rig.Runner.Calls);
+    }
+
+    [Fact]
+    public async Task CancelBeforeTheInstallStopsIt()
+    {
+        PublishDrivers();
+        using var cancel = new CancellationTokenSource();
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"),
+            new Act(p => { if (p.Step is "send" or "rights") cancel.Cancel(); }), cancel.Token);
+        Assert.Equal("cancelled", Assert.Single(r.Items).Error);
+        Assert.Empty(_rig.Runner.Calls);
+        Assert.False(r.RestartWindows);
+    }
+
+    [Fact]
+    public async Task ToolsGoBackToTheOldFilesWhenTheScriptFails()
+    {
+        var folder = Path.Combine(_rig.Machine.ProgramFiles, "Rockchip Tools");
+        Directory.CreateDirectory(Path.Combine(folder, "setup"));
+        File.WriteAllText(Path.Combine(folder, "rk-monitor.exe"), "");
+        File.WriteAllText(Path.Combine(folder, "VERSION.txt"), "0.8.1\nmore\n");
+        File.WriteAllText(Path.Combine(folder, "setup", "rk3576-setup.ps1"), "");
+        var zip = Rig.Zip("rockchip-tools", [("install.cmd", "x"u8.ToArray())]);
+        _rig.Release(Woa, "0.8.3", false, ("rockchip-tools-arm64-0.8.3.zip", zip));
+        _rig.Runner.OnRun = (_, args, _) => args.Contains("/quiet") ? 1 : 0;
+        var r = await _rig.Service().InstallAsync(Want("tools", "0.8.3"), null, default);
+        Assert.Equal(new UpdateOutcome("tools", "install_failed", true), Assert.Single(r.Items));
+        Assert.Contains("-Action Install -Source", _rig.Runner.Calls[1]);
+
+        _rig.Runner.OnRun = (_, _, _) => { File.WriteAllText(Path.Combine(folder, "VERSION.txt"), "0.8.3\n"); return 0; };
+        r = await _rig.Service().InstallAsync(Want("tools", "0.8.3"), null, default);
+        Assert.Null(Assert.Single(r.Items).Error);
+        Assert.False(r.RestartWindows);
+        // Installed now: the same again, or an older one, is refused.
+        _rig.Release(Woa, "0.8.0", false, ("rockchip-tools-arm64-0.8.0.zip", zip));
+        foreach (var v in new[] { "0.8.3", "0.8.0" })
+            Assert.Equal("not_newer", Assert.Single((await _rig.Service().InstallAsync(Want("tools", v), null, default)).Items).Error);
+    }
+
+    [Fact]
+    public async Task TheProgramGoesBesideTheRunningOne()
+    {
+        _rig.Release(Products.AppRepo, "v0.2.0", false, ("rockchip-tools-app-0.2.0-win-arm64.zip",
+            Rig.Zip("Rockchip Tools", [("RockchipTools.exe", "w"u8.ToArray()), ("rktool-helper.exe", "h"u8.ToArray())])));
+        Directory.CreateDirectory(_rig.Layout.VersionFolder("0.0.9"));
+        var r = await _rig.Service().InstallAsync(Want("app", "0.2.0"), null, default);
+        Assert.Null(Assert.Single(r.Items).Error);
+        Assert.True(r.RestartApp);
+        var state = _rig.Layout.ReadState()!;
+        Assert.Equal(("0.2.0", "0.1.0"), (state.Current, state.Previous));
+        Assert.Equal(new[] { "0.1.0", "0.2.0" }, Directory.GetDirectories(_rig.Layout.Versions).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public async Task APackageThatLeavesItsFolderIsRefused()
+    {
+        _rig.Release(Products.AppRepo, "v0.2.0", false, ("rockchip-tools-app-0.2.0-win-arm64.zip",
+            Rig.Zip("", [("top/../../evil.exe", "w"u8.ToArray())])));
+        var r = await _rig.Service().InstallAsync(Want("app", "0.2.0"), null, default);
+        Assert.Equal("bad_package", Assert.Single(r.Items).Error);
+        Assert.Null(_rig.Layout.ReadState());
+    }
+
+    [Fact]
+    public async Task CharsiuInstallsWithoutMoreRights()
+    {
+        _rig.Release(Products.CharsiuRepo, "v0.4.0", false, ("charsiu-desktop_0.4.0_arm64-setup.exe", "x"u8.ToArray()));
+        var r = await _rig.Service().InstallAsync(Want("charsiu", "0.4.0"), null, default);
+        Assert.Null(Assert.Single(r.Items).Error);
+        Assert.EndsWith("charsiu-desktop_0.4.0_arm64-setup.exe /S", Assert.Single(_rig.UserInstaller.Calls));
+        Assert.Null(_rig.Helper.Server);
+    }
+
+    public void Dispose() => _rig.Dispose();
+
+    private sealed class Sync(List<UpdateProgress> list) : IProgress<UpdateProgress>
+    {
+        public void Report(UpdateProgress value) { lock (list) list.Add(value); }
+    }
+
+    private sealed class Act(Action<UpdateProgress> action) : IProgress<UpdateProgress>
+    {
+        public void Report(UpdateProgress value) => action(value);
+    }
+}
+
+internal static class ServiceExtensions
+{
+    public static async Task<UpdatePreview> PreviewAsyncAfterCheck(this UpdateService s, IReadOnlyList<string> ids)
+    {
+        await s.GetAsync(CheckMode.Now, default);
+        return await s.PreviewAsync(ids, default);
+    }
+}
+
+public sealed class FirmwareTests
+{
+    private const string Fw = "gahingwoo/edk2-rk3576";
+    private static readonly byte[] Image = "made-up firmware"u8.ToArray();
+
+    // A signed list with one firmware for the 3M and one for the ROCK 4D.
+    private static void PublishSigned(Rig rig, string version)
+    {
+        using var ec = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        rig.Keys.Add(Convert.ToBase64String(ec.ExportSubjectPublicKeyInfo()));
+        var assets = new[] { $"TaishanPi3M-emmc-edk2-{version}.img", $"ROCK4D-spi-edk2-{version}.img" };
+        foreach (var a in assets) rig.Net.Files[$"{UpdateHttp.GitHub}{Fw}/releases/download/{version}/{a}"] = Image;
+        var m = Encoding.UTF8.GetBytes($$"""{"schema":1,"issued":"2026-12-24T00:00:00Z","releases":[{"repo":"{{Fw}}","tag":"{{version}}","prerelease":false,"assets":[{{string.Join(',',
+            assets.Select(a => $"{{\"name\":\"{a}\",\"size\":{Image.Length},\"sha256\":\"{Rig.Sha(Image)}\"}}"))}}]}]}""");
+        rig.Net.Files[UpdateHttp.GitHub + CatalogLoader.ManifestPath] = m;
+        rig.Net.Files[UpdateHttp.GitHub + CatalogLoader.ManifestPath + ".sig"] = Encoding.ASCII.GetBytes(
+            Convert.ToBase64String(ec.SignData(m, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence)));
+    }
+
+    private static async Task<string?> Install(Rig rig, string version, bool on = true)
+    {
+        var s = rig.Service();
+        s.Options = s.Options with { FirmwareWrite = on };
+        var r = await s.InstallAsync(new Dictionary<string, string> { ["firmware"] = version }, null, default);
+        return Assert.Single(r.Items).Error;
+    }
+
+    [Fact]
+    public async Task WithoutASignatureItIsNeverWritten()
+    {
+        using var rig = new Rig();
+        rig.Release(Fw, "0.7.0", false, ("TaishanPi3M-emmc-edk2-0.7.0.img", Image));
+        Assert.Equal("firmware_not_signed", await Install(rig, "0.7.0"));
+        Assert.Empty(rig.Runner.Calls);
+    }
+
+    [Fact]
+    public async Task TheSwitchIsOffByDefault()
+    {
+        using var rig = new Rig();
+        PublishSigned(rig, "0.7.0");
+        Assert.False(rig.Service().Options.FirmwareWrite);
+        Assert.Equal("firmware_off", await Install(rig, "0.7.0", on: false));
+    }
+
+    [Fact]
+    public async Task ChecksThenWritesAndSavesTheOldOne()
+    {
+        using var rig = new Rig();
+        PublishSigned(rig, "0.7.0");
+        Assert.Null(await Install(rig, "0.7.0"));
+        var tool = rig.Runner.Calls.Where(c => c.StartsWith("rockchip-firmware-update", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, tool.Count);
+        Assert.EndsWith("--check", tool[0]);
+        Assert.Contains("--backup", tool[1]);
+        Assert.Contains("TaishanPi3M-emmc-edk2-0.7.0.img", tool[1]);
+    }
+
+    [Fact]
+    public async Task ARefusedCheckWritesNothing()
+    {
+        using var rig = new Rig();
+        PublishSigned(rig, "0.7.0");
+        rig.Runner.OnRun = (_, a, _) => a.Contains("--check") ? 1 : 0;
+        Assert.Equal("firmware_refused", await Install(rig, "0.7.0"));
+        Assert.DoesNotContain(rig.Runner.Calls, c => c.Contains("--yes"));
+    }
+
+    [Fact]
+    public async Task AnInterruptedWriteIsTriedAgainThenTheOldOneGoesBack()
+    {
+        using var rig = new Rig();
+        PublishSigned(rig, "0.7.0");
+        rig.Runner.OnRun = (_, a, _) => a.Contains("--yes") && a.Contains("0.7.0") ? 3 : 0;
+        Assert.Equal("install_failed", await Install(rig, "0.7.0"));
+        Assert.Equal(3, rig.Runner.Calls.Count(c => c.Contains("--yes")));
+        Assert.Contains("old-firmware-", rig.Runner.Calls[^1]);
+    }
+
+    [Theory]
+    [InlineData("Radxa ROCK 4D", "rk3576-ROCK4D-0.6.3", "firmware_needs_pc")]
+    [InlineData("JLCLab (LCKFB) TaishanPi 3M", "rk3576-TaishanPi3M-0.7.0", "not_newer")]
+    [InlineData("JLCLab (LCKFB) TaishanPi 3M", "rk3576-TaishanPi3M-0.8.0", "not_newer")]
+    [InlineData("JLCLab (LCKFB) TaishanPi 3M", "vendor build", "firmware_unknown")]
+    // Another board: its list has no file for it.
+    [InlineData("ArmSoM CM5-IO", "rk3576-CM5IO-0.6.3", "not_in_list")]
+    [InlineData("Some PC", "1.0", "bad_item")]
+    public async Task RefusesTheWrongBoardAndOlderVersions(string product, string running, string code)
+    {
+        using var rig = new Rig(product, running);
+        PublishSigned(rig, "0.7.0");
+        Assert.Equal(code, await Install(rig, "0.7.0"));
+        Assert.Empty(rig.Runner.Calls);
+    }
+}
+
+public class StartPlanTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "rktools-start-" + Guid.NewGuid().ToString("N"));
+    private static readonly AppState State = new("0.2.0", "0.1.0", "abc");
+    private StartMarks Marks => new(_folder);
+
+    [Fact]
+    public void ANewVersionIsWatchedUntilItStartedOnce()
+    {
+        Assert.Equal(new StartPlan("0.2.0", true, "0.1.0", null), StartPlan.Make(State, Marks, _ => true));
+        Marks.Set(StartPlan.Started, State);
+        Assert.Equal(new StartPlan("0.2.0", false, null, null), StartPlan.Make(State, Marks, _ => true));
+    }
+
+    [Fact]
+    public void AVersionThatFailedIsLeftOut()
+    {
+        Marks.Set(StartPlan.FailedMark, State);
+        Assert.Equal(new StartPlan("0.1.0", false, null, "0.2.0"), StartPlan.Make(State, Marks, _ => true));
+        // Installed again: a new chance.
+        Assert.True(StartPlan.Make(State with { Id = "def" }, Marks, _ => true).Watch);
+    }
+
+    [Fact]
+    public void WithoutAnOldVersionThereIsNoWayBack()
+    {
+        Assert.Equal(new StartPlan("0.2.0", false, null, null), StartPlan.Make(State with { Previous = null }, Marks, _ => true));
+        Assert.Equal("0.2.0", StartPlan.Make(State, Marks, v => v == "0.2.0").Version);
+        Assert.Equal("0.1.0", StartPlan.Make(State, Marks, v => v == "0.1.0").Version);
+    }
+
+    [Fact]
+    public void OnlyThePlaceInProgramFilesCounts()
+    {
+        var pf = Path.Combine(_folder, "Program Files");
+        Assert.NotNull(AppLayout.Of(Path.Combine(pf, "Rockchip Tools App", "versions", "0.1.0") + Path.DirectorySeparatorChar, pf));
+        Assert.Null(AppLayout.Of(Path.Combine(pf, "Other", "versions", "0.1.0"), pf));
+        Assert.Null(AppLayout.Of(Path.Combine(_folder, "Rockchip Tools App", "versions", "0.1.0"), pf));
+        Assert.Null(AppLayout.Of(Path.Combine(pf, "Rockchip Tools App"), pf));
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+    }
+}

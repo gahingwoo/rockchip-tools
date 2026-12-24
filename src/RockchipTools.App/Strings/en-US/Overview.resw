@@ -67,4 +67,7 @@
   <data name="DisksHeader.Text" xml:space="preserve">
     <value>Disks</value>
   </data>
+  <data name="ErrorText" xml:space="preserve">
+    <value>Try again. If it stays, collect the logs on the Help page. ({0})</value>
+  </data>
 </root>

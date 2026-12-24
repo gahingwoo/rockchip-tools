@@ -9,4 +9,6 @@ internal static class Texts
 {
     public static ResourceLoader Of(string map) =>
         new(ResourceLoader.GetDefaultResourceFilePath(), map);
+
+    public static bool IsChinese { get; } = Of("Shell").GetString("Language") == "zh-Hans";
 }

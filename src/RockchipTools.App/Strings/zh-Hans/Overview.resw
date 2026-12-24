@@ -67,4 +67,7 @@
   <data name="DisksHeader.Text" xml:space="preserve">
     <value>磁盘</value>
   </data>
+  <data name="ErrorText" xml:space="preserve">
+    <value>请重试。如果仍然不行，请在“帮助与日志”页收集日志。（{0}）</value>
+  </data>
 </root>

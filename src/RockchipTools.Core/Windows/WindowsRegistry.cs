@@ -7,9 +7,15 @@ namespace RockchipTools.Core;
 [SupportedOSPlatform("windows")]
 public sealed class WindowsRegistry : IRegistry
 {
+    // Always the 64 bit view, whatever this program is.
+    private readonly RegistryKey _root;
+
+    public WindowsRegistry(RegistryHive hive = RegistryHive.LocalMachine) =>
+        _root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+
     public uint? ReadDword(string key, string name)
     {
-        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        using RegistryKey? k = _root.OpenSubKey(key);
         object? v = k?.GetValue(name);
         if (v != null && v is not int)
         {
@@ -21,31 +27,31 @@ public sealed class WindowsRegistry : IRegistry
 
     public string? ReadString(string key, string name)
     {
-        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        using RegistryKey? k = _root.OpenSubKey(key);
         return k?.GetValue(name) as string;
     }
 
     public void WriteDword(string key, string name, uint value)
     {
-        using RegistryKey k = Registry.LocalMachine.CreateSubKey(key, true);
+        using RegistryKey k = _root.CreateSubKey(key, true);
         k.SetValue(name, unchecked((int)value), RegistryValueKind.DWord);
     }
 
     public void DeleteValue(string key, string name)
     {
-        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key, true);
+        using RegistryKey? k = _root.OpenSubKey(key, true);
         k?.DeleteValue(name, false);
     }
 
     public IReadOnlyList<string> ValueNames(string key)
     {
-        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        using RegistryKey? k = _root.OpenSubKey(key);
         return k == null ? Array.Empty<string>() : k.GetValueNames();
     }
 
     public IReadOnlyList<string> SubKeyNames(string key)
     {
-        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        using RegistryKey? k = _root.OpenSubKey(key);
         return k == null ? Array.Empty<string>() : k.GetSubKeyNames();
     }
 }

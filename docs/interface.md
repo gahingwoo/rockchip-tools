@@ -1,55 +1,36 @@
-# Interface between the window and the script functions
+# Interface between the window and the rest
 
-Status: proposal by the UI side, 2026-12-24. The script side could not be
-reached yet, so this is not agreed. Edit freely, the UI follows this file.
+`IToolBackend` is everything the window can ask for. `WindowsBackend` reads
+this Windows as the normal user; `FakeBackend` has made-up data for tests and
+for `RockchipTools.exe --demo`. What needs administrator rights goes through
+`rktool-helper.exe`. `rktool.exe` offers the same on a console.
 
-## Shape
+## rktool
 
-One executable `rktool.exe`, called by the window (normal user) and by the
-elevated helper: `rktool <command> [--name value ...]`.
-
-- Output: exactly one UTF-8 JSON object on stdout. Logs go to stderr.
-- Exit code: 0 ok, 1 failed, 2 bad arguments. No prompts, no colour.
-- Envelope: `{"schema":1,"ok":true,"data":{...}}` or
-  `{"schema":1,"ok":false,"error":{"code":"snake_case","message":"English"}}`.
-- Keys are snake_case. Temperatures in milli-degrees Celsius (integer),
-  frequencies in Hz, sizes in bytes. Unknown value is `null`, never a
-  missing key. New keys may be added; `schema` rises only on a breaking
-  change.
-
-## Read-only commands (no rights needed)
+One UTF-8 JSON object on stdout, progress on stderr. Exit code: 0 ok, 1
+failed, 2 bad arguments. Envelope: `{"schema":1,"ok":true,"data":{...}}` or
+`{"schema":1,"ok":false,"error":{"code":"snake_case","message":"English"}}`.
+An unknown value is `null`, never a missing key.
 
 | Command | data |
 | --- | --- |
-| `overview` | `board{id,name,soc}`, `firmware{version,build}`, `windows{build,edition}`, `drivers[{id,name,version,date,status}]`, `temperatures[{id,name,millicelsius}]`, `disks[{name,size_bytes,free_bytes,bus}]`, `updates[{id,kind,installed,available}]`; `kind` is `drivers`, `graphics` or `firmware` |
-| `monitor` | one sample: `temperatures[]`, `cpu{load_percent,clusters[{name,freq_hz}]}`, `gpu{load_percent,freq_hz}`, `npu{load_percent,freq_hz}`, `fan{mode,rpm}` |
-| `settings list` | `settings[{id,kind,value,default,choices[],restart_needed,boards[]}]`; `kind` is `bool` or `enum` |
-| `boot list` | `entries[{id,name,is_default}]` |
-| `problems list` | `problems[{id,title,url}]` |
+| `status` | `chip`, `board`, `windows_build`, `firmware_version`, `drivers[{name,version,present}]` |
+| `settings list`, `settings get ID` | the settings of `data/settings.json` with their values |
+| `update check` | `error`, `updates[{id,status,installed,available,changes,note}]` |
+| `update install ID` | `installed`, `restart_windows`, `restart_app` |
 
-The sentence shown for each setting id lives in the window's resource
-files (English and Simplified Chinese), so setting ids are stable names.
+## rktool-helper
 
-## Commands that need rights (only through the helper)
+It takes these and nothing else. Ids and values are `[a-z0-9_]`, up to 64
+characters; no path and no script text.
 
 | Command | Effect |
 | --- | --- |
-| `settings set --id ID --value VALUE` | change one setting from `settings list` |
-| `update install --id ID` | install one update from `overview` |
-| `boot set-default --id ID` | change the default start entry |
-| `logs collect` | write logs to a fixed folder, return `{"path":...}` |
+| `settings set --id ID --value VALUE` | change one setting; the dot of an id is written `_` |
+| `update install --id SESSION` | install updates; SESSION is the pipe the window waits at (docs/updates.md) |
+| `boot set-default --id ID`, `logs collect` | known, not connected yet |
 
-The helper accepts only these four commands. Ids and values are checked
-against the lists above; no script text and no paths cross from the window.
+## Window options
 
-## Open questions
-
-- Which setting ids exist today (the registry values the scripts write).
-- One exe with subcommands (assumed here) or a library.
-- A helper started through UAC cannot have its stdout read by the window.
-  Proposal: the helper writes the JSON result to a file in a folder only
-  administrators can write, named by a random id the window passes
-  (`--result ID`, same `[a-z0-9_]` rule), and the window reads it.
-- `updates[]` has no display name; the window shows the id today.
-- Setting ids found so far are in `docs/settings.md`; only
-  `monitor_widget` is confirmed from the scripts.
+`--demo` made-up data, `--page NAME` the first page, `--lang en-US` or
+`zh-Hans` the language.

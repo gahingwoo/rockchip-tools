@@ -10,19 +10,21 @@ $arp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RockchipToolsA
 
 $p = Start-Process -FilePath $Setup -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "setup exit $($p.ExitCode)" }
-foreach ($f in "$dir\RockchipTools.exe", "$dir\rktool-helper.exe", "$dir\uninstall.exe", $lnk) {
+$version = (Get-Content "$dir\app.json" -Raw | ConvertFrom-Json).current
+$now = "$dir\versions\$version"
+foreach ($f in "$dir\RockchipTools.exe", "$now\RockchipTools.exe", "$now\rktool-helper.exe", "$now\rktool.exe", "$dir\uninstall.exe", $lnk) {
     if (-not (Test-Path -LiteralPath $f)) { throw "missing after the install: $f" }
 }
 Get-ItemProperty $arp | Format-List DisplayName, DisplayVersion, EstimatedSize
 
 # The helper starts, and refuses what it does not know (exit 2).
-& "$dir\rktool-helper.exe" no such command
+& "$now\rktool-helper.exe" no such command
 if ($LASTEXITCODE -ne 2) { throw "helper: exit $LASTEXITCODE" }
 
 $log = Join-Path $env:LOCALAPPDATA 'Rockchip Tools App\error.log'
 function Start-Window([string[]]$More, [int]$Seconds) {
-    $p = if ($More) { Start-Process -FilePath "$dir\RockchipTools.exe" -ArgumentList $More -PassThru }
-         else { Start-Process -FilePath "$dir\RockchipTools.exe" -PassThru }
+    $p = if ($More) { Start-Process -FilePath "$now\RockchipTools.exe" -ArgumentList $More -PassThru }
+         else { Start-Process -FilePath "$now\RockchipTools.exe" -PassThru }
     Start-Sleep -Seconds $Seconds
     $p.Refresh()
     $ended = $p.HasExited
@@ -51,13 +53,28 @@ function Save-Picture($p, [string]$name) {
 }
 foreach ($lang in 'en-US', 'zh-Hans') {
     foreach ($page in 'Overview', 'Updates', 'Hardware', 'Monitor', 'Disks', 'Help') {
-        $p = Start-Window @('--page', $page, '--lang', $lang) 6
+        $p = Start-Window @('--demo', '--page', $page, '--lang', $lang) 6
         Save-Picture $p "$page-$lang"
         Stop-Process -InputObject $p -Force
         Wait-Process -InputObject $p -ErrorAction SilentlyContinue
     }
 }
-$app = Start-Window @() 10
+# The same two pages with what is really on this machine.
+foreach ($page in 'Overview', 'Updates') {
+    $p = Start-Window @('--page', $page, '--lang', 'zh-Hans') 15
+    Save-Picture $p "$page-real"
+    Stop-Process -InputObject $p -Force
+    Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+}
+
+# The way the Start menu goes: the starter starts the current version.
+# (-Wait would wait for the window as well.)
+$s = Start-Process -FilePath "$dir\RockchipTools.exe" -PassThru
+if (-not $s.WaitForExit(100000)) { throw 'the starter does not end' }
+Start-Sleep -Seconds 10
+$app = Get-Process RockchipTools | Where-Object { $_.Path -eq "$now\RockchipTools.exe" }
+if (-not $app) { throw 'the starter did not start the window' }
+if (-not (Test-Path (Join-Path (Split-Path $log) 'start\started-*'))) { throw 'no mark that the window started' }
 
 # A fresh Windows has no .NET, no Windows App runtime and no Visual C++
 # runtime: every library has to be the app's own or part of Windows.

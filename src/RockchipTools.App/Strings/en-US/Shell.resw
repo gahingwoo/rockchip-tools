@@ -11,4 +11,5 @@
   <data name="NavMonitor.Content" xml:space="preserve"><value>Monitor</value></data>
   <data name="NavDisks.Content" xml:space="preserve"><value>Disks and systems</value></data>
   <data name="NavHelp.Content" xml:space="preserve"><value>Help and logs</value></data>
+  <data name="Language" xml:space="preserve"><value>en-US</value></data>
 </root>

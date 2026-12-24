@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Channels;
+
+namespace RockchipTools.Core.Update;
+
+// The elevated side. The window says which product and which version, and
+// sends the bytes of the file. The helper finds the hash itself, in a signed
+// list or from GitHub, and nothing the window says can change it.
+//   window: list {manifest, signature} | install {id, version} | cancel | bye |
+//           end (of the file)
+//   helper: send | step {step, percent, cancel} | done {restart} |
+//           failed {code, detail, undone}
+public sealed class HelperServer(
+    Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys)
+{
+    private readonly HelperWire _wire = new(stream);
+    private readonly Channel<(byte Kind, byte[] Content)> _in = Channel.CreateBounded<(byte, byte[])>(16);
+    private readonly Dictionary<string, Catalog> _asked = [];
+    private Catalog? _signed;
+    private CancellationTokenSource? _cancel;
+
+    public async Task RunAsync()
+    {
+        var reading = Task.Run(ReadAsync);
+        while (await _in.Reader.WaitToReadAsync().ConfigureAwait(false))
+        {
+            var (kind, content) = await _in.Reader.ReadAsync().ConfigureAwait(false);
+            // Pieces of a file that was refused meanwhile.
+            if (kind != HelperWire.Json) continue;
+            JsonElement m;
+            try { m = HelperWire.ReadJson(content); }
+            catch (JsonException) { break; }
+            var what = Text(m, "do");
+            if (what == "bye") break;
+            if (what == "list") ReadList(m);
+            else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "").ConfigureAwait(false);
+            else if (what is not ("cancel" or "end")) break;
+        }
+        _in.Writer.TryComplete();
+        await stream.DisposeAsync().ConfigureAwait(false);
+        try { await reading.ConfigureAwait(false); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or ChannelClosedException or InvalidDataException) { }
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            while (await _wire.ReceiveAsync().ConfigureAwait(false) is (byte Kind, byte[] Content) frame)
+            {
+                if (frame.Kind == HelperWire.Json && frame.Content.Length < 200 && IsCancel(frame.Content))
+                    _cancel?.Cancel();
+                await _in.Writer.WriteAsync(frame).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidDataException or ChannelClosedException) { }
+        finally
+        {
+            // The window is gone: stop what may still be stopped.
+            _cancel?.Cancel();
+            _in.Writer.TryComplete();
+        }
+    }
+
+    private void ReadList(JsonElement m)
+    {
+        try
+        {
+            _signed = CatalogFormat.ReadSigned(
+                Convert.FromBase64String(Text(m, "manifest") ?? ""),
+                Convert.FromBase64String(Text(m, "signature") ?? ""), publicKeys);
+        }
+        catch (Exception e) when (e is UpdateException or FormatException)
+        {
+            _signed = null;
+        }
+    }
+
+    private async Task InstallAsync(string id, string version)
+    {
+        using var cancel = new CancellationTokenSource();
+        _cancel = cancel;
+        try
+        {
+            var product = Products.Find(id, installer.Machine.Board, installer.Machine.Arch);
+            if (product is null || !product.NeedsRights) throw new UpdateException("bad_item", id);
+            var catalog = await CatalogAsync(product.Repo, cancel.Token).ConfigureAwait(false);
+            var offer = catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);
+            installer.Check(product, offer, catalog.Signed);
+            var restart = await installer.InstallAsync(
+                product, offer, file => ReceiveAsync(offer.Asset, file, cancel.Token),
+                (step, percent, mayCancel) => StepAsync(step, percent, mayCancel), cancel.Token).ConfigureAwait(false);
+            await _wire.SendAsync(new JsonObject { ["say"] = "done", ["restart"] = restart }).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not ObjectDisposedException)
+        {
+            installer.Log($"{id} {version}: {e}");
+            var (code, undone) = e switch
+            {
+                InstallFailedException f => (f.Code, f.Undone),
+                UpdateException u => (u.Code, false),
+                OperationCanceledException => ("cancelled", false),
+                IOException or UnauthorizedAccessException => ("disk_error", false),
+                _ => ("internal", false),
+            };
+            try
+            {
+                await _wire.SendAsync(new JsonObject
+                {
+                    ["say"] = "failed", ["code"] = code, ["detail"] = e.Message, ["undone"] = undone,
+                }).ConfigureAwait(false);
+            }
+            catch (IOException) { }
+        }
+        finally
+        {
+            _cancel = null;
+        }
+    }
+
+    private async Task<Catalog> CatalogAsync(string repo, CancellationToken ct)
+    {
+        if (_signed is not null) return _signed;
+        if (!_asked.TryGetValue(repo, out var c))
+            _asked[repo] = c = await loader.LoadGitHubAsync([repo], ct).ConfigureAwait(false);
+        return c;
+    }
+
+    // Asks for the bytes and writes them; the installer hashes the file.
+    private async Task ReceiveAsync(ReleaseAsset asset, Stream file, CancellationToken ct)
+    {
+        await _wire.SendAsync(new JsonObject { ["say"] = "send" }, ct).ConfigureAwait(false);
+        for (long have = 0; have < asset.Size;)
+        {
+            if (!await _in.Reader.WaitToReadAsync(ct).ConfigureAwait(false)) throw new UpdateException("cancelled");
+            var (kind, content) = await _in.Reader.ReadAsync(ct).ConfigureAwait(false);
+            if (kind != HelperWire.Data || have + content.Length > asset.Size)
+                throw new UpdateException(IsCancel(content) ? "cancelled" : "bad_transfer");
+            await file.WriteAsync(content, ct).ConfigureAwait(false);
+            have += content.Length;
+        }
+    }
+
+    private async Task StepAsync(string step, int? percent, bool mayCancel)
+    {
+        try
+        {
+            await _wire.SendAsync(new JsonObject
+            {
+                ["say"] = "step", ["step"] = step, ["percent"] = percent, ["cancel"] = mayCancel,
+            }).ConfigureAwait(false);
+        }
+        // A window that is gone is no reason to stop half way.
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+    }
+
+    private static bool IsCancel(byte[] content)
+    {
+        try { return Text(HelperWire.ReadJson(content), "do") == "cancel"; }
+        catch (JsonException) { return false; }
+    }
+
+    private static string? Text(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString() : null;
+}
