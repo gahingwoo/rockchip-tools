@@ -13,6 +13,8 @@ public sealed partial class MonitorPage : Page
 
     public MonitorViewModel ViewModel { get; }
 
+    public Visibility Without(bool has) => has ? Visibility.Collapsed : Visibility.Visible;
+
     public string ErrorText(string? code) =>
         code is null ? "" : string.Format(Texts.Of("Monitor").GetString("ErrorText"), code);
 
@@ -21,6 +23,7 @@ public sealed partial class MonitorPage : Page
         ViewModel = new MonitorViewModel(App.Backend);
         InitializeComponent();
         ViewModel.Placeholder = NotAvailable.Text;
+        ViewModel.ZoneTexts = new PageTexts(Texts.Of("Zones"));
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }

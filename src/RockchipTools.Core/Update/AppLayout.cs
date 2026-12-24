@@ -13,11 +13,16 @@ public sealed record AppState(string Current, string? Previous, string Id);
 //   app.json              AppState
 //   versions\<version>\   the window, the helper and what comes with them
 //   packages\, work\, logs\   the helper's own
+// The monitor and the NPU tools lie there too (tools\setup\app-setup.ps1 puts
+// them there), under the paths other programs know: rk-monitor.exe, npu\, setup\.
 public sealed class AppLayout(string root)
 {
-    public const string FolderName = "Rockchip Tools App";
+    public const string FolderName = "Rockchip Tools";
     public const string WindowFile = "RockchipTools.exe";
     public const string HelperFile = "rktool-helper.exe";
+
+    // In the folder of a version.
+    public static readonly string SetupScript = Path.Combine("tools", "setup", "app-setup.ps1");
 
     public string Root { get; } = root;
     public string Versions => Path.Combine(Root, "versions");

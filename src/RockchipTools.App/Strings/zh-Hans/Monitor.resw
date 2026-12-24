@@ -34,9 +34,6 @@
   <data name="NpuHeader.Text" xml:space="preserve">
     <value>神经网络处理器</value>
   </data>
-  <data name="FanHeader.Text" xml:space="preserve">
-    <value>风扇</value>
-  </data>
   <data name="LoadLabel.Text" xml:space="preserve">
     <value>负载</value>
   </data>
@@ -49,17 +46,8 @@
   <data name="GpuClockLabel.Text" xml:space="preserve">
     <value>频率</value>
   </data>
-  <data name="NpuClockLabel.Text" xml:space="preserve">
-    <value>频率</value>
-  </data>
   <data name="ClustersLabel.Text" xml:space="preserve">
-    <value>各簇频率</value>
-  </data>
-  <data name="FanModeLabel.Text" xml:space="preserve">
-    <value>模式</value>
-  </data>
-  <data name="FanSpeedLabel.Text" xml:space="preserve">
-    <value>转速</value>
+    <value>核心频率</value>
   </data>
   <data name="CpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>处理器负载</value>
@@ -71,6 +59,7 @@
     <value>神经网络处理器负载</value>
   </data>
   <data name="ErrorText" xml:space="preserve">
-    <value>请重试。如果仍然不行，请在“帮助与日志”页收集日志。（{0}）</value>
+    <value>请重试。如果仍然不行，请在“帮助”页收集诊断信息。（{0}）</value>
   </data>
+  <data name="NoTemperatures.Text" xml:space="preserve"><value>这台电脑没有温度数据。</value></data>
 </root>

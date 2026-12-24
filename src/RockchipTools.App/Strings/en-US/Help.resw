@@ -13,24 +13,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Title.Text" xml:space="preserve">
-    <value>Help and logs</value>
-  </data>
-  <data name="LogsIntro.Text" xml:space="preserve">
-    <value>Collects system and driver logs into one file that you can attach to a report.</value>
-  </data>
-  <data name="Collect.Content" xml:space="preserve">
-    <value>Collect logs</value>
-  </data>
-  <data name="LogPathLabel.Text" xml:space="preserve">
-    <value>Logs saved to:</value>
-  </data>
-  <data name="ProblemsHeader.Text" xml:space="preserve">
-    <value>Known problems</value>
-  </data>
-  <data name="ProblemLink.Content" xml:space="preserve">
-    <value>More about this</value>
-  </data>
   <data name="ErrorTitle" xml:space="preserve">
     <value>That did not work</value>
   </data>
@@ -40,4 +22,15 @@
   <data name="VersionText" xml:space="preserve">
     <value>Version {0}</value>
   </data>
+  <data name="Title.Text" xml:space="preserve"><value>Help</value></data>
+  <data name="CollectHeader.Text" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="CollectIntro.Text" xml:space="preserve"><value>Saves a report and the logs of Windows and the drivers as one zip on your desktop. It changes nothing and sends nothing. It can hold device names and serial numbers: look at it before you publish it.</value></data>
+  <data name="Collect.Content" xml:space="preserve"><value>Collect diagnostics</value></data>
+  <data name="Collecting" xml:space="preserve"><value>Collecting. This takes up to a minute.</value></data>
+  <data name="SavedLabel.Text" xml:space="preserve"><value>Saved as:</value></data>
+  <data name="ShowFile.Content" xml:space="preserve"><value>Show the file</value></data>
+  <data name="LinksHeader.Text" xml:space="preserve"><value>Links</value></data>
+  <data name="GuideLink.Content" xml:space="preserve"><value>User guide</value></data>
+  <data name="IssueLink.Content" xml:space="preserve"><value>Report a problem</value></data>
+  <data name="ReleasesLink.Content" xml:space="preserve"><value>All versions</value></data>
 </root>

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
@@ -25,7 +24,6 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly string _userFolder;
     private readonly UpdateHttp _http;
     private readonly UpdateService _updates;
-    private readonly SettingsService _settings;
     private readonly object _countersGate = new();
     private readonly WifiFix _wifi;
     private readonly HelperStarter _helper;
@@ -42,8 +40,6 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _updates = new UpdateService(_machine, _http, new UpdateStore(userFolder),
             _helper, new UserInstaller(), TrustedKeys.Manifest);
-        _settings = new SettingsService(SettingsFile.LoadEmbedded(), _machine.LocalMachine,
-            new RegistryDeviceLocator(_machine.LocalMachine), new RegistrySystemInfo(_machine.LocalMachine));
     }
 
     public static Machine ReadMachine(string appVersion) => new()
@@ -74,11 +70,11 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         foreach (var d in drivers.Where(d => d.InUse && d.Ver is not null && IsOurs(d)).OrderBy(d => d.Inf, StringComparer.OrdinalIgnoreCase))
         {
             var id = Path.GetFileNameWithoutExtension(d.Inf).ToLowerInvariant();
-            ours.Add(new DriverInfo(id, id, d.Ver!.ToString(), d.Ver.Date.ToString("yyyy-MM-dd"), "ok"));
+            ours.Add(new DriverInfo(id, d.Name ?? id, d.Ver!.ToString(), d.Ver.Date.ToString("yyyy-MM-dd"), "ok"));
         }
         return new Overview(
             new BoardInfo(board?.Id ?? "other", board?.Name ?? (_machine.Product.Length > 0 ? _machine.Product : "PC"),
-                board?.Soc ?? (_machine.DriverBoard is not null ? "RK3588" : "-")),
+                _machine.Soc ?? "-"),
             new FirmwareInfo(_machine.FirmwareText, _machine.FirmwareDate),
             new WindowsInfo(_machine.WindowsBuild, _machine.WindowsEdition),
             ours, Temperatures(), Disks());
@@ -128,12 +124,19 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     }
 
     // Tenths of a kelvin. 0 is a zone without a sensor.
-    private static IReadOnlyList<TemperatureReading> Zone(Counters c) =>
+    private IReadOnlyList<TemperatureReading> Zone(Counters c) =>
         c.Read(Zones).Where(z => z.Value > 0 && z.Instance != "_Total").Select(z =>
         {
             var name = z.Instance[(z.Instance.LastIndexOf('.') + 1)..].TrimEnd('_', ' ');
-            return new TemperatureReading(z.Instance, name, (int)Math.Round((z.Value * 100) - 273150));
+            return new TemperatureReading(z.Instance, name, (int)Math.Round((z.Value * 100) - 273150))
+            {
+                Place = ZoneNames.PlaceOf(_machine.Soc, name),
+            };
         }).ToList();
+
+    // "0,3" is core 3 of group 0. The lines keep their order when clocks change.
+    private static int CoreOf(string instance) =>
+        int.TryParse(instance[(instance.IndexOf(',') + 1)..], out var n) ? n : int.MaxValue;
 
     public Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default) => Task.Run(() =>
     {
@@ -143,71 +146,75 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             double? One(string path) => c.Read(path) is { Count: > 0 } l ? l.Max(x => x.Value) : null;
             var clocks = c.Read(CpuClock).Where(x => !x.Instance.Contains("_Total", StringComparison.Ordinal)).ToList();
             // Cores that run at the same clock now are shown as one line.
-            var clusters = clocks.GroupBy(x => Math.Round(x.Value)).OrderBy(g => g.Key).Select(g =>
+            var clusters = clocks.GroupBy(x => Math.Round(x.Value)).OrderBy(g => g.Min(x => CoreOf(x.Instance))).Select(g =>
                 new ClusterSample("CPU " + string.Join(", ", g.Select(x => x.Instance[(x.Instance.IndexOf(',') + 1)..])
                     .OrderBy(s => s.Length).ThenBy(s => s, StringComparer.Ordinal)), (long)(g.Key * 1_000_000))).ToList();
             var load = c.Read(CpuLoad).Where(x => x.Instance == "_Total").Select(x => (double?)x.Value).FirstOrDefault();
             return new MonitorSample(Zone(c), new CpuSample(load, clusters),
                 new DeviceSample(One(GpuBusy), One(GpuClock) is double mhz and > 0 ? (long)(mhz * 1_000_000) : null),
-                new DeviceSample(One(NpuBusy), null), new FanSample(null, null));
+                new DeviceSample(One(NpuBusy), null));
         }
     }, ct);
 
-    public Task<IReadOnlyList<SettingInfo>> GetSettingsAsync(CancellationToken ct = default) =>
-        Task.Run<IReadOnlyList<SettingInfo>>(() => SettingsAdapter.List(_settings), ct);
-
-    public Task<IReadOnlyList<BootEntry>> GetBootEntriesAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<BootEntry>>([]);
-
-    public Task<IReadOnlyList<KnownProblem>> GetKnownProblemsAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<KnownProblem>>([]);
-
-    public Task SetSettingAsync(string id, string value, CancellationToken ct = default) => NotThere();
-
-    public Task SetDefaultBootEntryAsync(string id, CancellationToken ct = default) => NotThere();
-
-    private static Task NotThere() =>
-        Task.FromException(new BackendException(new BackendError("not_available", "This is not connected yet.")));
-
-    // The logs of the installers and of this program, in one zip of the user.
-    public Task<string> CollectLogsAsync(CancellationToken ct = default) => Task.Run(() =>
+    // A report and the logs of the installers and of this program, in one zip
+    // on the user's desktop.
+    public Task<string> CollectDiagnosticsAsync(CancellationToken ct = default) => Task.Run(async () =>
     {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var data = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        var files = new List<string>
+        var report = new System.Text.StringBuilder();
+        void Section(string title) => report.Append("\n===== ").Append(title).Append('\n');
+
+        report.Append("Rockchip Tools ").Append(_machine.AppVersion).Append(", ").Append(DateTime.Now.ToString("s")).Append('\n');
+        var o = await GetOverviewAsync(ct).ConfigureAwait(false);
+        Section("System");
+        report.Append($"Board: {o.Board.Name} ({o.Board.Soc})\nFirmware: {o.Firmware.Version}, {o.Firmware.Build}\n");
+        report.Append($"Windows: build {o.Windows.Build}, {o.Windows.Edition}\nUp for: {TimeSpan.FromMilliseconds(Environment.TickCount64):d\\.hh\\:mm}\n");
+        foreach (var d in o.Disks) report.Append($"{d.Name} {d.FreeBytes >> 20} MB free of {d.SizeBytes >> 20} MB\n");
+        Section("Temperatures");
+        foreach (var t in o.Temperatures) report.Append($"{t.Name} {t.Place}: {t.Millicelsius / 1000.0:0.0} C\n");
+        Section("Drivers in use");
+        foreach (var d in o.Drivers) report.Append($"{d.Id} {d.Version} {d.Date} {d.Name}\n");
+        var runner = new ProgramRunner(false);
+        var system = Path.Combine(windows, "System32");
+        foreach (var arguments in new[] { "/enum-devices /problem", "/enum-drivers" })
         {
-            Path.Combine(_userFolder, "error.log"),
-            Path.Combine(data, "Rockchip Tools", "setup.log"),
-            Path.Combine(data, "RK3576", "setup.log"),
-            Path.Combine(data, "RK3576", "drivers", "verify-bound.log"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF", "setupapi.dev.log"),
-        };
-        if (_layout is not null) files.Add(Path.Combine(_layout.Logs, "update.log"));
-        Directory.CreateDirectory(_userFolder);
-        var target = Path.Combine(_userFolder, "logs.zip");
-        using var zip = new ZipArchive(File.Create(target), ZipArchiveMode.Create);
-        foreach (var f in files.Where(File.Exists))
-        {
-            try
-            {
-                using var from = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                using var to = zip.CreateEntry(Path.GetFileName(Path.GetDirectoryName(f)) + "-" + Path.GetFileName(f)).Open();
-                from.CopyTo(to);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            Section("pnputil " + arguments);
+            await runner.RunAsync(Path.Combine(system, "pnputil.exe"), arguments, system,
+                l => report.Append(l).Append('\n'), TimeSpan.FromMinutes(1)).ConfigureAwait(false);
         }
+
+        var logs = new List<(string, string)>
+        {
+            (Path.Combine(_userFolder, "error.log"), "window-error.log"),
+            (Path.Combine(windows, "INF", "setupapi.dev.log"), "setupapi.dev.log"),
+            (Path.Combine(windows, "Logs", "woa-setupcomplete.log"), "woa-setupcomplete.log"),
+            (Path.Combine(windows, "Logs", "woa-wifi-fix.log"), "woa-wifi-fix.log"),
+            (Path.Combine(windows, "Logs", "woa-ssh-fix.log"), "woa-ssh-fix.log"),
+            (Path.Combine(data, "RK3576", "drivers", "verify-bound.log"), "verify-bound.log"),
+        };
+        foreach (var name in new[] { "setup.log", "firstboot.log", "counters.log" })
+            logs.Add((Path.Combine(data, "Rockchip Tools", name), "tools-" + name));
+        if (_layout is not null) logs.Add((Path.Combine(_layout.Logs, "update.log"), "update.log"));
+
+        var folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (!Directory.Exists(folder)) Directory.CreateDirectory(folder = _userFolder);
+        var target = Path.Combine(folder, $"Rockchip-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        Diagnostics.Write(target, report.ToString(), logs);
         return target;
     }, ct);
 
     private static string SetupScript(string id) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Setup", "Scripts",
-        id == "ssh" ? "woa-ssh-fix.ps1" : "woa-diag.ps1");
+        id == "ssh" ? "woa-ssh-fix.ps1" : "woa-selftest.ps1");
 
+    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right.
     public Task<FixOffer> GetFixesAsync(CancellationToken ct = default) => Task.Run(() => new FixOffer(
-        _machine.DriverBoard is not null && _wifi.IsThere && _helper.IsAvailable,
-        File.Exists(SetupScript("ssh")), File.Exists(SetupScript("diagnostics"))), ct);
+        _machine.DriverBoard is not (null or "rock4d") && _wifi.IsThere && _helper.IsAvailable,
+        File.Exists(SetupScript("ssh")), File.Exists(SetupScript("selftest"))), ct);
 
     public async Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default) =>
-        await Task.Run(() => _machine.DriverBoard is null ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
+        await Task.Run(() => _machine.DriverBoard is null or "rock4d" ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
             .ConfigureAwait(false) is string json ? WifiReport.Parse(json) : null;
 
     public Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default) => Task.Run(async () =>
@@ -221,9 +228,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         var script = SetupScript(id);
         if (!File.Exists(script)) throw new BackendException(new BackendError("not_available", script));
         using var p = Process.Start(new ProcessStartInfo(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-                "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
-            $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { UseShellExecute = true });
+            Programs.PowerShell(Environment.GetFolderPath(Environment.SpecialFolder.Windows)),
+            $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"" + (id == "selftest" ? " -Now" : "")) { UseShellExecute = true });
     }, ct);
 
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default) => Task.Run(() => _updates.Options, ct);

@@ -25,10 +25,7 @@ public class HelperCommandsShapeTests
     [InlineData("\uff41")]
     public void RejectsBadValue(string value)
     {
-        Assert.False(Parse("settings", "set", "--id", "fan_mode", "--value", value));
-        Assert.False(Parse("settings", "set", "--id", value, "--value", "quiet"));
         Assert.False(Parse("update", "install", "--id", value));
-        Assert.False(Parse("boot", "set-default", "--id", value));
     }
 
     [Fact]
@@ -37,25 +34,9 @@ public class HelperCommandsShapeTests
         Assert.False(Parse("update", "install", "--id", new string('a', 65)));
     }
 
-    [Fact]
-    public void RejectsOptionsInTheWrongOrder()
-    {
-        Assert.False(Parse("settings", "set", "--value", "quiet", "--id", "fan_mode"));
-    }
-
-    [Fact]
-    public void RejectsTheSameOptionTwice()
-    {
-        Assert.False(Parse("settings", "set", "--id", "fan_mode", "--id", "quiet"));
-    }
-
     [Theory]
-    [InlineData("logs", "collect", "extra")]
-    [InlineData("logs", "collect", "--id", "a")]
     [InlineData("update", "install", "--id", "a", "extra")]
     [InlineData("update", "install", "--id")]
-    [InlineData("settings", "set", "--id", "a")]
-    [InlineData("settings", "set", "--id", "a", "--value", "b", "--force", "c")]
     public void RejectsWrongArgumentCount(params string[] args)
     {
         Assert.False(Parse(args));
@@ -84,15 +65,15 @@ public class HelperCommandsShapeTests
     public void AcceptedArgumentsCannotBeChangedByTheCaller()
     {
         Assert.True(HelperCommands.TryParse(
-            new[] { "logs", "collect" }, out HelperCommand cmd, out _));
+            new[] { "update", "install", "--id", "a" }, out HelperCommand cmd, out _));
         Assert.Throws<NotSupportedException>(() => ((IList<string>)cmd.Arguments).Add("x"));
     }
 
     [Fact]
-    public void NamesListIsTheFixedFour()
+    public void NamesListIsTheFixedOne()
     {
         Assert.Equal(
-            new[] { "settings set", "update install", "boot set-default", "logs collect" },
+            new[] { "update install" },
             HelperCommands.Names);
     }
 }

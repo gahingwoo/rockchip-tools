@@ -4,12 +4,11 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="AppTitle" xml:space="preserve"><value>Rockchip 工具</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>Rockchip Tools</value></data>
   <data name="NavOverview.Content" xml:space="preserve"><value>概览</value></data>
   <data name="NavUpdates.Content" xml:space="preserve"><value>更新</value></data>
-  <data name="NavHardware.Content" xml:space="preserve"><value>硬件</value></data>
   <data name="NavMonitor.Content" xml:space="preserve"><value>监视</value></data>
-  <data name="NavDisks.Content" xml:space="preserve"><value>磁盘与系统</value></data>
-  <data name="NavHelp.Content" xml:space="preserve"><value>帮助与日志</value></data>
+  <data name="NavHelp.Content" xml:space="preserve"><value>帮助</value></data>
   <data name="Language" xml:space="preserve"><value>zh-Hans</value></data>
+  <data name="DemoTitle" xml:space="preserve"><value>Rockchip Tools（虚构数据）</value></data>
 </root>

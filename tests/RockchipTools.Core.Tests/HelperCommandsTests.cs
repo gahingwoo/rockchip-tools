@@ -6,32 +6,12 @@ namespace RockchipTools.Core.Tests;
 public class HelperCommandsTests
 {
     [Fact]
-    public void AcceptsSettingsSet()
+    public void AcceptsTheOneCommandThereIs()
     {
-        string[] args = { "settings", "set", "--id", "fan_mode", "--value", "quiet" };
+        string[] args = { "update", "install", "--id", "rktools_1" };
         Assert.True(HelperCommands.TryParse(args, out HelperCommand cmd, out string error));
         Assert.Equal(string.Empty, error);
-        Assert.Equal(HelperCommands.SettingsSet, cmd.Name);
-        Assert.Equal<string>(args, cmd.Arguments);
-    }
-
-    [Theory]
-    [InlineData("update", "install", "graphics")]
-    [InlineData("boot", "set-default", "windows_1")]
-    public void AcceptsCommandsWithOneId(string first, string second, string id)
-    {
-        string[] args = { first, second, "--id", id };
-        Assert.True(HelperCommands.TryParse(args, out HelperCommand cmd, out _));
-        Assert.Equal(first + " " + second, cmd.Name);
-        Assert.Equal<string>(args, cmd.Arguments);
-    }
-
-    [Fact]
-    public void AcceptsLogsCollect()
-    {
-        string[] args = { "logs", "collect" };
-        Assert.True(HelperCommands.TryParse(args, out HelperCommand cmd, out _));
-        Assert.Equal(HelperCommands.LogsCollect, cmd.Name);
+        Assert.Equal(HelperCommands.UpdateInstall, cmd.Name);
         Assert.Equal<string>(args, cmd.Arguments);
     }
 
@@ -47,8 +27,11 @@ public class HelperCommandsTests
     [InlineData("overview")]
     [InlineData("settings")]
     [InlineData("settings", "list")]
-    [InlineData("settings set", "--id")]
-    [InlineData("Settings", "Set", "--id", "a", "--value", "b")]
+    [InlineData("settings", "set", "--id", "a", "--value", "b")]
+    [InlineData("boot", "set-default", "--id", "a")]
+    [InlineData("logs", "collect")]
+    [InlineData("update install", "--id")]
+    [InlineData("Update", "Install", "--id", "a")]
     [InlineData("run", "script", "--id", "a")]
     [InlineData("logs", "delete")]
     public void RejectsUnknownCommands(params string[] args)
@@ -66,8 +49,6 @@ public class HelperCommandsTests
     public void RejectsPaths(string value)
     {
         AssertRejected("update", "install", "--id", value);
-        AssertRejected("settings", "set", "--id", "fan_mode", "--value", value);
-        AssertRejected("settings", "set", "--id", value, "--value", "on");
     }
 
     [Theory]
@@ -83,8 +64,7 @@ public class HelperCommandsTests
     [InlineData("")]
     public void RejectsQuotesAndScriptText(string value)
     {
-        AssertRejected("boot", "set-default", "--id", value);
-        AssertRejected("settings", "set", "--id", "fan_mode", "--value", value);
+        AssertRejected("update", "install", "--id", value);
     }
 
     [Fact]
@@ -94,16 +74,12 @@ public class HelperCommandsTests
     }
 
     [Theory]
-    [InlineData("logs", "collect", "--path", "x")]
-    [InlineData("logs", "collect", "extra")]
     [InlineData("update", "install", "--id", "a", "extra")]
     [InlineData("update", "install", "--id", "a", "--value", "b")]
     [InlineData("update", "install", "--id")]
     [InlineData("update", "install")]
-    [InlineData("settings", "set", "--id", "a")]
-    [InlineData("settings", "set", "--value", "b", "--id", "a")]
-    [InlineData("settings", "set", "--id", "a", "--value", "b", "--force", "yes")]
-    [InlineData("settings", "set", "--id", "a", "--id", "b")]
+    [InlineData("update", "install", "a", "--id")]
+    [InlineData("update", "install", "--id", "a", "--id", "b")]
     public void RejectsExtraOrMissingArguments(params string[] args)
     {
         AssertRejected(args);

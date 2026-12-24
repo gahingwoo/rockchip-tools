@@ -39,7 +39,12 @@
     </Page.Resources>
 
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="24" Spacing="12" MaxWidth="960" HorizontalAlignment="Stretch">
+        <!-- From the left, up to 960 wide. MaxWidth on the panel centres it, and it ends up off the window. -->
+        <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="960" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Padding="24" Spacing="12">
             <TextBlock x:Uid="/Updates/Title" Style="{ThemeResource TitleTextBlockStyle}"
                        AutomationProperties.HeadingLevel="Level1" />
 
@@ -120,7 +125,6 @@
                        AutomationProperties.HeadingLevel="Level2" Margin="0,12,0,0" />
             <ToggleSwitch x:Name="AutoCheck" x:Uid="/Updates/AutoCheck" Toggled="OnOptionToggled" />
             <ToggleSwitch x:Name="PreReleases" x:Uid="/Updates/PreReleases" Toggled="OnOptionToggled" />
-            <ToggleSwitch x:Name="FirmwareWrite" x:Uid="/Updates/FirmwareWrite" Toggled="OnOptionToggled" />
             <TextBox x:Name="Mirrors" x:Uid="/Updates/Mirrors" AcceptsReturn="True" MinHeight="72"
                      IsSpellCheckEnabled="False" />
             <TextBlock x:Uid="/Updates/MirrorsNote" TextWrapping="Wrap"
@@ -128,5 +132,6 @@
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <Button x:Uid="/Updates/MirrorsSave" MinHeight="40" Click="OnMirrorsSaveClick" />
         </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

@@ -54,7 +54,6 @@ public static class Products
     public const string Drivers = "drivers";
     public const string Graphics = "graphics";
     public const string Npu = "npu";
-    public const string Tools = "tools";
     public const string Charsiu = "charsiu";
     public const string Firmware = "firmware";
 
@@ -68,11 +67,9 @@ public static class Products
     // arch is "arm64" or "x64"; only the program itself exists for both.
     public static Product? Find(string id, Board? board, string arch) => id switch
     {
-        App => new(id, AppRepo, [new("rockchip-tools-app-", $"-win-{arch}.zip")], true),
+        App => new(id, AppRepo, [new("rockchip-tools-", $"-windows-{arch}.zip")], true),
         Drivers => new(id, DriverRepo,
             [new("rockchip-drivers-arm64-", ".zip"), new("rk3576-drivers-arm64-", ".zip")], true),
-        Tools => new(id, DriverRepo,
-            [new("rockchip-tools-arm64-", ".zip"), new("rk3576-tools-arm64-", ".zip")], true),
         Charsiu => new(id, CharsiuRepo, [new("charsiu-desktop_", "_arm64-setup.exe")], false),
         Firmware when board is { FirmwareRepo: string repo, Firmware: AssetName file } => new(id, repo, [file], true),
         _ => null,

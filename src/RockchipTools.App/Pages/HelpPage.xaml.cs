@@ -20,6 +20,9 @@ public sealed partial class HelpPage : Page
         ViewModel = new HelpViewModel(App.Backend);
         InitializeComponent();
         WifiButton.Content = Texts.Of("Fixes").GetString("FixWifi");
+        CollectingText.Text = _strings.GetString("Collecting");
+        GuideLink.NavigateUri = new Uri("https://github.com/gahingwoo/rockchip-tools/blob/main/docs/use"
+            + (Texts.IsChinese ? ".zh-CN.md" : ".md"));
         VersionText.Text = string.Format(_strings.GetString("VersionText"), AppVersion.Text);
         ViewModel.PropertyChanged += (_, e) =>
         {
@@ -28,23 +31,29 @@ public sealed partial class HelpPage : Page
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.LoadAsync();
-        await Fixes.LoadAsync();
-    }
+    private async void OnLoaded(object sender, RoutedEventArgs e) => await Fixes.LoadAsync();
 
     private async void OnCollectClick(object sender, RoutedEventArgs e)
     {
         CollectButton.IsEnabled = false;
+        CollectingPanel.Visibility = Visibility.Visible;
         try
         {
-            await ViewModel.CollectLogsAsync();
+            await ViewModel.CollectAsync();
         }
         finally
         {
+            CollectingPanel.Visibility = Visibility.Collapsed;
             CollectButton.IsEnabled = true;
         }
+    }
+
+    private void OnShowFileClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.DiagnosticsPath is not string path) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+            $"/select,\"{path}\"") { UseShellExecute = false });
     }
 
     private async void OnWifiClick(object sender, RoutedEventArgs e) => await Fixes.FixWifiAsync();

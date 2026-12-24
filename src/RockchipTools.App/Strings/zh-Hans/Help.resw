@@ -13,24 +13,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Title.Text" xml:space="preserve">
-    <value>帮助和日志</value>
-  </data>
-  <data name="LogsIntro.Text" xml:space="preserve">
-    <value>把系统和驱动日志收集到一个文件里，可以附在问题报告中。</value>
-  </data>
-  <data name="Collect.Content" xml:space="preserve">
-    <value>收集日志</value>
-  </data>
-  <data name="LogPathLabel.Text" xml:space="preserve">
-    <value>日志保存在：</value>
-  </data>
-  <data name="ProblemsHeader.Text" xml:space="preserve">
-    <value>已知问题</value>
-  </data>
-  <data name="ProblemLink.Content" xml:space="preserve">
-    <value>了解更多</value>
-  </data>
   <data name="ErrorTitle" xml:space="preserve">
     <value>操作没有成功</value>
   </data>
@@ -40,4 +22,15 @@
   <data name="VersionText" xml:space="preserve">
     <value>版本 {0}</value>
   </data>
+  <data name="Title.Text" xml:space="preserve"><value>帮助</value></data>
+  <data name="CollectHeader.Text" xml:space="preserve"><value>诊断信息</value></data>
+  <data name="CollectIntro.Text" xml:space="preserve"><value>把一份报告以及 Windows 和驱动的日志保存成桌面上的一个 zip 文件。不做任何改动，也不会上传。文件里可能有设备名称和序列号，公开之前请先看一下。</value></data>
+  <data name="Collect.Content" xml:space="preserve"><value>收集诊断信息</value></data>
+  <data name="Collecting" xml:space="preserve"><value>正在收集，最多需要一分钟。</value></data>
+  <data name="SavedLabel.Text" xml:space="preserve"><value>已保存为：</value></data>
+  <data name="ShowFile.Content" xml:space="preserve"><value>显示文件</value></data>
+  <data name="LinksHeader.Text" xml:space="preserve"><value>链接</value></data>
+  <data name="GuideLink.Content" xml:space="preserve"><value>使用说明</value></data>
+  <data name="IssueLink.Content" xml:space="preserve"><value>报告问题</value></data>
+  <data name="ReleasesLink.Content" xml:space="preserve"><value>所有版本</value></data>
 </root>

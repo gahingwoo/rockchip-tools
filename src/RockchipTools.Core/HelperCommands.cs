@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 namespace RockchipTools.Core;
 
-// One accepted helper call: the exact argument list handed on to rktool.exe.
+// One accepted helper call with its arguments.
 public sealed record HelperCommand(string Name, IReadOnlyList<string> Arguments);
 
 // The fixed list of commands the elevated helper accepts. Anything else is
@@ -9,20 +9,14 @@ public sealed record HelperCommand(string Name, IReadOnlyList<string> Arguments)
 // script text can cross from the window to the elevated side.
 public static class HelperCommands
 {
-    public const string SettingsSet = "settings set";
     public const string UpdateInstall = "update install";
-    public const string BootSetDefault = "boot set-default";
-    public const string LogsCollect = "logs collect";
 
     public const int MaxNameLength = 64;
 
     // Command name and the options it takes, in the only accepted order.
     private static readonly (string Name, string[] Options)[] Table =
     {
-        (SettingsSet, new[] { "--id", "--value" }),
         (UpdateInstall, new[] { "--id" }),
-        (BootSetDefault, new[] { "--id" }),
-        (LogsCollect, Array.Empty<string>()),
     };
 
     public static IReadOnlyList<string> Names { get; } =
@@ -61,7 +55,7 @@ public static class HelperCommands
 
         foreach (var (known, options) in Table)
         {
-            // The two words must match one by one, so "settings set" given
+            // The two words must match one by one, so "update install" given
             // as a single argument is not accepted.
             string[] words = known.Split(' ');
             if (!string.Equals(args[0], words[0], StringComparison.Ordinal) ||
@@ -73,9 +67,7 @@ public static class HelperCommands
             int expected = 2 + (options.Length * 2);
             if (args.Length != expected)
             {
-                error = options.Length == 0
-                    ? $"'{known}' takes no arguments"
-                    : $"'{known}' takes exactly: {string.Join(" ", options.Select(o => o + " NAME"))}";
+                error = $"'{known}' takes exactly: {string.Join(" ", options.Select(o => o + " NAME"))}";
                 return false;
             }
 

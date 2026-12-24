@@ -29,6 +29,10 @@ public sealed class UpdateService(
 
     public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(2);
 
+    // Off, and no choice of the user: writing firmware from Windows is not
+    // finished. The package does not even have the program for it.
+    public bool WritesFirmware { get; init; }
+
     public UpdateOptions Options
     {
         get => store.ReadOptions();
@@ -96,10 +100,10 @@ public sealed class UpdateService(
         if (machine.IsArm64)
         {
             items.AddRange(await DriversAsync(mayAsk, ct).ConfigureAwait(false));
-            var tools = machine.ToolsVersion;
-            items.Add(Simple(Products.Tools, tools, tools?.ToString()));
+            // It runs language models on the NPU: no offer where there is none.
             var charsiu = machine.CharsiuVersion;
-            items.Add(Simple(Products.Charsiu, ReleaseVersion.Parse(charsiu), charsiu));
+            if (charsiu is not null || machine.HasNpu)
+                items.Add(Simple(Products.Charsiu, ReleaseVersion.Parse(charsiu), charsiu));
             if (Firmware() is UpdateItem fw) items.Add(fw);
         }
         if (!helper.IsAvailable)
@@ -141,7 +145,7 @@ public sealed class UpdateService(
         var item = Simple(Products.Firmware, have, have?.ToString() ?? machine.FirmwareText);
         if (have is null) return item with { Status = UpdateStatus.Manual, Note = "firmware_other" };
         if (item.Status != UpdateStatus.Available) return item;
-        return board.DirectWrite && Options.FirmwareWrite ? item : item with { Status = UpdateStatus.Manual, Note = "firmware_pc" };
+        return board.DirectWrite && WritesFirmware ? item : item with { Status = UpdateStatus.Manual, Note = "firmware_pc" };
     }
 
     private async Task<IReadOnlyList<UpdateItem>> DriversAsync(bool mayAsk, CancellationToken ct)
@@ -181,13 +185,15 @@ public sealed class UpdateService(
                 : changes > 0 ? UpdateStatus.Available
                 : waiting ? UpdateStatus.RestartPending
                 : UpdateStatus.UpToDate;
-            return new UpdateItem(id, status, have, available, changes, note, LinkOf(offer));
+            // The GPU and NPU support of the RK3588 is not finished.
+            var remark = note ?? (id != Products.Drivers && machine.Soc == "RK3588" ? "experimental" : null);
+            return new UpdateItem(id, status, have, available, changes, remark, LinkOf(offer));
         }
         var rows = new List<UpdateItem> { Row(Products.Drivers, _ => true) };
         if (note is null)
         {
             rows.Add(Row(Products.Graphics, d => d.Equals("maliwddm", StringComparison.OrdinalIgnoreCase)));
-            if (machine.Board?.Soc != "RK3566")
+            if (machine.HasNpu)
                 rows.Add(Row(Products.Npu, d => d.StartsWith("rknpu", StringComparison.OrdinalIgnoreCase)));
         }
         return rows;
@@ -276,7 +282,7 @@ public sealed class UpdateService(
                 try
                 {
                     var product = Products.Find(id, machine.Board, machine.Arch) ?? throw new UpdateException("bad_item", id);
-                    if (id == Products.Firmware && !Options.FirmwareWrite) throw new UpdateException("firmware_off");
+                    if (id == Products.Firmware && !WritesFirmware) throw new UpdateException("firmware_off");
                     if (id == Products.Firmware && !list.Catalog.Signed) throw new UpdateException("firmware_not_signed");
                     if (product.NeedsRights && !helper.IsAvailable) throw new UpdateException("needs_setup");
                     var offer = list.Catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);

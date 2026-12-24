@@ -1,27 +1,21 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# check-install.ps1 -Setup <setup.exe>: install without questions, start the
-# window, look at what it loaded, uninstall, and look for what is left.
-# For CI only: it installs on the machine it runs on.
+# check-install.ps1 -Setup <setup.exe>: install without questions on a computer
+# that is no board, look at every page, repair, refuse an older version, uninstall
+# while it runs. For CI only: it installs on the machine it runs on.
 param([Parameter(Mandatory = $true)][string]$Setup, [string]$Pictures)
-$ErrorActionPreference = 'Stop'
-$dir = Join-Path $env:ProgramW6432 'Rockchip Tools App'
-$lnk = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Rockchip Tools.lnk'
-$arp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RockchipToolsApp'
+. "$PSScriptRoot\check-common.ps1"
 
-$p = Start-Process -FilePath $Setup -ArgumentList '/S' -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "setup exit $($p.ExitCode)" }
-$version = (Get-Content "$dir\app.json" -Raw | ConvertFrom-Json).current
-$now = "$dir\versions\$version"
-foreach ($f in "$dir\RockchipTools.exe", "$now\RockchipTools.exe", "$now\rktool-helper.exe", "$now\rktool.exe", "$dir\uninstall.exe", $lnk) {
-    if (-not (Test-Path -LiteralPath $f)) { throw "missing after the install: $f" }
-}
-Get-ItemProperty $arp | Format-List DisplayName, DisplayVersion, EstimatedSize
+Install-App $Setup
+$version = (Get-Content "$Dir\app.json" -Raw | ConvertFrom-Json).current
+$now = "$Dir\versions\$version"
+Assert-Installed $version $false $false
+if (Test-Path $OldDir) { throw 'the old folder on a computer that never had it' }
 
 # The helper starts, and refuses what it does not know (exit 2).
 & "$now\rktool-helper.exe" no such command
 if ($LASTEXITCODE -ne 2) { throw "helper: exit $LASTEXITCODE" }
 
-$log = Join-Path $env:LOCALAPPDATA 'Rockchip Tools App\error.log'
+$log = Join-Path $User 'error.log'
 function Start-Window([string[]]$More, [int]$Seconds) {
     $p = if ($More) { Start-Process -FilePath "$now\RockchipTools.exe" -ArgumentList $More -PassThru }
          else { Start-Process -FilePath "$now\RockchipTools.exe" -PassThru }
@@ -35,21 +29,54 @@ function Start-Window([string[]]$More, [int]$Seconds) {
     Write-Host "Running after $Seconds s ($More), title '$($p.MainWindowTitle)'"
     $p
 }
+function Stop-Window($p) {
+    Stop-Process -InputObject $p -Force
+    Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+}
 # A picture of the window, to look at; also when something lies above it.
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);'
-function Save-Picture($p, [string]$name) {
+Add-Type -Namespace Win -Name Api -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+'@
+# The largest screen this machine can show, so that a window of 1280x800 fits.
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class Display {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct Mode {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
+        public ushort Spec, Driver, Size, Extra; public uint Fields; public int X, Y; public uint Orientation, Output;
+        public short Color, Duplex, YRes, TT, Collate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form;
+        public ushort LogPixels; public uint Bits, Width, Height, Flags, Frequency, A, B, C, D, E, F, G, H;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string d, int n, ref Mode m);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref Mode m, uint f);
+    public static string Largest() {
+        var best = new Mode(); var m = new Mode(); m.Size = (ushort)Marshal.SizeOf(typeof(Mode));
+        for (int n = 0; EnumDisplaySettingsW(null, n, ref m); n++)
+            if ((long)m.Width * m.Height >= (long)best.Width * best.Height && m.Width <= 2560) best = m;
+        return best.Width == 0 ? "no modes" : best.Width + "x" + best.Height + ": " + ChangeDisplaySettingsW(ref best, 0);
+    }
+}
+'@
+if ($Pictures) { Write-Host "screen $([Display]::Largest())"; Start-Sleep -Seconds 3 }
+# Sizes below are pixels, whatever the scaling is.
+[Win.Api]::SetProcessDpiAwarenessContext([IntPtr]-4) | Out-Null
+function Save-Picture($p, [string]$name, [int]$Width = 1280, [int]$Height = 800) {
     if (-not $Pictures) { return }
     New-Item -ItemType Directory -Force $Pictures | Out-Null
-    $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    [Win.Api]::MoveWindow($p.MainWindowHandle, 0, 0, $s.Width, $s.Height, $true) | Out-Null
-    Start-Sleep -Seconds 2
-    $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
+    [Win.Api]::MoveWindow($p.MainWindowHandle, 0, 0, $Width, $Height, $true) | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $b = New-Object System.Drawing.Bitmap $Width, $Height
     $g = [System.Drawing.Graphics]::FromImage($b)
     $dc = $g.GetHdc()
     [Win.Api]::PrintWindow($p.MainWindowHandle, $dc, 2) | Out-Null
     $g.ReleaseHdc($dc)
     $b.Save((Join-Path $Pictures "$name.png"))
+    $g.Dispose(); $b.Dispose()
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $UI = [System.Windows.Automation.AutomationElement]
@@ -79,40 +106,110 @@ function Test-UpdatesPage([string]$lang) {
     Save-Picture $p "Updates-5-$lang"
     $p.Refresh()
     if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed during the made-up update' }
-    Stop-Process -InputObject $p -Force
-    Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+    Stop-Window $p
 }
-foreach ($lang in 'en-US', 'zh-Hans') {
-    Test-UpdatesPage $lang
-    foreach ($page in 'Overview', 'Updates', 'Hardware', 'Monitor', 'Disks', 'Help') {
-        $p = Start-Window @('--demo', '--page', $page, '--lang', $lang) 6
-        Save-Picture $p "$page-$lang"
-        Stop-Process -InputObject $p -Force
-        Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+# Nothing sticks out of the window on the left or the right.
+function Assert-Inside($p, [string]$name) {
+    $w = $UI::FromHandle($p.MainWindowHandle)
+    $r = $w.Current.BoundingRectangle
+    $seen = 0
+    foreach ($e in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+        $b = $e.Current.BoundingRectangle
+        $type = $e.Current.ControlType.ProgrammaticName
+        if ($b.IsEmpty -or $b.Width -eq 0 -or $type -notmatch 'Text|Button|Edit|Hyperlink|ProgressBar') { continue }
+        $seen++
+        if ($b.Left -lt $r.Left - 1 -or $b.Right -gt $r.Right + 1) { throw "$name`: '$($e.Current.Name)' ($type) from $($b.Left) to $($b.Right), the window from $($r.Left) to $($r.Right)" }
     }
+    if ($seen -lt 8) { throw "$name`: only $seen things to look at" }
 }
-# The same two pages with what is really on this machine.
-foreach ($page in 'Overview', 'Updates') {
-    $p = Start-Window @('--page', $page, '--lang', 'zh-Hans') 15
+function Set-Theme([bool]$Light) {
+    $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+    New-Item $k -Force -ErrorAction SilentlyContinue | Out-Null
+    foreach ($n in 'AppsUseLightTheme', 'SystemUsesLightTheme') { Set-ItemProperty $k $n ([int]$Light) -Type DWord }
+}
+
+# Every page on a screen of 1280x800 at 100 to 200 %: at 200 % a window that
+# fills it has 640x400 units to lay out, which is a window of 640x400 at 100 %.
+# A released version has no made-up data, so there it is a board with nothing.
+$demo = @(if ($version -match '-') { '--demo' } else { Set-Product 'JLCLab (LCKFB) TaishanPi 3M' })
+if ($Pictures) {
+    foreach ($lang in 'en-US', 'zh-Hans') {
+        if ($demo) { Test-UpdatesPage $lang }
+        foreach ($light in $true, $false) {
+            Set-Theme $light
+            foreach ($page in 'Overview', 'Updates', 'Monitor', 'Help') {
+                $p = Start-Window ($demo + '--page', $page, '--lang', $lang) 6
+                foreach ($s in 100, 125, 150, 175, 200) {
+                    Save-Picture $p "$page-$lang-$(if ($light) { 'light' } else { 'dark' })-$s" (1280 * 100 / $s) (800 * 100 / $s)
+                    Assert-Inside $p "$page $lang $s %"
+                }
+                Stop-Window $p
+            }
+        }
+    }
+    Set-Theme $true
+}
+# What is really on this machine.
+foreach ($page in 'Overview', 'Updates', 'Monitor', 'Help') {
+    $p = Start-Window @('--page', $page, '--lang', 'zh-Hans') 12
     Save-Picture $p "$page-real"
-    Stop-Process -InputObject $p -Force
-    Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+    Stop-Window $p
 }
+
+Write-Host '--- diagnostics'
+$r = & "$now\rktool.exe" diagnostics | ConvertFrom-Json
+if (-not $r.ok) { throw "diagnostics: $r" }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::OpenRead($r.data.file)
+$names = @($zip.Entries | ForEach-Object FullName)
+$text = (New-Object IO.StreamReader (($zip.Entries | Where-Object FullName -eq 'report.txt').Open())).ReadToEnd()
+$zip.Dispose()
+Write-Host ($text.Substring(0, [Math]::Min(1500, $text.Length)))
+if ('tools-setup.log' -notin $names -or $text -notmatch 'Windows: build \d{5}' -or $text -notmatch 'pnputil /enum-drivers') { throw "diagnostics: $names" }
+Remove-Item $r.data.file
+
+Write-Host '--- repair: the same version again'
+Remove-Item "$now\rktool.exe", "$Dir\setup" -Recurse -Force
+Install-App $Setup
+Assert-Installed $version $false $false
+
+Write-Host '--- in use: nothing changes'
+$hold = [IO.File]::Open("$now\rktool.exe", 'Open', 'Read', 'None')
+Install-App $Setup 4
+$hold.Close()
+Assert-Installed $version $false $false
+
+Write-Host '--- a newer version is there: refused'
+$arp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RockchipTools'
+$number = (Get-ItemProperty $arp).Number
+if ($number -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Number: $number" }
+Set-ItemProperty $arp Number '99.0.0.1'
+Install-App $Setup 6
+Set-ItemProperty $arp Number $number
+Assert-Installed $version $false $false
+
+Write-Host '--- the development builds had a folder and an entry of their own'
+$ci = "$env:ProgramW6432\Rockchip Tools App"
+New-Item -ItemType Directory "$ci\versions\0.1.0-ci.20" -Force | Out-Null
+New-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RockchipToolsApp' -Force | New-ItemProperty -Name DisplayName -Value 'Rockchip Tools App' | Out-Null
+Install-App $Setup
+Assert-Installed $version $false $false
+if (Test-Path $ci) { throw "$ci is still there" }
 
 # The way the Start menu goes: the starter starts the current version.
 # (-Wait would wait for the window as well.)
-$s = Start-Process -FilePath "$dir\RockchipTools.exe" -PassThru
+$s = Start-Process -FilePath "$Dir\RockchipTools.exe" -PassThru
 if (-not $s.WaitForExit(100000)) { throw 'the starter does not end' }
 Start-Sleep -Seconds 10
 $app = Get-Process RockchipTools | Where-Object { $_.Path -eq "$now\RockchipTools.exe" }
 if (-not $app) { throw 'the starter did not start the window' }
-if (-not (Test-Path (Join-Path (Split-Path $log) 'start\started-*'))) { throw 'no mark that the window started' }
+if (-not (Test-Path (Join-Path $User 'start\started-*'))) { throw 'no mark that the window started' }
 
 # A fresh Windows has no .NET, no Windows App runtime and no Visual C++
 # runtime: every library has to be the app's own or part of Windows.
 $bad = @()
 foreach ($m in $app.Modules) {
-    $own = $m.FileName.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase)
+    $own = $m.FileName.StartsWith("$Dir\", [StringComparison]::OrdinalIgnoreCase)
     $win = $m.FileName.StartsWith("$env:SystemRoot\", [StringComparison]::OrdinalIgnoreCase)
     $vc = $m.ModuleName -match '^(vcruntime|msvcp|concrt|vccorlib|mfc)\d+'
     if (-not $own -and (-not $win -or $vc)) { $bad += $m.FileName }
@@ -120,11 +217,6 @@ foreach ($m in $app.Modules) {
 if ($bad) { $bad | Write-Host; throw 'the window uses libraries a fresh Windows does not have' }
 
 # Uninstall while it runs: that has to close it.
-Start-Process -FilePath "$dir\uninstall.exe" -ArgumentList '/S' -Wait
-for ($n = 0; $n -lt 60 -and ((Test-Path -LiteralPath $dir) -or (Test-Path $arp)); $n++) { Start-Sleep -Seconds 1 }
-$left = @()
-foreach ($f in $dir, $lnk, $arp, (Split-Path $log)) { if (Test-Path -LiteralPath $f) { $left += $f } }
-if (Get-Process -Name RockchipTools -ErrorAction SilentlyContinue) { $left += 'the running window' }
-if ($left) { Get-ChildItem -LiteralPath $dir -Recurse -ErrorAction SilentlyContinue | Select-Object -First 20 | Out-Host; throw "left after the uninstall: $($left -join ', ')" }
-Write-Host 'Uninstalled, nothing left.'
+Uninstall-App
+Assert-Gone
 exit 0

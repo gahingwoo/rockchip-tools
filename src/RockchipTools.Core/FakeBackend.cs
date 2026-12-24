@@ -13,15 +13,15 @@ public sealed class FakeBackend : IToolBackend
         new WindowsInfo(22631, "Professional"),
         new List<DriverInfo>
         {
-            new("maliwddm", "Mali graphics", "1.0.0.0", "2026-12-20", "ok"),
-            new("rknpu", "NPU", "1.0.0.0", "2026-12-17", "ok"),
+            new("maliwddm", "Mali-G52 graphics", "3.13.27.110", "2026-12-20", "ok"),
+            new("rknpu", "Rockchip NPU", "0.4.2.0", "2026-12-17", "ok"),
         },
         new List<TemperatureReading>
         {
-            new("soc", "SoC", 48500),
-            new("gpu", "GPU", 47000),
+            new("TZ00", "TZ00", 48500) { Place = "soc_center" },
+            new("TZ01", "TZ01", 51000) { Place = "big" },
         },
-        new List<DiskInfo> { new("eMMC", 62537072640, 30000000000, "emmc") });
+        new List<DiskInfo> { new("C:", 62537072640, 30000000000, null) });
 
     public UpdateOptions Options { get; set; } = UpdateOptions.Default;
 
@@ -31,7 +31,6 @@ public sealed class FakeBackend : IToolBackend
         new("drivers", UpdateStatus.Available, "2026-12-13", "0.8.3", 5, null, "https://github.com/gahingwoo/woa-rockchip/releases/tag/0.8.3"),
         new("graphics", UpdateStatus.Available, "3.13.27.110", "3.13.28.844", 1, null, null),
         new("npu", UpdateStatus.UpToDate, "0.4.2.0", "0.4.2.0", 0, null, null),
-        new("tools", UpdateStatus.Available, "0.8.0", "0.8.3", 0, null, null),
         new("charsiu", UpdateStatus.NotInstalled, null, "0.4.0", 0, null, null),
         new("firmware", UpdateStatus.Manual, "0.6.3", "0.7.0", 0, "firmware_pc", "https://github.com/gahingwoo/edk2-rk3576/releases/tag/0.7.0"),
     ], new DateTimeOffset(2026, 12, 24, 9, 30, 0, TimeSpan.Zero), null);
@@ -39,33 +38,21 @@ public sealed class FakeBackend : IToolBackend
     public UpdateResult? InstallResult { get; set; }
 
     public MonitorSample Monitor { get; set; } = new(
-        new List<TemperatureReading> { new("soc", "SoC", 48500), new("gpu", "GPU", 47000) },
+        new List<TemperatureReading>
+        {
+            new("TZ00", "TZ00", 48500) { Place = "soc_center" },
+            new("TZ01", "TZ01", 51000) { Place = "big" },
+            new("TZ02", "TZ02", 47000) { Place = "little" },
+        },
         new CpuSample(12.5, new List<ClusterSample>
         {
-            new("little", 1416000000),
-            new("big", 2208000000),
+            new("CPU 0, 1, 2, 3", 1416000000),
+            new("CPU 4, 5, 6, 7", 2208000000),
         }),
         new DeviceSample(3.0, 400000000),
-        new DeviceSample(null, null),
-        new FanSample("balanced", null));
+        new DeviceSample(41.0, null));
 
-    public List<SettingInfo> Settings { get; set; } = new()
-    {
-        new("monitor_widget", "bool", "1", "1", new List<string>(), false, new List<string>()),
-    };
-
-    public List<BootEntry> BootEntries { get; set; } = new()
-    {
-        new("windows", "Windows Boot Manager", true),
-        new("armbian", "Armbian", false),
-    };
-
-    public List<KnownProblem> Problems { get; set; } = new()
-    {
-        new("example", "Example problem", null),
-    };
-
-    public string LogsPath { get; set; } = @"C:\ProgramData\RockchipTools\logs\logs.zip";
+    public string LogsPath { get; set; } = @"C:\Users\user\Desktop\Rockchip-diagnostics-20261224-093000.zip";
 
     public BackendError? FailWith { get; set; }
     public List<string> Calls { get; } = new();
@@ -81,23 +68,6 @@ public sealed class FakeBackend : IToolBackend
 
     public Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default)
     { Enter("monitor"); return Task.FromResult(Monitor); }
-
-    public Task<IReadOnlyList<SettingInfo>> GetSettingsAsync(CancellationToken ct = default)
-    { Enter("settings list"); return Task.FromResult<IReadOnlyList<SettingInfo>>(Settings.ToList()); }
-
-    public Task<IReadOnlyList<BootEntry>> GetBootEntriesAsync(CancellationToken ct = default)
-    { Enter("boot list"); return Task.FromResult<IReadOnlyList<BootEntry>>(BootEntries.ToList()); }
-
-    public Task<IReadOnlyList<KnownProblem>> GetKnownProblemsAsync(CancellationToken ct = default)
-    { Enter("problems list"); return Task.FromResult<IReadOnlyList<KnownProblem>>(Problems.ToList()); }
-
-    public Task SetSettingAsync(string id, string value, CancellationToken ct = default)
-    {
-        Enter($"settings set {id} {value}");
-        int i = Settings.FindIndex(s => s.Id == id);
-        if (i >= 0) Settings[i] = Settings[i] with { Value = value };
-        return Task.CompletedTask;
-    }
 
     public FixOffer Fixes { get; set; } = new(true, true, true);
     public WifiReport? WifiCheck { get; set; } = new("needs-fix", false, ["files-missing", "device-error"], "");
@@ -164,13 +134,6 @@ public sealed class FakeBackend : IToolBackend
     // For --demo, so that the progress can be seen.
     public TimeSpan StepDelay { get; set; }
 
-    public Task SetDefaultBootEntryAsync(string id, CancellationToken ct = default)
-    {
-        Enter($"boot set-default {id}");
-        BootEntries = BootEntries.Select(e => e with { IsDefault = e.Id == id }).ToList();
-        return Task.CompletedTask;
-    }
-
-    public Task<string> CollectLogsAsync(CancellationToken ct = default)
-    { Enter("logs collect"); return Task.FromResult(LogsPath); }
+    public Task<string> CollectDiagnosticsAsync(CancellationToken ct = default)
+    { Enter("diagnostics"); return Task.FromResult(LogsPath); }
 }

@@ -40,9 +40,6 @@
   <data name="SshButton.Content" xml:space="preserve">
     <value>修复 SSH</value>
   </data>
-  <data name="DiagButton.Content" xml:space="preserve">
-    <value>收集诊断信息</value>
-  </data>
   <data name="Error_rights_refused" xml:space="preserve">
     <value>没有获得管理员权限，未做任何改动。</value>
   </data>
@@ -55,4 +52,5 @@
   <data name="ErrorOther" xml:space="preserve">
     <value>错误：{0}</value>
   </data>
+  <data name="SelfTestButton.Content" xml:space="preserve"><value>自检</value></data>
 </root>

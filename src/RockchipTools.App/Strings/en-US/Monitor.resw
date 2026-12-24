@@ -34,9 +34,6 @@
   <data name="NpuHeader.Text" xml:space="preserve">
     <value>Neural processor</value>
   </data>
-  <data name="FanHeader.Text" xml:space="preserve">
-    <value>Fan</value>
-  </data>
   <data name="LoadLabel.Text" xml:space="preserve">
     <value>Load</value>
   </data>
@@ -49,17 +46,8 @@
   <data name="GpuClockLabel.Text" xml:space="preserve">
     <value>Clock</value>
   </data>
-  <data name="NpuClockLabel.Text" xml:space="preserve">
-    <value>Clock</value>
-  </data>
   <data name="ClustersLabel.Text" xml:space="preserve">
-    <value>Cluster clocks</value>
-  </data>
-  <data name="FanModeLabel.Text" xml:space="preserve">
-    <value>Mode</value>
-  </data>
-  <data name="FanSpeedLabel.Text" xml:space="preserve">
-    <value>Speed</value>
+    <value>Core clocks</value>
   </data>
   <data name="CpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Processor load</value>
@@ -71,6 +59,7 @@
     <value>Neural processor load</value>
   </data>
   <data name="ErrorText" xml:space="preserve">
-    <value>Try again. If it stays, collect the logs on the Help page. ({0})</value>
+    <value>Try again. If it stays, collect diagnostics on the Help page. ({0})</value>
   </data>
+  <data name="NoTemperatures.Text" xml:space="preserve"><value>This computer reports no temperatures.</value></data>
 </root>

@@ -23,7 +23,7 @@ public sealed class UpdateStore(string folder)
             ? m.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String)
                 .Select(x => Sources.CleanMirror(x.GetString())).OfType<string>().Take(Sources.MaxMirrors).ToList()
             : [];
-        return new UpdateOptions(Flag("auto_check", true), Flag("pre_releases", false), Flag("firmware_write", false), mirrors);
+        return new UpdateOptions(Flag("auto_check", true), Flag("pre_releases", false), mirrors);
     }
 
     public void WriteOptions(UpdateOptions o)
@@ -33,7 +33,7 @@ public sealed class UpdateStore(string folder)
         Write(OptionsFile, new JsonObject
         {
             ["auto_check"] = o.AutoCheck, ["pre_releases"] = o.PreReleases,
-            ["firmware_write"] = o.FirmwareWrite, ["mirrors"] = mirrors,
+            ["mirrors"] = mirrors,
         });
     }
 

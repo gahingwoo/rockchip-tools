@@ -55,9 +55,6 @@
   <data name="Name_npu" xml:space="preserve">
     <value>NPU driver</value>
   </data>
-  <data name="Name_tools" xml:space="preserve">
-    <value>Monitor and command line tools</value>
-  </data>
   <data name="Name_charsiu" xml:space="preserve">
     <value>Charsiu Desktop</value>
   </data>
@@ -83,7 +80,7 @@
     <value>Only a pre-release</value>
   </data>
   <data name="State_RestartPending" xml:space="preserve">
-    <value>Restart Windows to finish</value>
+    <value>Installed, starts with the next restart</value>
   </data>
   <data name="State_Manual" xml:space="preserve">
     <value>Update available</value>
@@ -137,13 +134,10 @@
     <value>Windows asks for administrator rights after the download.</value>
   </data>
   <data name="ConfirmRestart" xml:space="preserve">
-    <value>Windows has to restart afterwards. You choose when.</value>
+    <value>The new drivers start with the next restart of Windows. You choose when.</value>
   </data>
   <data name="ConfirmApp" xml:space="preserve">
     <value>Rockchip Tools starts again afterwards.</value>
-  </data>
-  <data name="ConfirmFirmware" xml:space="preserve">
-    <value>This writes the firmware in the eMMC. Use mains power and do not switch off while it writes. If it is cut off, the board does not start until you write the firmware from a PC. The old firmware is saved first; settings and partitions stay.</value>
   </data>
   <data name="StepFormat" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -172,14 +166,8 @@
   <data name="Step_install" xml:space="preserve">
     <value>installing</value>
   </data>
-  <data name="Step_write" xml:space="preserve">
-    <value>writing, do not switch off</value>
-  </data>
   <data name="Step_undo" xml:space="preserve">
     <value>taking the changes back</value>
-  </data>
-  <data name="ResultTitle" xml:space="preserve">
-    <value>Updates</value>
   </data>
   <data name="ResultDone" xml:space="preserve">
     <value>Installed.</value>
@@ -188,7 +176,7 @@
     <value>The changes were taken back.</value>
   </data>
   <data name="RestartWindowsText" xml:space="preserve">
-    <value>Restart Windows to use the new drivers.</value>
+    <value>The new drivers start with the next restart of Windows. Until then do not turn devices off or on in Device Manager.</value>
   </data>
   <data name="RestartAppText" xml:space="preserve">
     <value>Rockchip Tools has a new version.</value>
@@ -209,7 +197,7 @@
     <value>Error: {0}</value>
   </data>
   <data name="Error_offline" xml:space="preserve">
-    <value>No answer from the download server. Check the network, or add a mirror below.</value>
+    <value>No answer from GitHub. Updates need api.github.com, also with a mirror. Without it, get the files in another way and install them by hand (see the user guide).</value>
   </data>
   <data name="Error_part_offline" xml:space="preserve">
     <value>Some projects did not answer. Try again later.</value>
@@ -225,9 +213,6 @@
   </data>
   <data name="Error_bad_answer" xml:space="preserve">
     <value>The answer of the server cannot be read.</value>
-  </data>
-  <data name="Error_bad_signature" xml:space="preserve">
-    <value>The list of releases is not signed by us.</value>
   </data>
   <data name="Error_hash_mismatch" xml:space="preserve">
     <value>The downloaded file is damaged. It was not installed.</value>
@@ -266,31 +251,7 @@
     <value>The package is not complete. It was not installed.</value>
   </data>
   <data name="Error_install_failed" xml:space="preserve">
-    <value>The installation failed. Collect the logs on the Help page.</value>
-  </data>
-  <data name="Error_firmware_not_signed" xml:space="preserve">
-    <value>Not written: the list of releases is not signed.</value>
-  </data>
-  <data name="Error_firmware_off" xml:space="preserve">
-    <value>Writing firmware is turned off below.</value>
-  </data>
-  <data name="Error_firmware_needs_pc" xml:space="preserve">
-    <value>The firmware of this board can only be written from a PC with Maskrom Studio.</value>
-  </data>
-  <data name="Error_firmware_unknown" xml:space="preserve">
-    <value>The firmware in use has no version number we know. Update it from a PC.</value>
-  </data>
-  <data name="Error_firmware_no_tool" xml:space="preserve">
-    <value>This package cannot write firmware.</value>
-  </data>
-  <data name="Error_firmware_refused" xml:space="preserve">
-    <value>This firmware does not fit the board or its disk. Nothing was written.</value>
-  </data>
-  <data name="Error_firmware_bitlocker" xml:space="preserve">
-    <value>BitLocker binds its key to the firmware. Suspend BitLocker first.</value>
-  </data>
-  <data name="Error_firmware_half" xml:space="preserve">
-    <value>The firmware is only half written. Do not switch off. Try the update again.</value>
+    <value>The installation failed. Collect diagnostics on the Help page.</value>
   </data>
   <data name="OptionsHeader.Text" xml:space="preserve">
     <value>Settings</value>
@@ -301,14 +262,11 @@
   <data name="PreReleases.Header" xml:space="preserve">
     <value>Offer pre-releases</value>
   </data>
-  <data name="FirmwareWrite.Header" xml:space="preserve">
-    <value>Write firmware from Windows (experimental)</value>
-  </data>
   <data name="Mirrors.Header" xml:space="preserve">
-    <value>Mirrors, one address per line</value>
+    <value>Download mirrors, one address per line</value>
   </data>
   <data name="MirrorsNote.Text" xml:space="preserve">
-    <value>Used when GitHub does not answer. A mirror has the same paths as github.com. Every file is compared with the checksum from GitHub or from our signed list.</value>
+    <value>A mirror only makes downloads faster or possible; it has the same paths as github.com. Versions and checksums always come from api.github.com, so that address has to be reachable. A file with another checksum is not installed.</value>
   </data>
   <data name="MirrorsSave.Content" xml:space="preserve">
     <value>Save</value>
@@ -328,10 +286,6 @@
   <data name="PreReleases.OffContent" xml:space="preserve">
     <value>Off</value>
   </data>
-  <data name="FirmwareWrite.OnContent" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="FirmwareWrite.OffContent" xml:space="preserve">
-    <value>Off</value>
-  </data>
+  <data name="Note_app" xml:space="preserve"><value>Includes the monitor and the command line tools.</value></data>
+  <data name="Note_experimental" xml:space="preserve"><value>Support for this chip is still in development.</value></data>
 </root>

@@ -10,6 +10,8 @@ public sealed partial class OverviewPage : Page
 {
     public OverviewViewModel ViewModel { get; }
 
+    public bool Not(bool value) => !value;
+
     public string ErrorText(string? code) =>
         code is null ? "" : string.Format(Texts.Of("Overview").GetString("ErrorText"), code);
 
@@ -18,6 +20,7 @@ public sealed partial class OverviewPage : Page
         ViewModel = new OverviewViewModel(App.Backend);
         InitializeComponent();
         ViewModel.Placeholder = NotAvailable.Text;
+        ViewModel.ZoneTexts = new PageTexts(Texts.Of("Zones"));
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)

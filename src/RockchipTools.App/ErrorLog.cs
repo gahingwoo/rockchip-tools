@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 namespace RockchipTools.App;
 
-// What went wrong, for a report: %LOCALAPPDATA%\Rockchip Tools App\error.log.
+// What went wrong, for a report: %LOCALAPPDATA%\Rockchip Tools\error.log.
 internal static class ErrorLog
 {
     public static string Folder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rockchip Tools App");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Core.Update.AppLayout.FolderName);
 
     public static void Write(Exception e)
     {

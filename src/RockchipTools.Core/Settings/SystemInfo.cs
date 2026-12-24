@@ -19,9 +19,7 @@ public static class ChipMap
 {
     public const string Unknown = "unknown";
 
-    // TO BE CONFIRMED: substrings of the firmware SystemProductName mapped to a chip.
-    // Only the SoC names themselves are listed; board names must be added here
-    // once the strings each firmware really reports have been checked.
+    // The boards by the product name their firmware gives, then the chip's own name.
     private static readonly (string Substring, string Chip)[] Table =
     {
         ("rk3566", "rk3566"),
@@ -34,6 +32,10 @@ public static class ChipMap
         if (string.IsNullOrEmpty(board))
         {
             return Unknown;
+        }
+        if (Update.Boards.Find(board) is Update.Board known)
+        {
+            return known.Soc.ToLowerInvariant();
         }
         foreach (var (substring, chip) in Table)
         {

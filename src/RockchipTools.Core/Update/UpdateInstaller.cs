@@ -56,7 +56,6 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         ReleaseVersion? have = product.Id switch
         {
             Products.App => ReleaseVersion.Parse(Machine.AppVersion),
-            Products.Tools => Machine.ToolsVersion,
             Products.Firmware => ReleaseVersion.ParseFirmware(Machine.FirmwareText),
             _ => null,
         };
@@ -93,7 +92,6 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             return product.Id switch
             {
                 Products.Drivers => await DriversAsync(file, work, offer, step, ct).ConfigureAwait(false),
-                Products.Tools => await ToolsAsync(file, work, offer, step, ct).ConfigureAwait(false),
                 Products.App => await AppAsync(file, work, offer, step, ct).ConfigureAwait(false),
                 Products.Firmware => await FirmwareAsync(file, work, offer, step, ct).ConfigureAwait(false),
                 _ => throw new UpdateException("bad_item", product.Id),
@@ -197,52 +195,18 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         }
     }
 
-    // ---- tools: the bundle's install.cmd /quiet ----------------------------
-
-    private async Task<bool> ToolsAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
-    {
-        await step("unpack", null, true).ConfigureAwait(false);
-        var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
-        var script = Path.Combine(package, "install.cmd");
-        if (!File.Exists(script)) throw new UpdateException("bad_package", "no install.cmd");
-        // The installed files are the way back: the setup script installs any
-        // such folder, also a copy of the old one.
-        string? old = null;
-        if (Machine.ToolsFolder is string folder && File.Exists(Path.Combine(folder, "setup", "rk3576-setup.ps1")))
-        {
-            old = Path.Combine(work, "old");
-            await Task.Run(() => CopyFolder(folder, old), ct).ConfigureAwait(false);
-        }
-        ct.ThrowIfCancellationRequested();
-
-        await step("install", null, false).ConfigureAwait(false);
-        var code = await runner.RunAsync(CommandShell, $"/d /s /c \"\"{script}\" /quiet\"", package,
-            l => Log("  " + l), TimeSpan.FromMinutes(10)).ConfigureAwait(false);
-        if (code == 0 && Machine.ToolsVersion?.CompareTo(offer.Version) == 0) return false;
-
-        var undone = false;
-        if (old is not null)
-        {
-            await step("undo", null, false).ConfigureAwait(false);
-            var setup = Path.Combine(old, "setup", "rk3576-setup.ps1");
-            var back = await runner.RunAsync(CommandShell,
-                $"/d /s /c \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{setup}\" -Action Install -Source \"{old}\"\"",
-                old, l => Log("  " + l), TimeSpan.FromMinutes(10)).ConfigureAwait(false);
-            undone = back == 0;
-        }
-        throw new InstallFailedException("install_failed", $"install.cmd: exit {code}", undone);
-    }
-
     // ---- the program itself -------------------------------------------------
 
     // The new version goes beside the running one; the starter takes it at the
-    // next start, and goes back to the old one when it shows no window.
+    // next start, and goes back to the old one when it shows no window. Its
+    // setup script then puts the monitor, the NPU tools and the entry in
+    // Settings, Apps on the new version too.
     private async Task<bool> AppAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
     {
         await step("unpack", null, true).ConfigureAwait(false);
         var version = offer.Version.ToString();
         var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
-        foreach (var f in new[] { AppLayout.WindowFile, AppLayout.HelperFile })
+        foreach (var f in new[] { AppLayout.WindowFile, AppLayout.HelperFile, AppLayout.SetupScript })
         {
             if (!File.Exists(Path.Combine(package, f))) throw new UpdateException("bad_package", "no " + f);
         }
@@ -254,7 +218,21 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         if (Directory.Exists(target)) Directory.Delete(target, true);
         Directory.CreateDirectory(layout.Versions);
         Directory.Move(package, target);
+        var before = layout.ReadState();
         layout.WriteState(new AppState(version, running, Guid.NewGuid().ToString("N")[..8]));
+        var code = await SetupAsync(target).ConfigureAwait(false);
+        if (code != 0)
+        {
+            await step("undo", null, false).ConfigureAwait(false);
+            var undone = before is not null;
+            if (before is not null)
+            {
+                layout.WriteState(before);
+                undone = await SetupAsync(layout.VersionFolder(before.Current)).ConfigureAwait(false) == 0;
+            }
+            ClearFolder(target);
+            throw new InstallFailedException("install_failed", $"app-setup.ps1: exit {code}", undone);
+        }
         foreach (var d in Directory.GetDirectories(layout.Versions))
         {
             var name = Path.GetFileName(d);
@@ -262,6 +240,14 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         }
         Log($"app: {version} is next, {running} stays as the way back");
         return false;
+    }
+
+    private Task<int> SetupAsync(string versionFolder)
+    {
+        var script = Path.Combine(versionFolder, AppLayout.SetupScript);
+        return runner.RunAsync(Programs.PowerShell(windowsFolder),
+            $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Do Apply", versionFolder,
+            l => Log("  " + l), TimeSpan.FromMinutes(10));
     }
 
     // ---- firmware -----------------------------------------------------------
@@ -385,17 +371,6 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
     {
         try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("clean " + folder + ": " + e.Message); }
-    }
-
-    private static void CopyFolder(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
-        foreach (var d in Directory.GetDirectories(from))
-        {
-            if (!new DirectoryInfo(d).Attributes.HasFlag(FileAttributes.ReparsePoint))
-                CopyFolder(d, Path.Combine(to, Path.GetFileName(d)));
-        }
     }
 
     private static async Task CopyAsync(Stream from, Stream to, long limit, CancellationToken ct)

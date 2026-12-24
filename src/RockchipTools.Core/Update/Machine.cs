@@ -35,29 +35,13 @@ public sealed class Machine
         Board?.Id ?? (IsArm64 && LocalMachine.SubKeyNames(RegistryPaths.Enum + @"\ACPI").Any(k =>
             k.Equals("RKCP7410", StringComparison.OrdinalIgnoreCase)) ? Boards.OtherRk3588 : null);
 
+    // RK3566, RK3576 or RK3588; null when this is no Rockchip board.
+    public string? Soc => Board?.Soc ?? (DriverBoard is not null ? "RK3588" : null);
+
+    // The RK3566 has an NPU, but there is no driver for it.
+    public bool HasNpu => Soc is "RK3576" or "RK3588";
+
     public IReadOnlyList<InstalledDriver> Drivers() => InstalledDrivers.Read(LocalMachine, InfFolder, DriverStore);
-
-    // The tools bundle: its folder, when it lies in Program Files and holds
-    // the monitor, and the version the files say.
-    public string? ToolsFolder
-    {
-        get
-        {
-            foreach (var folder in new[]
-            {
-                Text(@"SOFTWARE\RK3576", "InstallDir"),
-                Path.Combine(ProgramFiles, "Rockchip Tools"),
-                Path.Combine(ProgramFiles, "RK3576"),
-            })
-            {
-                if (string.IsNullOrEmpty(folder) || !IsBelow(folder, ProgramFiles)) continue;
-                if (File.Exists(Path.Combine(folder, "rk-monitor.exe"))) return folder;
-            }
-            return null;
-        }
-    }
-
-    public ReleaseVersion? ToolsVersion => ToolsFolder is string f ? FirstLine(Path.Combine(f, "VERSION.txt")) : null;
 
     // Charsiu Desktop installs itself for one user.
     public string? CharsiuVersion
@@ -76,12 +60,6 @@ public sealed class Machine
     {
         var p = Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent)) + Path.DirectorySeparatorChar;
         return Path.GetFullPath(path).StartsWith(p, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static ReleaseVersion? FirstLine(string file)
-    {
-        try { return ReleaseVersion.Parse(File.ReadLines(file).FirstOrDefault()); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     private string? Text(string key, string name) => LocalMachine.ReadString(key, name) is { Length: > 0 } s ? s.Trim() : null;

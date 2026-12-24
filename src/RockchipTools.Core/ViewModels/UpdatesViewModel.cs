@@ -179,7 +179,8 @@ public sealed class UpdatesViewModel : ViewModelBase
         var part = Products.PackageOf(i.Id) != i.Id;
         var installs = !part && (i.Status is UpdateStatus.Available or UpdateStatus.NotInstalled);
         var note = i.Note is not null ? _texts.Get("Note_" + i.Note)
-            : part && i.Status == UpdateStatus.Available ? _texts.Get("Note_part") : "";
+            : part && i.Status == UpdateStatus.Available ? _texts.Get("Note_part")
+            : i.Id == Products.App ? _texts.Get("Note_app") : "";
         var state = i.Id == Products.Drivers && i.Status == UpdateStatus.Available && i.Changes > 0
             ? string.Format(_texts.Get("DriverChanges"), i.Changes)
             : _texts.Get("State_" + i.Status);

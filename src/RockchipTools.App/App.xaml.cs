@@ -7,8 +7,12 @@ namespace RockchipTools.App;
 
 public partial class App : Application
 {
-    // --demo: made-up data, for looking at the window on any PC.
-    public static IToolBackend Backend { get; } = Environment.GetCommandLineArgs().Contains("--demo")
+    // --demo: made-up data, for the pictures the tests take. A released
+    // version does not know it: what it shows is always real.
+    public static bool IsDemo { get; } =
+        AppVersion.Number.Contains('-') && Environment.GetCommandLineArgs().Contains("--demo");
+
+    public static IToolBackend Backend { get; } = IsDemo
         ? new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300) }
         : new WindowsBackend(AppContext.BaseDirectory, AppVersion.Number, ErrorLog.Folder);
 

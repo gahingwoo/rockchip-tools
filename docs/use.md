@@ -1,0 +1,86 @@
+# User guide
+
+English | [简体中文](use.zh-CN.md)
+
+## Install
+
+Download `rockchip-tools-<version>-windows-arm64-setup.exe` from the
+[releases](https://github.com/gahingwoo/rockchip-tools/releases) and run it.
+Nothing else is needed. An older Rockchip Tools, also one that Maskrom Studio
+installed, is replaced; the monitor keeps its place and settings.
+
+- **Repair**: run the same setup program again.
+- **Uninstall**: Settings, Apps, Rockchip Tools. Drivers and models stay.
+- **An older version**: uninstall the newer one first. The setup program
+  refuses to go back by itself.
+- Do not install an old bundle (`rk3576-tools-arm64-*.zip`) over it. If that
+  happened, run the setup program again.
+
+### The SmartScreen warning
+
+The files have no code signing certificate, so Windows says "Windows protected
+your PC". That says nothing about the file, only that Windows does not know who
+made it. To be sure you have the right file, compare it with `SHA256SUMS` of
+the same release:
+
+    certutil -hashfile rockchip-tools-<version>-windows-arm64-setup.exe SHA256
+
+Then choose **More info**, **Run anyway**.
+
+## What each board gets
+
+| | TaishanPi 1M | TaishanPi 3M | CM5-IO | ROCK 4D | TaishanPi 4M |
+|---|---|---|---|---|---|
+| State, temperatures, diagnostics | yes | yes | yes | yes | yes |
+| Update of the drivers | yes | yes | yes | yes | yes |
+| Graphics driver | yes | yes | yes | yes | in development |
+| NPU driver and NPU tools | no | yes | yes | yes | in development |
+| Fix Wi-Fi | yes | yes | yes | no | yes |
+| Monitor | yes | yes | yes | yes | yes |
+| New firmware shown | yes | yes | yes | yes | yes |
+
+Other RK3588 boards get the drivers of the chip, without firmware. On a
+computer that is no Rockchip board the program opens and shows what it can.
+
+## Updates
+
+**Check now** asks GitHub, **Update all** installs. The program shows what will
+change first, and Windows asks for administrator rights.
+
+New drivers, the graphics driver too, are only prepared. They start with the
+next restart of Windows. Until then do not turn devices off or on in Device
+Manager: the picture can hang.
+
+Firmware is shown, not written. Write it from a PC with
+[Maskrom Studio](https://github.com/gahingwoo/maskrom-studio).
+
+### Without access to GitHub
+
+The versions and checksums come from `api.github.com`. There is no signed list
+on other servers yet, so without that address the program cannot update
+anything, also with a mirror. A mirror in the settings only helps when
+`api.github.com` works and the download from `github.com` is slow or blocked.
+
+Then get the files in another way, for example on another computer:
+
+- Rockchip Tools: the setup program, run it.
+- Drivers: `rockchip-drivers-arm64-<version>.zip` of
+  [woa-rockchip](https://github.com/gahingwoo/woa-rockchip/releases). Unpack it
+  and run `install.cmd /online <board>` as administrator, then restart. `<board>`
+  is `tspi1m`, `tspi3m`, `tspi4m`, `cm5io` or `rock4d`.
+
+Compare each file with the SHA-256 on the release page.
+
+## Help page
+
+- **Fix Wi-Fi** looks for a missing driver, missing firmware files and a device
+  that does not start, and puts it right. It needs a network (a cable) or a USB
+  stick with the files when firmware files are missing.
+- **Fix SSH** and **Self-test** are there when Maskrom Studio installed Windows.
+- **Collect diagnostics** saves one zip on the desktop. Nothing is sent. Look at
+  it before you publish it: it can hold device names and serial numbers.
+
+## Monitor
+
+It starts at sign-in. Right-click its icon in the tray for the settings: on the
+desktop, always on top, or only when opened.

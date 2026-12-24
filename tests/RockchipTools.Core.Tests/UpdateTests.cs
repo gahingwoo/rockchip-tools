@@ -303,7 +303,7 @@ public sealed class UpdateServiceTests : IDisposable
     [Fact]
     public async Task PreReleasesOnlyWhenAskedFor()
     {
-        _rig.Release(Products.AppRepo, "ci", true, ("rockchip-tools-app-0.1.1-ci.7-win-arm64.zip", "x"u8.ToArray()));
+        _rig.Release(Products.AppRepo, "ci", true, ("rockchip-tools-0.1.1-ci.7-windows-arm64.zip", "x"u8.ToArray()));
         var s = _rig.Service();
         Assert.Equal(UpdateStatus.OnlyPreRelease, Item(await s.GetAsync(CheckMode.Now, default), "app").Status);
         s.Options = s.Options with { PreReleases = true };
@@ -414,36 +414,13 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.False(r.RestartWindows);
     }
 
-    [Fact]
-    public async Task ToolsGoBackToTheOldFilesWhenTheScriptFails()
-    {
-        var folder = Path.Combine(_rig.Machine.ProgramFiles, "Rockchip Tools");
-        Directory.CreateDirectory(Path.Combine(folder, "setup"));
-        File.WriteAllText(Path.Combine(folder, "rk-monitor.exe"), "");
-        File.WriteAllText(Path.Combine(folder, "VERSION.txt"), "0.8.1\nmore\n");
-        File.WriteAllText(Path.Combine(folder, "setup", "rk3576-setup.ps1"), "");
-        var zip = Rig.Zip("rockchip-tools", [("install.cmd", "x"u8.ToArray())]);
-        _rig.Release(Woa, "0.8.3", false, ("rockchip-tools-arm64-0.8.3.zip", zip));
-        _rig.Runner.OnRun = (_, args, _) => args.Contains("/quiet") ? 1 : 0;
-        var r = await _rig.Service().InstallAsync(Want("tools", "0.8.3"), null, default);
-        Assert.Equal(new UpdateOutcome("tools", "install_failed", true), Assert.Single(r.Items));
-        Assert.Contains("-Action Install -Source", _rig.Runner.Calls[1]);
-
-        _rig.Runner.OnRun = (_, _, _) => { File.WriteAllText(Path.Combine(folder, "VERSION.txt"), "0.8.3\n"); return 0; };
-        r = await _rig.Service().InstallAsync(Want("tools", "0.8.3"), null, default);
-        Assert.Null(Assert.Single(r.Items).Error);
-        Assert.False(r.RestartWindows);
-        // Installed now: the same again, or an older one, is refused.
-        _rig.Release(Woa, "0.8.0", false, ("rockchip-tools-arm64-0.8.0.zip", zip));
-        foreach (var v in new[] { "0.8.3", "0.8.0" })
-            Assert.Equal("not_newer", Assert.Single((await _rig.Service().InstallAsync(Want("tools", v), null, default)).Items).Error);
-    }
+    private static byte[] AppZip(params string[] without) => Rig.Zip("rockchip-tools",
+        new[] { "RockchipTools.exe", "rktool-helper.exe", "tools/setup/app-setup.ps1" }.Except(without).Select(f => (f, "x"u8.ToArray())));
 
     [Fact]
-    public async Task TheProgramGoesBesideTheRunningOne()
+    public async Task TheProgramGoesBesideTheRunningOneAndRunsItsSetup()
     {
-        _rig.Release(Products.AppRepo, "v0.2.0", false, ("rockchip-tools-app-0.2.0-win-arm64.zip",
-            Rig.Zip("Rockchip Tools", [("RockchipTools.exe", "w"u8.ToArray()), ("rktool-helper.exe", "h"u8.ToArray())])));
+        _rig.Release(Products.AppRepo, "0.2.0", false, ("rockchip-tools-0.2.0-windows-arm64.zip", AppZip()));
         Directory.CreateDirectory(_rig.Layout.VersionFolder("0.0.9"));
         var r = await _rig.Service().InstallAsync(Want("app", "0.2.0"), null, default);
         Assert.Null(Assert.Single(r.Items).Error);
@@ -451,12 +428,67 @@ public sealed class UpdateServiceTests : IDisposable
         var state = _rig.Layout.ReadState()!;
         Assert.Equal(("0.2.0", "0.1.0"), (state.Current, state.Previous));
         Assert.Equal(new[] { "0.1.0", "0.2.0" }, Directory.GetDirectories(_rig.Layout.Versions).Select(Path.GetFileName).Order());
+        var call = Assert.Single(_rig.Runner.Calls);
+        Assert.StartsWith("powershell.exe ", call);
+        Assert.Contains(Path.Combine("0.2.0", "tools", "setup", "app-setup.ps1"), call);
+        Assert.EndsWith("-Do Apply", call);
+    }
+
+    [Fact]
+    public async Task AFailedSetupOfTheProgramGoesBackToTheOldVersion()
+    {
+        _rig.Layout.WriteState(new AppState("0.1.0", null, "x"));
+        _rig.Release(Products.AppRepo, "0.2.0", false, ("rockchip-tools-0.2.0-windows-arm64.zip", AppZip()));
+        _rig.Runner.OnRun = (_, a, _) => a.Contains("0.2.0") ? 1 : 0;
+        var r = await _rig.Service().InstallAsync(Want("app", "0.2.0"), null, default);
+        Assert.Equal(new UpdateOutcome("app", "install_failed", true), Assert.Single(r.Items));
+        Assert.False(r.RestartApp);
+        Assert.Equal("0.1.0", _rig.Layout.ReadState()!.Current);
+        Assert.False(Directory.Exists(_rig.Layout.VersionFolder("0.2.0")));
+        Assert.Contains(Path.Combine("0.1.0", "tools", "setup", "app-setup.ps1"), _rig.Runner.Calls[1]);
+    }
+
+    [Fact]
+    public async Task APackageWithoutItsSetupIsRefused()
+    {
+        _rig.Release(Products.AppRepo, "0.2.0", false, ("rockchip-tools-0.2.0-windows-arm64.zip", AppZip("tools/setup/app-setup.ps1")));
+        var r = await _rig.Service().InstallAsync(Want("app", "0.2.0"), null, default);
+        Assert.Equal("bad_package", Assert.Single(r.Items).Error);
+        Assert.Null(_rig.Layout.ReadState());
+    }
+
+    // The monitor and the NPU tools come with the program; the older bundle
+    // of the same name is not offered beside it.
+    [Fact]
+    public async Task TheOldBundleIsNotOffered()
+    {
+        _rig.Release(Woa, "0.8.3", false, ("rockchip-tools-arm64-0.8.3.zip", "x"u8.ToArray()));
+        var o = await _rig.Service().GetAsync(CheckMode.Now, default);
+        Assert.Equal(new[] { "app", "drivers", "graphics", "npu", "charsiu", "firmware" }, o.Items.Select(i => i.Id));
+        Assert.Equal(UpdateStatus.NoRelease, Item(o, "app").Status);
+        Assert.Equal("bad_item", Assert.Single((await _rig.Service().InstallAsync(Want("tools", "0.8.3"), null, default)).Items).Error);
+    }
+
+    [Theory]
+    [InlineData("LCKFB TaishanPi 1M", "RK3566", new[] { "app", "drivers", "graphics", "firmware" })]
+    [InlineData("JLCLab (LCKFB) TaishanPi 4M", "RK3588", new[] { "app", "drivers", "graphics", "npu", "charsiu", "firmware" })]
+    [InlineData("ArmSoM CM5-IO", "RK3576", new[] { "app", "drivers", "graphics", "npu", "charsiu", "firmware" })]
+    [InlineData("Radxa ROCK 4D", "RK3576", new[] { "app", "drivers", "graphics", "npu", "charsiu", "firmware" })]
+    [InlineData("Some PC", null, new[] { "app", "drivers" })]
+    public async Task EachBoardSeesWhatItHas(string product, string? soc, string[] ids)
+    {
+        using var rig = new Rig(product, "1.0");
+        Assert.Equal(soc, rig.Machine.Soc);
+        var o = await rig.Service().GetAsync(CheckMode.Now, default);
+        Assert.Equal(ids, o.Items.Select(i => i.Id));
+        // The RK3588's GPU and NPU support is not finished, and the window says so.
+        foreach (var i in o.Items.Where(i => i.Id is "graphics" or "npu")) Assert.Equal(soc == "RK3588" ? "experimental" : null, i.Note);
     }
 
     [Fact]
     public async Task APackageThatLeavesItsFolderIsRefused()
     {
-        _rig.Release(Products.AppRepo, "v0.2.0", false, ("rockchip-tools-app-0.2.0-win-arm64.zip",
+        _rig.Release(Products.AppRepo, "v0.2.0", false, ("rockchip-tools-0.2.0-windows-arm64.zip",
             Rig.Zip("", [("top/../../evil.exe", "w"u8.ToArray())])));
         var r = await _rig.Service().InstallAsync(Want("app", "0.2.0"), null, default);
         Assert.Equal("bad_package", Assert.Single(r.Items).Error);
@@ -516,8 +548,10 @@ public sealed class FirmwareTests
 
     private static async Task<string?> Install(Rig rig, string version, bool on = true)
     {
-        var s = rig.Service();
-        s.Options = s.Options with { FirmwareWrite = on };
+        var s = new UpdateService(rig.Machine, new UpdateHttp(rig.Net), rig.Store, rig.Helper, rig.UserInstaller, rig.Keys, () => rig.Now)
+        {
+            RetryDelay = TimeSpan.Zero, WritesFirmware = on,
+        };
         var r = await s.InstallAsync(new Dictionary<string, string> { ["firmware"] = version }, null, default);
         return Assert.Single(r.Items).Error;
     }
@@ -536,8 +570,13 @@ public sealed class FirmwareTests
     {
         using var rig = new Rig();
         PublishSigned(rig, "0.7.0");
-        Assert.False(rig.Service().Options.FirmwareWrite);
+        Assert.False(rig.Service().WritesFirmware);
+        // An option file of a development build does not turn it on.
+        Directory.CreateDirectory(rig.Store.Folder);
+        File.WriteAllText(Path.Combine(rig.Store.Folder, "update-options.json"), "{\"firmware_write\":true}");
         Assert.Equal("firmware_off", await Install(rig, "0.7.0", on: false));
+        var fw = (await rig.Service().GetAsync(CheckMode.Now, default)).Items.Single(i => i.Id == "firmware");
+        Assert.Equal((UpdateStatus.Manual, "firmware_pc"), (fw.Status, fw.Note));
     }
 
     [Fact]
@@ -626,10 +665,10 @@ public class StartPlanTests : IDisposable
     public void OnlyThePlaceInProgramFilesCounts()
     {
         var pf = Path.Combine(_folder, "Program Files");
-        Assert.NotNull(AppLayout.Of(Path.Combine(pf, "Rockchip Tools App", "versions", "0.1.0") + Path.DirectorySeparatorChar, pf));
+        Assert.NotNull(AppLayout.Of(Path.Combine(pf, "Rockchip Tools", "versions", "0.1.0") + Path.DirectorySeparatorChar, pf));
         Assert.Null(AppLayout.Of(Path.Combine(pf, "Other", "versions", "0.1.0"), pf));
-        Assert.Null(AppLayout.Of(Path.Combine(_folder, "Rockchip Tools App", "versions", "0.1.0"), pf));
-        Assert.Null(AppLayout.Of(Path.Combine(pf, "Rockchip Tools App"), pf));
+        Assert.Null(AppLayout.Of(Path.Combine(_folder, "Rockchip Tools", "versions", "0.1.0"), pf));
+        Assert.Null(AppLayout.Of(Path.Combine(pf, "Rockchip Tools"), pf));
     }
 
     public void Dispose()

@@ -5,9 +5,8 @@
 
 | Item | Releases of | Installed by |
 | --- | --- | --- |
-| Rockchip Tools itself | rockchip-tools | the helper; the new version goes beside the old one |
+| Rockchip Tools itself, with the monitor and the NPU tools | rockchip-tools, `rockchip-tools-*-windows-arm64.zip` | the helper; the new version goes beside the old one, then its `app-setup.ps1` runs |
 | Drivers, with the graphics and NPU drivers | woa-rockchip, `rockchip-drivers-arm64-*.zip` | the package's own `install.cmd /online <board>` |
-| Monitor and command line tools | woa-rockchip, `rockchip-tools-arm64-*.zip` | the bundle's own `install.cmd /quiet` |
 | Charsiu Desktop | charsiu-desktop | its setup program, as the user |
 | Firmware | edk2-rk3576, edk2-rk3588, quartz64_uefi | shown only; see below |
 
@@ -32,7 +31,9 @@ The SHA-256 of every file comes from one of two places:
 A mirror is a base address that stands for `https://github.com/`, with the
 same paths below it. It serves bytes and never a hash. While no public key
 is built in, a mirror helps with the download only: `api.github.com` still
-has to answer.
+has to answer: a user who cannot reach it gets no updates here and installs the
+files by hand ([user guide](use.md#without-access-to-github)). A signing key
+and a mirror that has `updates.json` would change that.
 
 ## The helper
 
@@ -41,7 +42,7 @@ and starts `rktool-helper.exe`. They talk over a named pipe: the window sends
 the id, the version and the bytes. No path, address or script crosses. The
 helper
 
-- runs only from `%ProgramFiles%\Rockchip Tools App\versions\<version>`,
+- runs only from `%ProgramFiles%\Rockchip Tools\versions\<version>`,
 - finds the hash itself, from the signed list or from GitHub, and accepts
   only certificate authorities the machine knows,
 - writes the file below its own folder in Program Files, compares it there,
@@ -50,7 +51,7 @@ helper
   package's script leaves newer ones alone.
 
 It is a native program, so no setting of a user makes it load a library.
-Its log is `%ProgramFiles%\Rockchip Tools App\logs\update.log`.
+Its log is `%ProgramFiles%\Rockchip Tools\logs\update.log`.
 
 ## When something fails
 
@@ -59,15 +60,12 @@ Its log is `%ProgramFiles%\Rockchip Tools App\logs\update.log`.
   again. Only packages that were not there before and that are part of the
   update go; one that a service already points at stays. The old drivers
   stay in the store all the time.
-- Tools: the old files are saved first and installed again.
 - Rockchip Tools: a new version has to show its window once. If it does not
-  within 90 seconds, the starter runs the version before it.
+  within 90 seconds, the starter runs the version before it. When its setup
+  fails, the version before it stays.
 
 ## Firmware
 
-The window shows the running and the newest version. Writing from Windows is
-behind a switch that is off, and works only with a signed list. Then
-`rockchip-firmware-update.exe` of woa-rockchip does it: it checks the board,
-the image and the partition table, saves the old firmware and leaves the
-settings and the partitions alone. The ROCK 4D has its firmware in SPI flash
-and is updated from a PC.
+The window shows the running and the newest version. It never writes: the code
+for it needs a signed list, is off, and the program that would write
+(`rockchip-firmware-update.exe` of woa-rockchip) is not in the package.

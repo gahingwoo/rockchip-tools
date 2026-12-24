@@ -15,7 +15,7 @@ public sealed class FixesViewModel(IToolBackend backend, IUpdateTexts texts, str
         private set { if (Set(ref _offer, value)) Raise(nameof(HasAny)); }
     }
 
-    public bool HasAny => _offer.Wifi || _offer.Ssh || _offer.Diagnostics;
+    public bool HasAny => _offer.Wifi || _offer.Ssh || _offer.SelfTest;
 
     // What is wrong with Wi-Fi, in one sentence; empty when nothing is.
     public string WifiProblem

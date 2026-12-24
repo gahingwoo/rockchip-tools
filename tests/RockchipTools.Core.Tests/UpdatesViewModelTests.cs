@@ -25,7 +25,7 @@ public class UpdatesViewModelTests
         var vm = Make(b);
         await vm.LoadAsync();
         Assert.Equal(new[] { "update options", "updates Cached", "updates IfDue" }, b.Calls);
-        Assert.Equal(7, vm.Rows.Count);
+        Assert.Equal(6, vm.Rows.Count);
         Assert.Equal("DriverChanges", vm.Rows[1].State);
         Assert.True(vm.Rows[1].CanInstall);
     }
@@ -51,7 +51,7 @@ public class UpdatesViewModelTests
         };
         var vm = Make(b);
         await vm.LoadAsync();
-        Assert.Equal(new[] { "drivers", "tools" }, vm.AllIds);
+        Assert.Equal(new[] { "drivers" }, vm.AllIds);
         Assert.True(vm.CanInstallAll);
     }
 
@@ -64,7 +64,7 @@ public class UpdatesViewModelTests
         var preview = await vm.PreviewAsync(vm.AllIds);
         b.Calls.Clear();
         await vm.InstallAsync(preview!);
-        Assert.Equal(new[] { "update install drivers tools", "updates Cached" }, b.Calls);
+        Assert.Equal(new[] { "update install drivers", "updates Cached" }, b.Calls);
         Assert.True(vm.RestartWindows);
         Assert.False(vm.IsInstalling);
         Assert.Equal("ResultDone", vm.ResultText);
@@ -76,12 +76,12 @@ public class UpdatesViewModelTests
     {
         var b = new FakeBackend
         {
-            InstallResult = new UpdateResult([new("drivers", "install_failed", true), new("tools", "unheard", false)], false, false),
+            InstallResult = new UpdateResult([new("drivers", "install_failed", true), new("charsiu", "unheard", false)], false, false),
         };
         var vm = Make(b);
         await vm.LoadAsync();
         await vm.InstallAsync((await vm.PreviewAsync(vm.AllIds))!);
-        Assert.Equal("Name_drivers: Error_install_failed ResultUndone\nName_tools: other unheard", vm.ResultText);
+        Assert.Equal("Name_drivers: Error_install_failed ResultUndone\nName_charsiu: other unheard", vm.ResultText);
         Assert.Equal("install_failed", vm.ErrorCode);
         Assert.False(vm.RestartWindows);
     }

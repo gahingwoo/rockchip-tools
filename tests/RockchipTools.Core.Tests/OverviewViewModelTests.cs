@@ -38,7 +38,8 @@ public class OverviewViewModelTests
         Assert.Equal("n/a", vm.FirmwareBuild);
         Assert.Equal("22631", vm.WindowsBuild);
         Assert.Equal("n/a", vm.WindowsEdition);
-        Assert.Equal(3, vm.UpdateCount);
+        Assert.Equal(2, vm.UpdateCount);
+        Assert.True(vm.HasDrivers);
         Assert.Equal("n/a", vm.Drivers[0].Value);
         Assert.Equal("45.3 \u00B0C", vm.Temperatures[0].Value);
         Assert.Equal("n/a", vm.Temperatures[1].Value);

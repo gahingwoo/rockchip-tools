@@ -1,30 +1,41 @@
 # Rockchip Tools
 
-A native Windows program for Rockchip ARM64 boards (TaishanPi 1M/3M/4M,
-CM5-IO, ROCK 4D) running Windows 10 19041+ or Windows 11 on ARM64.
-It is meant to show the state of the board, update drivers and firmware,
-change hardware settings and collect logs.
+English | [简体中文](README.zh-CN.md)
 
-Status: early development, no release yet. The window shows the board, what
-is installed, temperatures and clocks, and updates itself, the drivers, the
-tools and Charsiu Desktop ([docs/updates.md](docs/updates.md)). Firmware
-versions are shown; writing firmware is a switch that is off. Changing
-settings and start entries is not connected yet.
+A Windows program for Rockchip boards: TaishanPi 1M, 3M and 4M, CM5-IO and
+ROCK 4D, with Windows 10 (19041 and later) or Windows 11 on ARM64.
 
-To look at it: the pre-release
-[ci](https://github.com/gahingwoo/rockchip-tools/releases/tag/ci) has an
-installer and a zip of the newest `main`, for ARM64 and x64. They are not
-signed, so Windows SmartScreen warns when you open them.
+- the state of the board: firmware, Windows, drivers, temperatures, load
+- updates: drivers, the program itself, Charsiu Desktop; new firmware versions
+  are shown, and written from a PC with Maskrom Studio
+- fixes: Wi-Fi, SSH, self-test, and one file with diagnostics for a report
+- the monitor in the tray and on the desktop, and the NPU tools
 
-- `src/RockchipTools.Core`: models, backend interface, view models (no UI)
+**[Download](https://github.com/gahingwoo/rockchip-tools/releases)** the
+`-windows-arm64-setup.exe` and run it. How to use it, what each board gets and
+what to do without access to GitHub: [user guide](docs/use.md).
+
+It takes the place of the older Rockchip Tools that came with woa-rockchip and
+Maskrom Studio (monitor and NPU tools). The monitor's settings stay.
+
+The files are not signed, so Windows SmartScreen warns when you open them.
+[What to do](docs/use.md#the-smartscreen-warning).
+
+## For developers
+
+- `src/RockchipTools.Core`: models, updates, view models (no UI)
 - `src/RockchipTools.App`: the WinUI 3 window, runs as a normal user
-- `src/RockchipTools.Helper`: the elevated helper, fixed list of commands
-- `tests/`: unit tests, with a made-up network and registry
+- `src/RockchipTools.Helper`: the elevated helper, one command
 - `src/RockchipTools.Starter`: starts the current version, or the one before
 - `src/RockchipTools.Cli`: `rktool`, the same on a console
-- `installer/`: the installer
-- `docs/decisions.md`, `docs/interface.md`, `docs/updates.md`
+- `installer/`: setup program, offline install, and the tests CI runs on Windows
+- `docs/`: [scope of 0.1.0](docs/0.1.0.md), [interface](docs/interface.md),
+  [updates](docs/updates.md), [offline install](docs/offline-install.md),
+  [decisions](docs/decisions.md)
 
-Build: see `.github/workflows/ci.yml`.
+Every push is built and tested in `.github/workflows/ci.yml`. The newest build
+of `main` is the pre-release
+[ci](https://github.com/gahingwoo/rockchip-tools/releases/tag/ci). A tag with
+the version in `Directory.Build.props` makes a draft of that release.
 
 License: GPL-2.0-only.

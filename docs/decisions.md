@@ -1,6 +1,6 @@
 # Decision: UI toolkit
 
-Chosen: **WinUI 3 with C# on .NET 8, unpackaged, Windows App SDK
+Chosen: **WinUI 3 with C# on .NET 10, unpackaged, Windows App SDK
 self-contained, .NET self-contained.** View models live in a plain
 `net8.0` library without UI types; the elevated helper is a separate exe.
 
@@ -53,3 +53,18 @@ runtime files only.
 Not checked in the documentation yet: software rendering of WinUI 3
 without a GPU driver, WPF software mode details, download sizes in MB,
 start times. These rows above are expectations, not facts.
+
+# Decision: one Rockchip Tools (0.1.0)
+
+woa-rockchip released a bundle with the same name (monitor, NPU tools). This
+program takes it over:
+
+- **Folder** `Program Files\Rockchip Tools`. The program is in `versions\`; the
+  monitor, `npu\` and `setup\` lie beside it under the paths the bundle had,
+  because Charsiu Desktop and scripts look there. `Program Files\RK3576` is a
+  link to it, for the released Charsiu Desktop.
+- **Setup work** by the bundle's own functions (`rk3576-setup.ps1`, pinned in
+  CI), called by `app-setup.ps1`, so there is one copy of that code.
+- **Settings** of the monitor stay in `HKCU\Software\RK3576\Monitor`.
+- The **desktop folder** of Maskrom Studio with the same name becomes one
+  shortcut to the window, which has what was in it.

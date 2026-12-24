@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-only
-using System.Globalization;
-
 namespace RockchipTools.Core.ViewModels;
 
 public sealed class MonitorViewModel : ViewModelBase
@@ -17,6 +15,9 @@ public sealed class MonitorViewModel : ViewModelBase
     private MonitorSample? _latest;
     private IReadOnlyList<DisplayRow> _temperatures = Empty;
     private IReadOnlyList<DisplayRow> _clusters = Empty;
+    private bool _hasTemperatures;
+    private bool _hasGpu;
+    private bool _hasNpu;
     private double _cpuLoad;
     private double _gpuLoad;
     private double _npuLoad;
@@ -24,9 +25,6 @@ public sealed class MonitorViewModel : ViewModelBase
     private string _gpuLoadText = "";
     private string _npuLoadText = "";
     private string _gpuClock = "";
-    private string _npuClock = "";
-    private string _fanMode = "";
-    private string _fanSpeed = "";
 
     public MonitorViewModel(IToolBackend backend)
     {
@@ -36,12 +34,19 @@ public sealed class MonitorViewModel : ViewModelBase
     // Text shown for unknown values. The page sets it from its resources.
     public string Placeholder { get; set; } = "";
 
+    // The names of the temperature sensors, "Zone_gpu". Without it: their ids.
+    public IUpdateTexts? ZoneTexts { get; set; }
+
     public IReadOnlyList<MonitorSample> History => _history;
 
     public bool HasError { get => _hasError; private set => Set(ref _hasError, value); }
     public MonitorSample? Latest { get => _latest; private set => Set(ref _latest, value); }
     public IReadOnlyList<DisplayRow> Temperatures { get => _temperatures; private set => Set(ref _temperatures, value); }
     public IReadOnlyList<DisplayRow> Clusters { get => _clusters; private set => Set(ref _clusters, value); }
+
+    public bool HasTemperatures { get => _hasTemperatures; private set => Set(ref _hasTemperatures, value); }
+    public bool HasGpu { get => _hasGpu; private set => Set(ref _hasGpu, value); }
+    public bool HasNpu { get => _hasNpu; private set => Set(ref _hasNpu, value); }
 
     // Load values are 0 to 100, and 0 when unknown (the text says so).
     public double CpuLoad { get => _cpuLoad; private set => Set(ref _cpuLoad, value); }
@@ -51,9 +56,6 @@ public sealed class MonitorViewModel : ViewModelBase
     public string GpuLoadText { get => _gpuLoadText; private set => Set(ref _gpuLoadText, value); }
     public string NpuLoadText { get => _npuLoadText; private set => Set(ref _npuLoadText, value); }
     public string GpuClock { get => _gpuClock; private set => Set(ref _gpuClock, value); }
-    public string NpuClock { get => _npuClock; private set => Set(ref _npuClock, value); }
-    public string FanMode { get => _fanMode; private set => Set(ref _fanMode, value); }
-    public string FanSpeed { get => _fanSpeed; private set => Set(ref _fanSpeed, value); }
 
     // Takes one sample. A call made while another is running does nothing.
     public async Task SampleAsync(CancellationToken ct = default)
@@ -91,7 +93,7 @@ public sealed class MonitorViewModel : ViewModelBase
         var temps = new List<DisplayRow>();
         foreach (TemperatureReading t in s.Temperatures)
         {
-            temps.Add(new DisplayRow(t.Name, ValueFormat.Temperature(t.Millicelsius) ?? Placeholder, ""));
+            temps.Add(new DisplayRow(ValueFormat.Zone(t, ZoneTexts), ValueFormat.Temperature(t.Millicelsius) ?? Placeholder, ""));
         }
         Temperatures = temps;
 
@@ -109,10 +111,9 @@ public sealed class MonitorViewModel : ViewModelBase
         GpuClock = ValueFormat.Frequency(s.Gpu.FreqHz) ?? Placeholder;
         NpuLoad = Clamp(s.Npu.LoadPercent);
         NpuLoadText = ValueFormat.Percent(s.Npu.LoadPercent) ?? Placeholder;
-        NpuClock = ValueFormat.Frequency(s.Npu.FreqHz) ?? Placeholder;
-        FanMode = s.Fan.Mode ?? Placeholder;
-        FanSpeed = s.Fan.Rpm is int rpm
-            ? rpm.ToString(CultureInfo.InvariantCulture) + " RPM"
-            : Placeholder;
+        HasTemperatures = temps.Count > 0;
+        // What the board has not, or gives no numbers for, is not shown.
+        HasGpu = s.Gpu.LoadPercent is not null || s.Gpu.FreqHz is not null;
+        HasNpu = s.Npu.LoadPercent is not null;
     }
 }

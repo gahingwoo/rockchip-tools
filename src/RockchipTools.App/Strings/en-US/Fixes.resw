@@ -40,9 +40,6 @@
   <data name="SshButton.Content" xml:space="preserve">
     <value>Fix SSH</value>
   </data>
-  <data name="DiagButton.Content" xml:space="preserve">
-    <value>Collect diagnostics</value>
-  </data>
   <data name="Error_rights_refused" xml:space="preserve">
     <value>Administrator rights were not given. Nothing was changed.</value>
   </data>
@@ -55,4 +52,5 @@
   <data name="ErrorOther" xml:space="preserve">
     <value>Error: {0}</value>
   </data>
+  <data name="SelfTestButton.Content" xml:space="preserve"><value>Self-test</value></data>
 </root>

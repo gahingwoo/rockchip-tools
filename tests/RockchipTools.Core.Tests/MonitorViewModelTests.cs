@@ -17,8 +17,7 @@ public class MonitorViewModelTests
             new ClusterSample("big", null),
         }),
         new DeviceSample(250.0, 800000000),
-        new DeviceSample(null, null),
-        new FanSample(null, 2400));
+        new DeviceSample(null, null));
 
     [Fact]
     public async Task SampleFillsValues()
@@ -39,9 +38,32 @@ public class MonitorViewModelTests
         Assert.Equal("800 MHz", vm.GpuClock);
         Assert.Equal(0.0, vm.NpuLoad);
         Assert.Equal("n/a", vm.NpuLoadText);
-        Assert.Equal("n/a", vm.NpuClock);
-        Assert.Equal("n/a", vm.FanMode);
-        Assert.Equal("2400 RPM", vm.FanSpeed);
+        // No numbers from the NPU: the window leaves it out.
+        Assert.True(vm.HasGpu);
+        Assert.False(vm.HasNpu);
+        Assert.True(vm.HasTemperatures);
+    }
+
+    [Fact]
+    public async Task ASensorHasTheNameOfItsPlace()
+    {
+        var backend = new FakeBackend
+        {
+            Monitor = Sample(1) with
+            {
+                Temperatures = [new("a", "TZ05", 1000) { Place = ZoneNames.PlaceOf("RK3588", "TZ05") }, new("b", "TZ99", 1000)],
+            },
+        };
+        var vm = new MonitorViewModel(backend) { ZoneTexts = new Texts() };
+        await vm.SampleAsync();
+        Assert.Equal(new[] { "Graphics", "TZ99" }, vm.Temperatures.Select(t => t.Name));
+        Assert.Null(ZoneNames.PlaceOf(null, "TZ05"));
+        Assert.Equal("cpu", ZoneNames.PlaceOf("RK3566", "TCPU"));
+    }
+
+    private sealed class Texts : IUpdateTexts
+    {
+        public string Get(string key) => key == "Zone_gpu" ? "Graphics" : "";
     }
 
     [Fact]

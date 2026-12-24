@@ -1,63 +1,49 @@
 // SPDX-License-Identifier: GPL-2.0-only
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using RockchipTools.Core;
+using System.IO.Compression;
 using RockchipTools.Core.ViewModels;
-using Xunit;
 
 namespace RockchipTools.Core.Tests;
 
-public class HelpViewModelTests
+public sealed class HelpViewModelTests : IDisposable
 {
-    [Fact]
-    public async Task Load_lists_known_problems()
-    {
-        var fake = new FakeBackend();
-        fake.Problems = new List<KnownProblem>
-        {
-            new KnownProblem("a", "First", "https://example.org/a"),
-            new KnownProblem("b", "Second", null),
-            new KnownProblem("c", "Third", "file:///c:/x"),
-        };
-        var vm = new HelpViewModel(fake);
-
-        await vm.LoadAsync();
-
-        Assert.Equal(3, vm.Problems.Count);
-        Assert.Equal("First", vm.Problems[0].Title);
-        Assert.True(vm.Problems[0].HasLink);
-        Assert.Equal("https://example.org/a", vm.Problems[0].Link!.ToString());
-        Assert.False(vm.Problems[1].HasLink);
-        Assert.Null(vm.Problems[1].Link);
-        Assert.False(vm.Problems[2].HasLink);
-        Assert.Contains("problems list", fake.Calls);
-    }
+    private readonly string _folder = Directory.CreateTempSubdirectory("rktools-diag-").FullName;
 
     [Fact]
-    public async Task CollectLogs_shows_the_returned_path()
+    public async Task ShowsWhereTheDiagnosticsAre()
     {
         var fake = new FakeBackend();
         var vm = new HelpViewModel(fake);
-        Assert.False(vm.HasLogPath);
-
-        await vm.CollectLogsAsync();
-
-        Assert.Contains("logs collect", fake.Calls);
-        Assert.True(vm.HasLogPath);
-        Assert.False(string.IsNullOrEmpty(vm.LogPath));
+        Assert.False(vm.HasDiagnostics);
+        await vm.CollectAsync();
+        Assert.Contains("diagnostics", fake.Calls);
+        Assert.Equal(fake.LogsPath, vm.DiagnosticsPath);
         Assert.False(vm.IsBusy);
     }
 
     [Fact]
-    public async Task Backend_error_sets_error_code_and_no_path()
+    public async Task AFailureLeavesNoPath()
     {
-        var fake = new FakeBackend();
-        fake.FailWith = new BackendError("logs_failed", "no");
-        var vm = new HelpViewModel(fake);
-
-        await vm.CollectLogsAsync();
-
+        var vm = new HelpViewModel(new FakeBackend { FailWith = new BackendError("logs_failed", "no") });
+        await vm.CollectAsync();
         Assert.Equal("logs_failed", vm.ErrorCode);
-        Assert.False(vm.HasLogPath);
+        Assert.False(vm.HasDiagnostics);
     }
+
+    [Fact]
+    public void TheZipHasTheReportAndTheEndOfALongLog()
+    {
+        var shortLog = Path.Combine(_folder, "a.log");
+        var longLog = Path.Combine(_folder, "b.log");
+        File.WriteAllText(shortLog, "one");
+        File.WriteAllText(longLog, new string('x', 9 << 20) + "end");
+        var zip = Path.Combine(_folder, "d.zip");
+        Diagnostics.Write(zip, "Board: x\n", [(shortLog, "a.log"), (longLog, "b.log"), (Path.Combine(_folder, "none"), "none.log")]);
+        using var z = ZipFile.OpenRead(zip);
+        Assert.Equal(new[] { "a.log", "b.log", "report.txt" }, z.Entries.Select(e => e.FullName));
+        Assert.Equal(8 << 20, z.GetEntry("b.log")!.Length);
+        using var r = new StreamReader(z.GetEntry("report.txt")!.Open());
+        Assert.StartsWith("Board: x\r\n", r.ReadToEnd());
+    }
+
+    public void Dispose() => Directory.Delete(_folder, true);
 }

@@ -44,7 +44,7 @@
     <value>还没有检查过</value>
   </data>
   <data name="Name_app" xml:space="preserve">
-    <value>Rockchip 工具</value>
+    <value>Rockchip Tools</value>
   </data>
   <data name="Name_drivers" xml:space="preserve">
     <value>驱动</value>
@@ -54,9 +54,6 @@
   </data>
   <data name="Name_npu" xml:space="preserve">
     <value>NPU 驱动</value>
-  </data>
-  <data name="Name_tools" xml:space="preserve">
-    <value>监视器和命令行工具</value>
   </data>
   <data name="Name_charsiu" xml:space="preserve">
     <value>Charsiu Desktop</value>
@@ -83,7 +80,7 @@
     <value>只有预发布版</value>
   </data>
   <data name="State_RestartPending" xml:space="preserve">
-    <value>重启 Windows 后生效</value>
+    <value>已安装，重启后生效</value>
   </data>
   <data name="State_Manual" xml:space="preserve">
     <value>有新版本</value>
@@ -101,7 +98,7 @@
     <value>无法识别当前固件的版本号。</value>
   </data>
   <data name="Note_needs_setup" xml:space="preserve">
-    <value>要在这里更新，请先用安装程序安装 Rockchip 工具。</value>
+    <value>要在这里更新，请先用安装程序安装 Rockchip Tools。</value>
   </data>
   <data name="Note_unknown_board" xml:space="preserve">
     <value>不支持这块板子。</value>
@@ -137,13 +134,10 @@
     <value>下载完成后，Windows 会请求管理员权限。</value>
   </data>
   <data name="ConfirmRestart" xml:space="preserve">
-    <value>完成后需要重启 Windows，时间由你决定。</value>
+    <value>新驱动在下次重启 Windows 时生效，时间由你决定。</value>
   </data>
   <data name="ConfirmApp" xml:space="preserve">
-    <value>完成后 Rockchip 工具会重新启动。</value>
-  </data>
-  <data name="ConfirmFirmware" xml:space="preserve">
-    <value>这会改写 eMMC 里的固件。请接好电源，写入时不要断电。如果中断，板子将无法启动，需要用电脑重新写入固件。旧固件会先保存，设置和分区不变。</value>
+    <value>完成后 Rockchip Tools 会重新启动。</value>
   </data>
   <data name="StepFormat" xml:space="preserve">
     <value>{0}：{1}</value>
@@ -172,14 +166,8 @@
   <data name="Step_install" xml:space="preserve">
     <value>正在安装</value>
   </data>
-  <data name="Step_write" xml:space="preserve">
-    <value>正在写入，请勿断电</value>
-  </data>
   <data name="Step_undo" xml:space="preserve">
     <value>正在撤销改动</value>
-  </data>
-  <data name="ResultTitle" xml:space="preserve">
-    <value>更新</value>
   </data>
   <data name="ResultDone" xml:space="preserve">
     <value>已安装。</value>
@@ -188,10 +176,10 @@
     <value>改动已撤销。</value>
   </data>
   <data name="RestartWindowsText" xml:space="preserve">
-    <value>重启 Windows 后使用新驱动。</value>
+    <value>新驱动在下次重启 Windows 时生效。重启之前，请不要在设备管理器里停用或启用设备。</value>
   </data>
   <data name="RestartAppText" xml:space="preserve">
-    <value>Rockchip 工具有新版本可用。</value>
+    <value>Rockchip Tools 有新版本可用。</value>
   </data>
   <data name="RestartWindowsButton" xml:space="preserve">
     <value>重启 Windows</value>
@@ -209,7 +197,7 @@
     <value>错误：{0}</value>
   </data>
   <data name="Error_offline" xml:space="preserve">
-    <value>下载服务器没有响应。请检查网络，或在下面添加镜像。</value>
+    <value>GitHub 没有响应。更新必须能访问 api.github.com，使用镜像时也一样。无法访问时，请用其他方式下载文件并手动安装（见使用说明）。</value>
   </data>
   <data name="Error_part_offline" xml:space="preserve">
     <value>部分项目没有响应。请稍后再试。</value>
@@ -225,9 +213,6 @@
   </data>
   <data name="Error_bad_answer" xml:space="preserve">
     <value>无法读取服务器的回复。</value>
-  </data>
-  <data name="Error_bad_signature" xml:space="preserve">
-    <value>发布列表不是由我们签名的。</value>
   </data>
   <data name="Error_hash_mismatch" xml:space="preserve">
     <value>下载的文件已损坏，没有安装。</value>
@@ -248,7 +233,7 @@
     <value>管理员权限部分提前结束。请重试。</value>
   </data>
   <data name="Error_needs_setup" xml:space="preserve">
-    <value>请先用安装程序安装 Rockchip 工具。</value>
+    <value>请先用安装程序安装 Rockchip Tools。</value>
   </data>
   <data name="Error_not_in_list" xml:space="preserve">
     <value>这个版本已不再提供。请重新检查。</value>
@@ -266,31 +251,7 @@
     <value>安装包不完整，没有安装。</value>
   </data>
   <data name="Error_install_failed" xml:space="preserve">
-    <value>安装失败。请在“帮助与日志”页收集日志。</value>
-  </data>
-  <data name="Error_firmware_not_signed" xml:space="preserve">
-    <value>没有写入：发布列表没有签名。</value>
-  </data>
-  <data name="Error_firmware_off" xml:space="preserve">
-    <value>下面的固件写入开关是关闭的。</value>
-  </data>
-  <data name="Error_firmware_needs_pc" xml:space="preserve">
-    <value>这块板子的固件只能在电脑上用 Maskrom Studio 写入。</value>
-  </data>
-  <data name="Error_firmware_unknown" xml:space="preserve">
-    <value>无法识别当前固件的版本号。请在电脑上更新。</value>
-  </data>
-  <data name="Error_firmware_no_tool" xml:space="preserve">
-    <value>这个安装包不能写入固件。</value>
-  </data>
-  <data name="Error_firmware_refused" xml:space="preserve">
-    <value>这个固件与板子或磁盘不符，没有写入任何内容。</value>
-  </data>
-  <data name="Error_firmware_bitlocker" xml:space="preserve">
-    <value>BitLocker 的密钥与固件绑定。请先暂停 BitLocker。</value>
-  </data>
-  <data name="Error_firmware_half" xml:space="preserve">
-    <value>固件只写入了一部分。请不要断电，再更新一次。</value>
+    <value>安装失败。请在“帮助”页收集诊断信息。</value>
   </data>
   <data name="OptionsHeader.Text" xml:space="preserve">
     <value>设置</value>
@@ -301,14 +262,11 @@
   <data name="PreReleases.Header" xml:space="preserve">
     <value>提供预发布版</value>
   </data>
-  <data name="FirmwareWrite.Header" xml:space="preserve">
-    <value>在 Windows 里写入固件（实验功能）</value>
-  </data>
   <data name="Mirrors.Header" xml:space="preserve">
-    <value>镜像，每行一个地址</value>
+    <value>下载镜像，每行一个地址</value>
   </data>
   <data name="MirrorsNote.Text" xml:space="preserve">
-    <value>GitHub 没有响应时使用。镜像的路径与 github.com 相同。每个文件都会与来自 GitHub 或已签名列表的校验和比较。</value>
+    <value>镜像只用来下载文件，路径与 github.com 相同。版本和校验和始终来自 api.github.com，所以必须能访问这个地址。校验和不一致的文件不会安装。</value>
   </data>
   <data name="MirrorsSave.Content" xml:space="preserve">
     <value>保存</value>
@@ -328,10 +286,6 @@
   <data name="PreReleases.OffContent" xml:space="preserve">
     <value>关</value>
   </data>
-  <data name="FirmwareWrite.OnContent" xml:space="preserve">
-    <value>开</value>
-  </data>
-  <data name="FirmwareWrite.OffContent" xml:space="preserve">
-    <value>关</value>
-  </data>
+  <data name="Note_app" xml:space="preserve"><value>包含监视器和命令行工具。</value></data>
+  <data name="Note_experimental" xml:space="preserve"><value>对这款芯片的支持仍在开发中。</value></data>
 </root>

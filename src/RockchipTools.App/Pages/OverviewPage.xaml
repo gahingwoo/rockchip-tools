@@ -23,16 +23,21 @@
     </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="24" Spacing="12" MaxWidth="960" HorizontalAlignment="Stretch">
+        <!-- From the left, up to 960 wide. MaxWidth on the panel centres it, and it ends up off the window. -->
+        <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="960" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Padding="24" Spacing="12">
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Uid="/Overview/Title" Style="{StaticResource TitleTextBlockStyle}"
+                <TextBlock x:Uid="/Overview/Title" AutomationProperties.HeadingLevel="Level1" Style="{StaticResource TitleTextBlockStyle}"
                            VerticalAlignment="Center" />
                 <Button x:Uid="/Overview/RefreshButton" Grid.Column="1" MinHeight="40" MinWidth="96"
-                        Style="{StaticResource AccentButtonStyle}" Click="OnRefreshClick" />
+                        IsEnabled="{x:Bind Not(ViewModel.IsBusy), Mode=OneWay}" Click="OnRefreshClick" />
             </Grid>
 
             <TextBlock x:Name="NotAvailable" x:Uid="/Overview/NotAvailable" Visibility="Collapsed" />
@@ -47,7 +52,7 @@
 
             <local:WifiBar />
 
-            <TextBlock x:Uid="/Overview/BoardHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/BoardHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock Text="{x:Bind ViewModel.BoardName, Mode=OneWay}" TextWrapping="Wrap" />
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
@@ -58,7 +63,7 @@
                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Soc, Mode=OneWay}" />
             </Grid>
 
-            <TextBlock x:Uid="/Overview/FirmwareHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/FirmwareHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
             <Grid ColumnSpacing="16" RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" />
@@ -78,7 +83,7 @@
                            TextWrapping="Wrap" IsTextSelectionEnabled="True" />
             </Grid>
 
-            <TextBlock x:Uid="/Overview/WindowsHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/WindowsHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
             <Grid ColumnSpacing="16" RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" />
@@ -98,7 +103,7 @@
                            TextWrapping="Wrap" />
             </Grid>
 
-            <TextBlock x:Uid="/Overview/UpdatesHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/UpdatesHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" />
@@ -109,17 +114,20 @@
                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.UpdateCountText, Mode=OneWay}" />
             </Grid>
 
-            <TextBlock x:Uid="/Overview/TemperaturesHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/TemperaturesHeader" AutomationProperties.HeadingLevel="Level2"
+                       Visibility="{x:Bind ViewModel.HasTemperatures, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.Temperatures, Mode=OneWay}"
                           ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
 
-            <TextBlock x:Uid="/Overview/DisksHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/DisksHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.Disks, Mode=OneWay}"
                           ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
 
-            <TextBlock x:Uid="/Overview/DriversHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Overview/DriversHeader" AutomationProperties.HeadingLevel="Level2"
+                       Visibility="{x:Bind ViewModel.HasDrivers, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.Drivers, Mode=OneWay}"
                           ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
         </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

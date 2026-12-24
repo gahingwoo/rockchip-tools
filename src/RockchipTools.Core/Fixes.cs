@@ -7,7 +7,7 @@ using RockchipTools.Core.Update;
 namespace RockchipTools.Core;
 
 // Which one-click fixes make sense on this machine.
-public sealed record FixOffer(bool Wifi, bool Ssh, bool Diagnostics);
+public sealed record FixOffer(bool Wifi, bool Ssh, bool SelfTest);
 
 // The answer of woa-wifi-fix.ps1 (schema 1). Message is finished text for the
 // user, in the language the script was asked for.
@@ -71,7 +71,7 @@ public sealed class WifiFix(IProgramRunner runner, string folder, string windows
         if (!IsThere) return null;
         string? json = null;
         await runner.RunAsync(
-            Path.Combine(windowsFolder, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            Programs.PowerShell(windowsFolder),
             $"-NoProfile -ExecutionPolicy Bypass -File \"{Path.Combine(folder, Script)}\" {more}-Json -Lang {(language == "zh-CN" ? "zh-CN" : "en")}",
             folder, l => { if (l.StartsWith('{')) json = l; }, Limit).ConfigureAwait(false);
         return json;

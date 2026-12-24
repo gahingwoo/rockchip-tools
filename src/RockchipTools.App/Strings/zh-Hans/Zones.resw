@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Zone_cpu" xml:space="preserve"><value>处理器</value></data>
+  <data name="Zone_gpu" xml:space="preserve"><value>图形处理器</value></data>
+  <data name="Zone_npu" xml:space="preserve"><value>神经网络处理器</value></data>
+  <data name="Zone_big" xml:space="preserve"><value>大核</value></data>
+  <data name="Zone_little" xml:space="preserve"><value>小核</value></data>
+  <data name="Zone_big01" xml:space="preserve"><value>大核 0 和 1</value></data>
+  <data name="Zone_big23" xml:space="preserve"><value>大核 2 和 3</value></data>
+  <data name="Zone_soc_center" xml:space="preserve"><value>芯片中部</value></data>
+  <data name="Zone_soc_top" xml:space="preserve"><value>芯片上部</value></data>
+</root>

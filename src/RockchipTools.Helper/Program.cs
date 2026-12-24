@@ -26,23 +26,9 @@ internal static class Program
         if (layout is null)
             return Say(Envelope.Error("bad_location", "the helper runs only from Program Files"));
 
-        switch (cmd.Name)
-        {
-            case HelperCommands.SettingsSet:
-                return Say(SetSetting(cmd.Arguments[3], cmd.Arguments[5]));
-            case HelperCommands.UpdateInstall:
-                return await UpdateAsync(layout, cmd.Arguments[3]);
-            default:
-                return Say(Envelope.Error("not_available", cmd.Name + " is not connected yet"));
-        }
+        // The only command there is.
+        return await UpdateAsync(layout, cmd.Arguments[3]);
     }
-
-    private static CommandResult SetSetting(string id, string value) => Commands.RunHelper(["set", id, value], () =>
-    {
-        IRegistry reg = new WindowsRegistry();
-        ISystemInfo info = new RegistrySystemInfo(reg);
-        return new Backend(new SettingsService(SettingsFile.LoadEmbedded(), reg, new RegistryDeviceLocator(reg), info), info);
-    }, IsElevated());
 
     // The id is the name of the pipe the window waits at.
     private static async Task<int> UpdateAsync(AppLayout layout, string pipeName)

@@ -144,7 +144,11 @@ public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> 
 }
 
 // One driver package Windows holds (oemNN.inf). InUse: a device runs with it.
-public sealed record InstalledDriver(string Oem, string Inf, string StoreFolder, string Sha256, DriverVer? Ver, bool InUse);
+public sealed record InstalledDriver(string Oem, string Inf, string StoreFolder, string Sha256, DriverVer? Ver, bool InUse)
+{
+    // The name Device Manager shows, when a device uses it.
+    public string? Name { get; init; }
+}
 
 public static class InstalledDrivers
 {
@@ -156,13 +160,14 @@ public static class InstalledDrivers
     // "name.inf_arm64_0123456789abcdef", which holds the same file.
     public static IReadOnlyList<InstalledDriver> Read(IRegistry registry, string infFolder, string storeFolder)
     {
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var used = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var cls in registry.SubKeyNames(Classes))
         {
             foreach (var n in registry.SubKeyNames($@"{Classes}\{cls}"))
             {
                 if (!n.All(char.IsAsciiDigit)) continue;
-                if (registry.ReadString($@"{Classes}\{cls}\{n}", "InfPath") is string inf) used.Add(inf);
+                if (registry.ReadString($@"{Classes}\{cls}\{n}", "InfPath") is string inf)
+                    used[inf] = registry.ReadString($@"{Classes}\{cls}\{n}", "DriverDesc");
             }
         }
         var oems = new List<(string Oem, long Size, string Sha, DriverVer? Ver)>();
@@ -186,7 +191,8 @@ public static class InstalledDrivers
         foreach (var o in oems)
         {
             if (names.TryGetValue(o.Sha, out var n))
-                list.Add(new InstalledDriver(o.Oem, n.Inf, n.Folder, o.Sha, o.Ver, used.Contains(o.Oem)));
+                list.Add(new InstalledDriver(o.Oem, n.Inf, n.Folder, o.Sha, o.Ver, used.ContainsKey(o.Oem))
+                    { Name = used.GetValueOrDefault(o.Oem) });
         }
         return list;
     }

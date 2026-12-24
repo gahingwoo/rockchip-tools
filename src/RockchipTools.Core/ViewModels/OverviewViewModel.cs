@@ -9,6 +9,10 @@ public sealed record DisplayRow(string Name, string Value, string Detail);
 // Culture-invariant formatting shared by the overview and monitor pages.
 public static class ValueFormat
 {
+    // "GPU" for the sensor on the GPU, else the zone's own name.
+    public static string Zone(TemperatureReading t, IUpdateTexts? texts) =>
+        t.Place is string p && texts?.Get("Zone_" + p) is { Length: > 0 } name ? name : t.Name;
+
     public static string? Temperature(int? millicelsius) =>
         millicelsius is int m
             ? (m / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " \u00B0C"
@@ -54,6 +58,7 @@ public sealed class OverviewViewModel : ViewModelBase
 
     // Text shown for unknown values. The page sets it from its resources.
     public string Placeholder { get; set; } = "";
+    public IUpdateTexts? ZoneTexts { get; set; }
 
     public Overview? Overview { get => _overview; private set => Set(ref _overview, value); }
     public bool HasError { get => _hasError; private set => Set(ref _hasError, value); }
@@ -67,6 +72,8 @@ public sealed class OverviewViewModel : ViewModelBase
     public string UpdateCountText { get => _updateCountText; private set => Set(ref _updateCountText, value); }
     public IReadOnlyList<DisplayRow> Drivers { get => _drivers; private set => Set(ref _drivers, value); }
     public IReadOnlyList<DisplayRow> Temperatures { get => _temperatures; private set => Set(ref _temperatures, value); }
+    public bool HasDrivers => _drivers.Count > 0;
+    public bool HasTemperatures => _temperatures.Count > 0;
     public IReadOnlyList<DisplayRow> Disks { get => _disks; private set => Set(ref _disks, value); }
 
     public async Task LoadAsync(CancellationToken ct = default)
@@ -100,13 +107,15 @@ public sealed class OverviewViewModel : ViewModelBase
             drivers.Add(new DisplayRow(d.Name, d.Version ?? Placeholder, d.Date ?? ""));
         }
         Drivers = drivers;
+        Raise(nameof(HasDrivers));
 
         var temps = new List<DisplayRow>();
         foreach (TemperatureReading t in o.Temperatures)
         {
-            temps.Add(new DisplayRow(t.Name, ValueFormat.Temperature(t.Millicelsius) ?? Placeholder, ""));
+            temps.Add(new DisplayRow(ValueFormat.Zone(t, ZoneTexts), ValueFormat.Temperature(t.Millicelsius) ?? Placeholder, ""));
         }
         Temperatures = temps;
+        Raise(nameof(HasTemperatures));
 
         var disks = new List<DisplayRow>();
         foreach (DiskInfo d in o.Disks)

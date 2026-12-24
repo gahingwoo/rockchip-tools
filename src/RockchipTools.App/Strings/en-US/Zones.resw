@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Zone_cpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Zone_gpu" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Zone_npu" xml:space="preserve"><value>Neural processor</value></data>
+  <data name="Zone_big" xml:space="preserve"><value>Big cores</value></data>
+  <data name="Zone_little" xml:space="preserve"><value>Little cores</value></data>
+  <data name="Zone_big01" xml:space="preserve"><value>Big cores 0 and 1</value></data>
+  <data name="Zone_big23" xml:space="preserve"><value>Big cores 2 and 3</value></data>
+  <data name="Zone_soc_center" xml:space="preserve"><value>Chip, centre</value></data>
+  <data name="Zone_soc_top" xml:space="preserve"><value>Chip, top</value></data>
+</root>

@@ -2,9 +2,9 @@
 namespace RockchipTools.Core.Update;
 
 // What the user chose on the Updates page.
-public sealed record UpdateOptions(bool AutoCheck, bool PreReleases, bool FirmwareWrite, IReadOnlyList<string> Mirrors)
+public sealed record UpdateOptions(bool AutoCheck, bool PreReleases, IReadOnlyList<string> Mirrors)
 {
-    public static readonly UpdateOptions Default = new(true, false, false, []);
+    public static readonly UpdateOptions Default = new(true, false, []);
 }
 
 // Cached: what is known, no network. IfDue: ask when the last time is a day

@@ -12,6 +12,7 @@ namespace RockchipTools.Cli;
 //   rktool status | settings list | settings get ID
 //   rktool update check | update install ID
 //   rktool fix wifi | fix wifi check
+//   rktool diagnostics
 public static class Program
 {
     public static async Task<int> Main(string[] args)
@@ -19,7 +20,7 @@ public static class Program
         Console.OutputEncoding = new UTF8Encoding(false);
         CommandResult r;
         if (!OperatingSystem.IsWindows()) r = Envelope.Error(ErrorCodes.NotSupported, "rktool runs on Windows only.");
-        else if (args is ["update" or "fix", ..]) r = await UpdateAsync(args);
+        else if (args is ["update" or "fix" or "diagnostics", ..]) r = await UpdateAsync(args);
         else
         {
             r = Commands.RunCli(args, () =>
@@ -66,8 +67,10 @@ public static class Program
                     return Describe(await backend.FixWifiAsync("en"));
                 case ["fix", "wifi", "check"]:
                     return Describe(await backend.CheckWifiAsync("en"));
+                case ["diagnostics"]:
+                    return Envelope.Ok(new JsonObject { ["file"] = await backend.CollectDiagnosticsAsync() });
                 default:
-                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check]");
+                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check] | diagnostics");
             }
         }
         catch (UpdateException e)

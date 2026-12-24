@@ -2,7 +2,7 @@
 
 `IToolBackend` is everything the window can ask for. `WindowsBackend` reads
 this Windows as the normal user; `FakeBackend` has made-up data for tests and
-for `RockchipTools.exe --demo`. What needs administrator rights goes through
+for `RockchipTools.exe --demo`, which a released version does not know. What needs administrator rights goes through
 `rktool-helper.exe`. `rktool.exe` offers the same on a console.
 
 ## rktool
@@ -19,22 +19,20 @@ An unknown value is `null`, never a missing key.
 | `update check` | `error`, `updates[{id,status,installed,available,changes,note}]` |
 | `update install ID` | `installed`, `restart_windows`, `restart_app` |
 | `fix wifi`, `fix wifi check` | `status`, `problem`, `restart_needed`, `message` of `woa-wifi-fix.ps1` |
+| `diagnostics` | `file`: the zip it made on the desktop |
+
+Settings are read only: `rktool` cannot change them.
 
 ## rktool-helper
 
-It takes these and nothing else. Ids and values are `[a-z0-9_]`, up to 64
-characters; no path and no script text.
-
-| Command | Effect |
-| --- | --- |
-| `settings set --id ID --value VALUE` | change one setting; the dot of an id is written `_` |
-| `update install --id SESSION` | install updates; SESSION is the pipe the window waits at (docs/updates.md) |
-| `boot set-default --id ID`, `logs collect` | known, not connected yet |
+It takes one command: `update install --id SESSION`. SESSION is the pipe the
+window waits at (docs/updates.md), `[a-z0-9_]`, up to 64 characters; no path and
+no script text. Updates and "Fix Wi-Fi" go through that pipe.
 
 ## Window options
 
-`--demo` made-up data, `--page NAME` the first page, `--lang en-US` or
-`zh-Hans` the language.
+`--page Overview`, `Updates`, `Monitor` or `Help`: the first page. `--lang en-US`
+or `zh-Hans`: the language. `--demo`: made-up data, development builds only.
 
 ## Fixes
 
@@ -42,5 +40,12 @@ characters; no path and no script text.
 in the folder `fixes`, and the helper runs that copy. When the script says
 that files, the driver or the device itself are at fault, Overview shows it
 at the top; a radio or a service that is switched off is not shown there.
-"Fix SSH" and "Collect diagnostics" are the scripts Maskrom Studio put into
-`%WINDIR%\Setup\Scripts`; the buttons are there when the scripts are.
+"Fix SSH" and "Self-test" are the scripts Maskrom Studio put into
+`%WINDIR%\Setup\Scripts` (`woa-ssh-fix.ps1`, `woa-selftest.ps1`); the buttons
+are there when the scripts are.
+
+## Setup
+
+[offline-install.md](offline-install.md) has the commands and exit codes for
+other programs. `tools\setup\app-setup.ps1` in the folder of each version does
+the work for the setup program, an update of the program and the first boot.

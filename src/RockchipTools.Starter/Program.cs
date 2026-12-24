@@ -4,7 +4,7 @@ using RockchipTools.Core.Update;
 
 namespace RockchipTools.Starter;
 
-// The RockchipTools.exe in Program Files\Rockchip Tools App. It starts the
+// The RockchipTools.exe in Program Files\Rockchip Tools. It starts the
 // window of the current version. A version that starts for the first time has
 // to show its window; if it does not, the one before it starts instead, now
 // and from then on. This program does not change with an update.

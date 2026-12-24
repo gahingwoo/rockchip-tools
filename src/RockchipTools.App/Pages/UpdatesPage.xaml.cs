@@ -66,7 +66,6 @@ public sealed partial class UpdatesPage : Page
         _showingOptions = true;
         AutoCheck.IsOn = ViewModel.Options.AutoCheck;
         PreReleases.IsOn = ViewModel.Options.PreReleases;
-        FirmwareWrite.IsOn = ViewModel.Options.FirmwareWrite;
         Mirrors.Text = string.Join('\r', ViewModel.Options.Mirrors);
         _showingOptions = false;
     }
@@ -76,7 +75,7 @@ public sealed partial class UpdatesPage : Page
         if (_showingOptions) return;
         await ViewModel.SetOptionsAsync(ViewModel.Options with
         {
-            AutoCheck = AutoCheck.IsOn, PreReleases = PreReleases.IsOn, FirmwareWrite = FirmwareWrite.IsOn,
+            AutoCheck = AutoCheck.IsOn, PreReleases = PreReleases.IsOn,
         });
     }
 
@@ -146,7 +145,6 @@ public sealed partial class UpdatesPage : Page
                     ? string.Format(_texts.Get("ConfirmDriverNew"), d.Name, d.To)
                     : string.Format(_texts.Get("ConfirmDriver"), d.Name, d.From, d.To), "CaptionTextBlockStyle");
             }
-            if (i.Id == Products.Firmware) Add(_texts.Get("ConfirmFirmware"), "BodyTextBlockStyle");
         }
         if (preview.Items.Any(i => i.Id != Products.Charsiu)) Add(_texts.Get("ConfirmRights"), "BodyTextBlockStyle");
         if (preview.Items.Any(i => i.RestartWindows)) Add(_texts.Get("ConfirmRestart"), "BodyTextBlockStyle");

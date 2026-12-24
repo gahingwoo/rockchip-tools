@@ -11,12 +11,29 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Title = Texts.Of("Shell").GetString("AppTitle");
+        Title = Texts.Of("Shell").GetString(App.IsDemo ? "DemoTitle" : "AppTitle");
+        SetSize();
+        // Dark with the rest of the window.
+        AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
         // --page Updates: start on that page.
         string? page = App.Option("--page");
         Nav.SelectedItem = Nav.MenuItems.OfType<NavigationViewItem>()
             .FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
     }
+
+    // Room for every page, and never larger than the screen without the taskbar.
+    private void SetSize()
+    {
+        double scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
+            AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+        int width = Math.Min((int)(1000 * scale), area.Width), height = Math.Min((int)(740 * scale), area.Height);
+        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+            area.X + ((area.Width - width) / 2), area.Y + ((area.Height - height) / 2), width, height));
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint window);
 
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
@@ -25,9 +42,7 @@ public sealed partial class MainWindow : Window
         {
             "Overview" => typeof(OverviewPage),
             "Updates" => typeof(UpdatesPage),
-            "Hardware" => typeof(HardwarePage),
             "Monitor" => typeof(MonitorPage),
-            "Disks" => typeof(DisksPage),
             "Help" => typeof(HelpPage),
             _ => null,
         };
