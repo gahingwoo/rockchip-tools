@@ -56,7 +56,7 @@ public class SettingsTests
         JsonElement root = JsonDocument.Parse(r.Line).RootElement.Clone();
         Assert.Equal(1, root.GetProperty("schema").GetInt32());
         bool ok = root.GetProperty("ok").GetBoolean();
-        Assert.Equal(ok ? 0 : 1, r.ExitCode);
+        if (ok) Assert.Equal(0, r.ExitCode); else Assert.InRange(r.ExitCode, 1, 2);
         if (ok)
         {
             Assert.Equal(JsonValueKind.Object, root.GetProperty("data").ValueKind);

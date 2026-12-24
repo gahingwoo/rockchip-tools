@@ -48,6 +48,6 @@ public static class Envelope
             ["ok"] = false,
             ["error"] = new JsonObject { ["code"] = code, ["message"] = message },
         };
-        return new CommandResult(o.ToJsonString(), 1);
+        return new CommandResult(o.ToJsonString(), code is "usage" or "unknown_command" ? 2 : 1);
     }
 }

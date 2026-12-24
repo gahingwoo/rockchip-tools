@@ -26,8 +26,8 @@ for administrator rights in its manifest.
 | Command | data | State |
 | --- | --- | --- |
 | `status` | `chip` (`rk3566`, `rk3576`, `rk3588`, `unknown`), `board`, `windows_build`, `firmware_version`, `drivers[{name,version,present}]` | written |
-| `sensors` | `time` (ISO 8601 UTC), `sensors[{id,kind,unit,value,status,label{en,zh}}]`; `kind` is `temperature`, `fan_rpm`, `fan_percent`, `frequency`, `load`, `power`, `voltage`; `unit` is `C`, `rpm`, `%`, `MHz`, `W`, `V`; `status` is `ok` or `unavailable` (then `value` is `null`) | written, fake sources only |
-| `sensors --watch MS` | stream: `start` with `interval_ms` and `sensors[]` (ids), one `sample` per interval with the data above, `end`. MS is clamped to 250..60000 | written, fake sources only |
+| `sensors` | `time` (ISO 8601 UTC), `sensors[{id,kind,unit,value,status,label{en,zh}}]`; `kind` is `temperature`, `fan_rpm`, `fan_percent`, `frequency`, `load`, `power`, `voltage`; `unit` is `C`, `rpm`, `%`, `MHz`, `W`, `V`; `status` is `ok` or `unavailable` (then `value` is `null`) | library and tests with fake sources; not wired into `rktools`, no real Windows source yet |
+| `sensors --watch MS` | stream: `start` with `interval_ms` and `sensors[]` (ids), one `sample` per interval with the data above, `end`. MS is clamped to 250..60000 | library and tests with fake sources; not wired into `rktools`, no real Windows source yet |
 | `settings list` | `settings[{id,page,type,values[{value,en,zh}],restart,experimental,title{en,zh},description{en,zh},supported,current,default,is_default}]`; `type` is `bool`, `enum` or `int`; `restart` is `none`, `app`, `device` or `reboot` | written |
 | `settings get ID` | one entry as above | written |
 | `update check` | `updates[{id,kind,name,installed,available}]`; `kind` is `drivers`, `graphics` or `firmware` | not written |
