@@ -2,7 +2,7 @@
 # check-update.ps1 -Setup <setup.exe>: real updates from the public releases,
 # through the helper, on a Windows on ARM machine that calls itself a
 # TaishanPi 3M for this test. For CI only: it installs drivers.
-param([Parameter(Mandatory = $true)][string]$Setup)
+param([Parameter(Mandatory = $true)][string]$Setup, [Parameter(Mandatory = $true)][string]$Old)
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:ProgramW6432 'Rockchip Tools App'
 $p = Start-Process -FilePath $Setup -ArgumentList '/S' -Wait -PassThru
@@ -50,4 +50,36 @@ Get-Content $log -Tail 15
 if ((Get-Item2 $r drivers).status -notin 'UpToDate', 'RestartPending') { throw 'drivers are not up to date after the update' }
 $r = Invoke-Tool update, install, firmware
 if ($r.ok) { throw 'firmware was written' }
+
+Write-Host '--- the program itself: 0.0.1 takes the newest pre-release'
+$user = Join-Path $env:LOCALAPPDATA 'Rockchip Tools App'
+Copy-Item "$dir\versions\$((Get-Content "$dir\app.json" -Raw | ConvertFrom-Json).current)" "$dir\versions\0.0.1" -Recurse
+Copy-Item "$Old\*.exe" "$dir\versions\0.0.1" -Force
+'{"current":"0.0.1","previous":null,"id":"test"}' | Set-Content "$dir\app.json" -Encoding ascii
+'{"pre_releases":true}' | Set-Content "$user\update-options.json" -Encoding ascii
+$rktool = "$dir\versions\0.0.1\rktool.exe"
+$r = Invoke-Tool update, install, app
+if (-not $r.ok) { Get-Content $log -Tail 20; throw 'app' }
+$state = Get-Content "$dir\app.json" -Raw | ConvertFrom-Json
+if ($state.current -ne $r.data.installed -or $state.previous -ne '0.0.1') { throw "app.json: $state" }
+# The new version shows its window, or the starter goes back to the old one.
+$s = Start-Process "$dir\RockchipTools.exe" -PassThru
+if (-not $s.WaitForExit(120000)) { throw 'the starter does not end' }
+Start-Sleep -Seconds 5
+$run = @(Get-Process RockchipTools | ForEach-Object Path)
+Write-Host "running: $run"
+if ($run.Count -ne 1) { throw 'not one window' }
+
+Write-Host '--- a new version that does not start'
+Stop-Process -Name RockchipTools -Force
+$bad = "$dir\versions\9.9.9"
+New-Item -ItemType Directory $bad | Out-Null
+Copy-Item "$env:SystemRoot\System32\where.exe" "$bad\RockchipTools.exe"
+'{"current":"9.9.9","previous":"0.0.1","id":"bad"}' | Set-Content "$dir\app.json" -Encoding ascii
+$s = Start-Process "$dir\RockchipTools.exe" -PassThru
+if (-not $s.WaitForExit(120000)) { throw 'the starter does not end' }
+Start-Sleep -Seconds 5
+$run = @(Get-Process RockchipTools | ForEach-Object Path)
+if ("$run" -ne "$dir\versions\0.0.1\RockchipTools.exe") { throw "after a bad version runs: $run" }
+Write-Host 'the starter went back to the old version'
 exit 0

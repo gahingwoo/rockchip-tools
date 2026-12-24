@@ -74,6 +74,24 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw $p }
           }
 
+      # The same with an old version number, for the test of an update of the
+      # program itself. Not in any package.
+      - name: Build an old helper for the update test
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          foreach ($p in 'Helper', 'Cli') {
+            dotnet publish "src/RockchipTools.$p/RockchipTools.$p.csproj" -c Release -r win-arm64 -o out/old -p:Version=0.0.1
+            if ($LASTEXITCODE -ne 0) { throw $p }
+          }
+          Remove-Item out/old/*.pdb
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.arch == 'arm64'
+        with:
+          name: old-helper
+          path: out/old/
+          retention-days: 7
+
       # The program that writes firmware, from the drivers' repository: it
       # has the table of boards and the safe order of the writes.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -163,8 +181,12 @@ jobs:
         with:
           name: package-arm64
           path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: old-helper
+          path: old
       - shell: pwsh
-        run: installer\check-update.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName
+        run: installer\check-update.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName -Old old
 
   # Never for pull requests: only what is on main.
   publish:
