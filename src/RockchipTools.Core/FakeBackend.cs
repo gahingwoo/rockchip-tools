@@ -99,6 +99,27 @@ public sealed class FakeBackend : IToolBackend
         return Task.CompletedTask;
     }
 
+    public FixOffer Fixes { get; set; } = new(true, true, true);
+    public WifiReport? WifiCheck { get; set; } = new("needs-fix", false, ["files-missing", "device-error"], "");
+    public WifiReport? WifiResult { get; set; } = new("fixed", false, ["files-missing"], "Wi-Fi works. 12 networks found.");
+
+    public Task<FixOffer> GetFixesAsync(CancellationToken ct = default)
+    { Enter("fixes"); return Task.FromResult(Fixes); }
+
+    public Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default)
+    { Enter("wifi check"); return Task.FromResult(WifiCheck); }
+
+    public async Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default)
+    {
+        Enter("wifi fix " + language);
+        await Task.Delay(StepDelay * 10, ct);
+        WifiCheck = null;
+        return WifiResult;
+    }
+
+    public Task RunFixScriptAsync(string id, CancellationToken ct = default)
+    { Enter("fix script " + id); return Task.CompletedTask; }
+
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default)
     { Enter("update options"); return Task.FromResult(Options); }
 

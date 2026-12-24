@@ -3,6 +3,7 @@
     x:Class="RockchipTools.App.Pages.HelpPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RockchipTools.App.Pages"
     xmlns:vm="using:RockchipTools.Core.ViewModels">
 
     <Page.Resources>
@@ -33,6 +34,20 @@
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock Text="{x:Bind ViewModel.LogPath, Mode=OneWay}"
                            TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            </StackPanel>
+
+            <StackPanel Spacing="12" Margin="0,12,0,0" Visibility="{x:Bind Fixes.HasAny, Mode=OneWay}">
+                <TextBlock x:Uid="/Fixes/Header" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="WifiButton" MinHeight="40" Click="OnWifiClick"
+                            Visibility="{x:Bind Fixes.Offer.Wifi, Mode=OneWay}"
+                            IsEnabled="{x:Bind Fixes.IsReady, Mode=OneWay}" />
+                    <Button x:Uid="/Fixes/SshButton" MinHeight="40" Tag="ssh" Click="OnScriptClick"
+                            Visibility="{x:Bind Fixes.Offer.Ssh, Mode=OneWay}" />
+                    <Button x:Uid="/Fixes/DiagButton" MinHeight="40" Tag="diagnostics" Click="OnScriptClick"
+                            Visibility="{x:Bind Fixes.Offer.Diagnostics, Mode=OneWay}" />
+                </StackPanel>
+                <local:WifiBar />
             </StackPanel>
 
             <TextBlock x:Uid="/Help/ProblemsHeader" Style="{ThemeResource SubtitleTextBlockStyle}"

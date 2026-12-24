@@ -9,11 +9,11 @@ namespace RockchipTools.Core.Update;
 // sends the bytes of the file. The helper finds the hash itself, in a signed
 // list or from GitHub, and nothing the window says can change it.
 //   window: list {manifest, signature} | install {id, version} | cancel | bye |
-//           end (of the file)
+//           end (of the file) | fix {id, language}
 //   helper: send | step {step, percent, cancel} | done {restart} |
-//           failed {code, detail, undone}
+//           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
-    Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys)
+    Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys, WifiFix? wifi = null)
 {
     private readonly HelperWire _wire = new(stream);
     private readonly Channel<(byte Kind, byte[] Content)> _in = Channel.CreateBounded<(byte, byte[])>(16);
@@ -36,6 +36,7 @@ public sealed class HelperServer(
             if (what == "bye") break;
             if (what == "list") ReadList(m);
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "").ConfigureAwait(false);
+            else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what is not ("cancel" or "end")) break;
         }
         _in.Writer.TryComplete();
@@ -118,6 +119,15 @@ public sealed class HelperServer(
         {
             _cancel = null;
         }
+    }
+
+    // The one fix there is. The script is the program's own, beside the helper.
+    private async Task FixAsync(string id, string language)
+    {
+        var report = id == "wifi" && wifi is not null ? await wifi.FixAsync(language).ConfigureAwait(false) : null;
+        installer.Log($"fix {id}: {report ?? "no answer"}");
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = report }).ConfigureAwait(false); }
+        catch (IOException) { }
     }
 
     private async Task<Catalog> CatalogAsync(string repo, CancellationToken ct)

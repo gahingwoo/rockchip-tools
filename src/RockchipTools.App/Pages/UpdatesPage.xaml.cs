@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
-using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.Windows.ApplicationModel.Resources;
 using RockchipTools.Core.Update;
 using RockchipTools.Core.ViewModels;
 
@@ -10,16 +8,6 @@ namespace RockchipTools.App.Pages;
 
 public sealed partial class UpdatesPage : Page
 {
-    private sealed class PageTexts(ResourceLoader loader) : IUpdateTexts
-    {
-        public string Get(string key)
-        {
-            try { return loader.GetString(key) ?? ""; }
-            // A key that is not there.
-            catch (Exception) { return ""; }
-        }
-    }
-
     // One for the life of the program: an update goes on while the user looks
     // at another page.
     private static UpdatesViewModel? s_viewModel;
@@ -166,11 +154,7 @@ public sealed partial class UpdatesPage : Page
         return panel;
     }
 
-    private void OnRestartWindowsClick(object sender, RoutedEventArgs e)
-    {
-        var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
-        Process.Start(new ProcessStartInfo(Path.Combine(system, "shutdown.exe"), "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });
-    }
+    private void OnRestartWindowsClick(object sender, RoutedEventArgs e) => App.RestartWindows();
 
     private void OnRestartAppClick(object sender, RoutedEventArgs e) => App.Restart();
 }

@@ -104,6 +104,18 @@ jobs:
       - name: Build the firmware program
         run: msbuild woa\tools\firmware-update\firmware-update.vcxproj /p:Configuration=Release /p:Platform=${{ matrix.platform }} /m /nologo /v:minimal
 
+      # The Wi-Fi fix, from the same repository: two scripts that belong side
+      # by side.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: gahingwoo/woa-rockchip
+          ref: 3e6233a567ba6a401a0311eb7467a2079040c865
+          path: woa-fixes
+          sparse-checkout: |
+            tools/wifi-fix
+            drivers/net/bcmwlsdio
+          persist-credentials: false
+
       - name: Files, installer, zip
         shell: pwsh
         run: |
@@ -114,6 +126,8 @@ jobs:
           Copy-Item out\Helper\rktool-helper.exe, out\Cli\rktool.exe $app
           New-Item -ItemType Directory "$app\firmware-update" | Out-Null
           Copy-Item "woa\tools\firmware-update\${{ matrix.platform }}\Release\rockchip-firmware-update.exe" "$app\firmware-update"
+          New-Item -ItemType Directory "$app\fixes" | Out-Null
+          Copy-Item woa-fixes\tools\wifi-fix\woa-wifi-fix.ps1, woa-fixes\drivers\net\bcmwlsdio\install-firmware.ps1 "$app\fixes"
           Get-ChildItem $app -Recurse -Filter *.pdb | Remove-Item
           # The licences of what comes along.
           Copy-Item LICENSE "$app\LICENSE.txt"

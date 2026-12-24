@@ -66,9 +66,11 @@ internal static class Program
 
         using var http = new UpdateHttp(UpdateHttp.NewMachineTrustHandler());
         var machine = WindowsBackend.ReadMachine(AppVersion());
-        var installer = new UpdateInstaller(machine, layout, new ProgramRunner(),
-            Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-        var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest);
+        var runner = new ProgramRunner();
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var installer = new UpdateInstaller(machine, layout, runner, windows);
+        var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest,
+            new WifiFix(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), windows));
         await server.RunAsync();
         return 0;
     }

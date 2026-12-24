@@ -18,6 +18,7 @@ An unknown value is `null`, never a missing key.
 | `settings list`, `settings get ID` | the settings of `data/settings.json` with their values |
 | `update check` | `error`, `updates[{id,status,installed,available,changes,note}]` |
 | `update install ID` | `installed`, `restart_windows`, `restart_app` |
+| `fix wifi`, `fix wifi check` | `status`, `problem`, `restart_needed`, `message` of `woa-wifi-fix.ps1` |
 
 ## rktool-helper
 
@@ -34,3 +35,12 @@ characters; no path and no script text.
 
 `--demo` made-up data, `--page NAME` the first page, `--lang en-US` or
 `zh-Hans` the language.
+
+## Fixes
+
+"Fix Wi-Fi" is `woa-wifi-fix.ps1` of woa-rockchip. It comes with the program,
+in the folder `fixes`, and the helper runs that copy. When the script says
+that files, the driver or the device itself are at fault, Overview shows it
+at the top; a radio or a service that is switched off is not shown there.
+"Fix SSH" and "Collect diagnostics" are the scripts Maskrom Studio put into
+`%WINDIR%\Setup\Scripts`; the buttons are there when the scripts are.

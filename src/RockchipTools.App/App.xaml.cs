@@ -37,6 +37,13 @@ public partial class App : Application
         if (Backend is WindowsBackend b && b.RestartApp()) Current.Exit();
     }
 
+    public static void RestartWindows()
+    {
+        string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            Path.Combine(system, "shutdown.exe"), "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });
+    }
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         try

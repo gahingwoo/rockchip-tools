@@ -90,7 +90,7 @@ internal sealed class FakeHelperStarter(Rig rig) : IHelperStarter
         var window = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var helper = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         await Task.WhenAll(window.WaitForConnectionAsync(ct), helper.ConnectAsync(ct));
-        Server = new HelperServer(helper, rig.Installer, new CatalogLoader(new UpdateHttp(rig.HelperNet), []), rig.Keys).RunAsync();
+        Server = new HelperServer(helper, rig.Installer, new CatalogLoader(new UpdateHttp(rig.HelperNet), []), rig.Keys, rig.Wifi).RunAsync();
         return window;
     }
 }
@@ -117,6 +117,7 @@ internal sealed class Rig : IDisposable
     public FakeRunner Runner { get; } = new();
     public FakeUserInstaller UserInstaller { get; } = new();
     public List<string> Keys { get; } = [];
+    public WifiFix? Wifi { get; set; }
     public AppLayout Layout { get; }
     public Machine Machine { get; }
     public UpdateInstaller Installer { get; }

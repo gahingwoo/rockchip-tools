@@ -51,6 +51,12 @@ if ((Get-Item2 $r drivers).status -notin 'UpToDate', 'RestartPending') { throw '
 $r = Invoke-Tool update, install, firmware
 if ($r.ok) { throw 'firmware was written' }
 
+Write-Host '--- the Wi-Fi fix, on a machine without a Wi-Fi chip'
+foreach ($w in @('fix', 'wifi', 'check'), @('fix', 'wifi')) {
+    $r = Invoke-Tool $w
+    if ($r.data.status -ne 'no-chip') { Get-Content $log -Tail 5; throw 'the Wi-Fi script did not say no-chip' }
+}
+
 Write-Host '--- the program itself: 0.0.1 takes the newest pre-release'
 $user = Join-Path $env:LOCALAPPDATA 'Rockchip Tools App'
 Copy-Item "$dir\versions\$((Get-Content "$dir\app.json" -Raw | ConvertFrom-Json).current)" "$dir\versions\0.0.1" -Recurse

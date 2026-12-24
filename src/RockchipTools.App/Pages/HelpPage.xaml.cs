@@ -13,10 +13,13 @@ public sealed partial class HelpPage : Page
 
     public HelpViewModel ViewModel { get; }
 
+    public FixesViewModel Fixes => WifiBar.Shared;
+
     public HelpPage()
     {
         ViewModel = new HelpViewModel(App.Backend);
         InitializeComponent();
+        WifiButton.Content = Texts.Of("Fixes").GetString("FixWifi");
         VersionText.Text = string.Format(_strings.GetString("VersionText"), AppVersion.Text);
         ViewModel.PropertyChanged += (_, e) =>
         {
@@ -28,6 +31,7 @@ public sealed partial class HelpPage : Page
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         await ViewModel.LoadAsync();
+        await Fixes.LoadAsync();
     }
 
     private async void OnCollectClick(object sender, RoutedEventArgs e)
@@ -41,6 +45,13 @@ public sealed partial class HelpPage : Page
         {
             CollectButton.IsEnabled = true;
         }
+    }
+
+    private async void OnWifiClick(object sender, RoutedEventArgs e) => await Fixes.FixWifiAsync();
+
+    private async void OnScriptClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id }) await Fixes.RunScriptAsync(id);
     }
 
     private void ShowError()

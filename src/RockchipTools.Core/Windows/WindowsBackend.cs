@@ -27,6 +27,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly UpdateService _updates;
     private readonly SettingsService _settings;
     private readonly object _countersGate = new();
+    private readonly WifiFix _wifi;
+    private readonly HelperStarter _helper;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -35,8 +37,11 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         _layout = AppLayout.Of(programFolder, _machine.ProgramFiles);
         _userFolder = userFolder;
         _http = new UpdateHttp();
+        _helper = new HelperStarter(_layout, programFolder);
+        _wifi = new WifiFix(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _updates = new UpdateService(_machine, _http, new UpdateStore(userFolder),
-            new HelperStarter(_layout, programFolder), new UserInstaller(), TrustedKeys.Manifest);
+            _helper, new UserInstaller(), TrustedKeys.Manifest);
         _settings = new SettingsService(SettingsFile.LoadEmbedded(), _machine.LocalMachine,
             new RegistryDeviceLocator(_machine.LocalMachine), new RegistrySystemInfo(_machine.LocalMachine));
     }
@@ -191,6 +196,34 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         return target;
+    }, ct);
+
+    private static string SetupScript(string id) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Setup", "Scripts",
+        id == "ssh" ? "woa-ssh-fix.ps1" : "woa-diag.ps1");
+
+    public Task<FixOffer> GetFixesAsync(CancellationToken ct = default) => Task.Run(() => new FixOffer(
+        _machine.DriverBoard is not null && _wifi.IsThere && _helper.IsAvailable,
+        File.Exists(SetupScript("ssh")), File.Exists(SetupScript("diagnostics"))), ct);
+
+    public async Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default) =>
+        await Task.Run(() => _machine.DriverBoard is null ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
+            .ConfigureAwait(false) is string json ? WifiReport.Parse(json) : null;
+
+    public Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
+        return WifiReport.Parse(await client.FixAsync("wifi", language).ConfigureAwait(false));
+    }, ct);
+
+    public Task RunFixScriptAsync(string id, CancellationToken ct = default) => Task.Run(() =>
+    {
+        var script = SetupScript(id);
+        if (!File.Exists(script)) throw new BackendException(new BackendError("not_available", script));
+        using var p = Process.Start(new ProcessStartInfo(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { UseShellExecute = true });
     }, ct);
 
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default) => Task.Run(() => _updates.Options, ct);

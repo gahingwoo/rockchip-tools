@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WifiTitle" xml:space="preserve">
+    <value>Wi-Fi does not work</value>
+  </data>
+  <data name="Wifi_files-missing" xml:space="preserve">
+    <value>The firmware files of the Wi-Fi chip are missing.</value>
+  </data>
+  <data name="Wifi_device-error" xml:space="preserve">
+    <value>The Wi-Fi device does not start.</value>
+  </data>
+  <data name="Wifi_driver-missing" xml:space="preserve">
+    <value>The Wi-Fi driver is not installed.</value>
+  </data>
+  <data name="FixWifi" xml:space="preserve">
+    <value>Fix Wi-Fi</value>
+  </data>
+  <data name="Fixing" xml:space="preserve">
+    <value>Fixing Wi-Fi. Without a network this can take some minutes.</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Restart Windows</value>
+  </data>
+  <data name="Header.Text" xml:space="preserve">
+    <value>Fixes</value>
+  </data>
+  <data name="SshButton.Content" xml:space="preserve">
+    <value>Fix SSH</value>
+  </data>
+  <data name="DiagButton.Content" xml:space="preserve">
+    <value>Collect diagnostics</value>
+  </data>
+  <data name="Error_rights_refused" xml:space="preserve">
+    <value>Administrator rights were not given. Nothing was changed.</value>
+  </data>
+  <data name="Error_helper_gone" xml:space="preserve">
+    <value>The part with administrator rights ended early. Try again.</value>
+  </data>
+  <data name="Error_fix_no_answer" xml:space="preserve">
+    <value>The fix gave no result. Try again.</value>
+  </data>
+  <data name="ErrorOther" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+</root>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WifiTitle" xml:space="preserve">
+    <value>Wi-Fi 不能用</value>
+  </data>
+  <data name="Wifi_files-missing" xml:space="preserve">
+    <value>缺少 Wi-Fi 芯片的固件文件。</value>
+  </data>
+  <data name="Wifi_device-error" xml:space="preserve">
+    <value>Wi-Fi 设备无法启动。</value>
+  </data>
+  <data name="Wifi_driver-missing" xml:space="preserve">
+    <value>没有安装 Wi-Fi 驱动。</value>
+  </data>
+  <data name="FixWifi" xml:space="preserve">
+    <value>修复 Wi-Fi</value>
+  </data>
+  <data name="Fixing" xml:space="preserve">
+    <value>正在修复 Wi-Fi。没有网络时可能需要几分钟。</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>重启 Windows</value>
+  </data>
+  <data name="Header.Text" xml:space="preserve">
+    <value>修复</value>
+  </data>
+  <data name="SshButton.Content" xml:space="preserve">
+    <value>修复 SSH</value>
+  </data>
+  <data name="DiagButton.Content" xml:space="preserve">
+    <value>收集诊断信息</value>
+  </data>
+  <data name="Error_rights_refused" xml:space="preserve">
+    <value>没有获得管理员权限，未做任何改动。</value>
+  </data>
+  <data name="Error_helper_gone" xml:space="preserve">
+    <value>管理员权限部分提前结束。请重试。</value>
+  </data>
+  <data name="Error_fix_no_answer" xml:space="preserve">
+    <value>修复没有返回结果。请重试。</value>
+  </data>
+  <data name="ErrorOther" xml:space="preserve">
+    <value>错误：{0}</value>
+  </data>
+</root>

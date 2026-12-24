@@ -11,6 +11,7 @@ namespace RockchipTools.Cli;
 // rktool: what the window does, for a console. One line of JSON on stdout.
 //   rktool status | settings list | settings get ID
 //   rktool update check | update install ID
+//   rktool fix wifi | fix wifi check
 public static class Program
 {
     public static async Task<int> Main(string[] args)
@@ -18,7 +19,7 @@ public static class Program
         Console.OutputEncoding = new UTF8Encoding(false);
         CommandResult r;
         if (!OperatingSystem.IsWindows()) r = Envelope.Error(ErrorCodes.NotSupported, "rktool runs on Windows only.");
-        else if (args is ["update", ..]) r = await UpdateAsync(args);
+        else if (args is ["update" or "fix", ..]) r = await UpdateAsync(args);
         else
         {
             r = Commands.RunCli(args, () =>
@@ -61,8 +62,12 @@ public static class Program
                             ["restart_windows"] = result.RestartWindows,
                             ["restart_app"] = result.RestartApp,
                         });
+                case ["fix", "wifi"]:
+                    return Describe(await backend.FixWifiAsync("en"));
+                case ["fix", "wifi", "check"]:
+                    return Describe(await backend.CheckWifiAsync("en"));
                 default:
-                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID");
+                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check]");
             }
         }
         catch (UpdateException e)
@@ -70,6 +75,13 @@ public static class Program
             return Envelope.Error(e.Code, e.Message);
         }
     }
+
+    private static CommandResult Describe(WifiReport? r) => r is null
+        ? Envelope.Error("no_answer", "The script gave no answer, or this is no Rockchip board.")
+        : Envelope.Ok(new JsonObject
+        {
+            ["status"] = r.Status, ["problem"] = r.Problem, ["restart_needed"] = r.RestartNeeded, ["message"] = r.Message,
+        });
 
     private static JsonObject Describe(UpdateOverview o)
     {

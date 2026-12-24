@@ -11,7 +11,7 @@ namespace RockchipTools.Core;
 // one a user can change (PATH, PSModulePath, profiler and start-up hooks)
 // does not reach what runs with administrator rights.
 [SupportedOSPlatform("windows")]
-public sealed class ProgramRunner : IProgramRunner
+public sealed class ProgramRunner(bool ownEnvironment = true) : IProgramRunner
 {
     private static string Folder(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
 
@@ -29,7 +29,7 @@ public sealed class ProgramRunner : IProgramRunner
             RedirectStandardError = true,
         };
         var temp = Path.Combine(windows, "Temp");
-        info.Environment.Clear();
+        if (ownEnvironment) info.Environment.Clear();
         foreach (var (name, value) in new Dictionary<string, string>
         {
             ["SystemRoot"] = windows,
@@ -58,7 +58,10 @@ public sealed class ProgramRunner : IProgramRunner
             ["COMPUTERNAME"] = Environment.MachineName,
             ["NUMBER_OF_PROCESSORS"] = Environment.ProcessorCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["PROCESSOR_ARCHITECTURE"] = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "ARM64" : "AMD64",
-        }) info.Environment[name] = value;
+        })
+        {
+            if (ownEnvironment) info.Environment[name] = value;
+        }
 
         using var process = new Process { StartInfo = info };
         var gate = new object();

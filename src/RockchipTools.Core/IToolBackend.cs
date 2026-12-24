@@ -18,6 +18,15 @@ public interface IToolBackend
     Task SetDefaultBootEntryAsync(string id, CancellationToken ct = default);
     Task<string> CollectLogsAsync(CancellationToken ct = default);
 
+    // One-click fixes. Language is "en" or "zh-CN", for the script's text.
+    Task<FixOffer> GetFixesAsync(CancellationToken ct = default);
+    // Only looks. Null: no Rockchip board, or no answer.
+    Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default);
+    Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default);
+    // "ssh" or "diagnostics": the script Maskrom Studio put on this Windows.
+    // It asks for rights and shows its result itself.
+    Task RunFixScriptAsync(string id, CancellationToken ct = default);
+
     // Updates. Progress may be reported from any thread.
     Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default);
     Task SetUpdateOptionsAsync(UpdateOptions options, CancellationToken ct = default);

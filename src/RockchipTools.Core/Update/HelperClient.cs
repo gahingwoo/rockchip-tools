@@ -68,6 +68,22 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
         return (new UpdateOutcome(id, "helper_gone", false), false);
     }
 
+    // The script's own answer, null when there was none.
+    public async Task<string?> FixAsync(string id, string language)
+    {
+        try
+        {
+            await _wire.SendAsync(new JsonObject { ["do"] = "fix", ["id"] = id, ["language"] = language }).ConfigureAwait(false);
+            while (await _wire.ReceiveAsync().ConfigureAwait(false) is (byte Kind, byte[] Content) frame)
+            {
+                if (frame.Kind == HelperWire.Json && HelperWire.ReadJson(frame.Content) is var m && Text(m, "say") == "fixed")
+                    return Text(m, "report");
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidDataException or JsonException) { }
+        return null;
+    }
+
     private async Task SendFileAsync(string id, string file, IProgress<UpdateProgress>? progress, CancellationToken ct)
     {
         await using var f = File.OpenRead(file);
