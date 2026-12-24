@@ -22,7 +22,18 @@ internal static class Program
             return 2;
         }
 
-        string tool = Path.Combine(AppContext.BaseDirectory, ToolFileName);
+        // Run only from Program Files, where a normal user cannot replace
+        // rktool.exe or the libraries it loads.
+        string baseDir = Path.GetFullPath(AppContext.BaseDirectory);
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (string.IsNullOrEmpty(programFiles) ||
+            !baseDir.StartsWith(programFiles.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
+        {
+            WriteError("bad_location", "the helper runs only from Program Files");
+            return 1;
+        }
+
+        string tool = Path.Combine(baseDir, ToolFileName);
         if (!File.Exists(tool))
         {
             WriteError("tool_missing", ToolFileName + " was not found next to the helper");
