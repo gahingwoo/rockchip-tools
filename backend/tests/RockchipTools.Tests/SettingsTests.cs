@@ -54,7 +54,7 @@ public class SettingsTests
     {
         Assert.DoesNotContain("\n", r.Line);
         JsonElement root = JsonDocument.Parse(r.Line).RootElement.Clone();
-        Assert.Equal(1, root.GetProperty("api").GetInt32());
+        Assert.Equal(1, root.GetProperty("schema").GetInt32());
         bool ok = root.GetProperty("ok").GetBoolean();
         Assert.Equal(ok ? 0 : 1, r.ExitCode);
         if (ok)

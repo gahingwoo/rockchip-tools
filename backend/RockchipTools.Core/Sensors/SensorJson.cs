@@ -30,21 +30,21 @@ public static class SensorJson
         return time.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>{"api":1,"ok":true,"data":{"time":...,"sensors":[...]}}</summary>
+    /// <summary>{"schema":1,"ok":true,"data":{"time":...,"sensors":[...]}}</summary>
     public static string SerializeOnce(SensorSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         return Write(null, w => WriteSnapshot(w, snapshot));
     }
 
-    /// <summary>{"api":1,"event":"sample","ok":true,"data":{...}}</summary>
+    /// <summary>{"schema":1,"event":"sample","ok":true,"data":{...}}</summary>
     public static string SerializeEvent(SensorSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         return Write("sample", w => WriteSnapshot(w, snapshot));
     }
 
-    /// <summary>{"api":1,"event":"start","ok":true,"data":{"interval_ms":1000,"sensors":["cpu.temp"]}}</summary>
+    /// <summary>{"schema":1,"event":"start","ok":true,"data":{"interval_ms":1000,"sensors":["cpu.temp"]}}</summary>
     public static string SerializeStart(IEnumerable<string> sensorIds, int intervalMs)
     {
         ArgumentNullException.ThrowIfNull(sensorIds);
@@ -63,7 +63,7 @@ public static class SensorJson
         });
     }
 
-    /// <summary>{"api":1,"event":"end","ok":true}</summary>
+    /// <summary>{"schema":1,"event":"end","ok":true}</summary>
     public static string SerializeEnd()
     {
         return Write("end", null);
@@ -75,7 +75,7 @@ public static class SensorJson
         using (var writer = new Utf8JsonWriter(stream, WriterOptions))
         {
             writer.WriteStartObject();
-            writer.WriteNumber("api", ApiVersion);
+            writer.WriteNumber("schema", ApiVersion);
             if (eventName is not null)
             {
                 writer.WriteString("event", eventName);

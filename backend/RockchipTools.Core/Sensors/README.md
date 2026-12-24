@@ -34,10 +34,10 @@ registry value.
 Lines:
 
 ```
-{"api":1,"ok":true,"data":{"time":"2026-12-24T04:30:00.000Z","sensors":[{"id":"cpu.temp","kind":"temperature","unit":"C","value":47.5,"status":"ok","label":{"en":"CPU temperature","zh":"CPU 温度"}}]}}
-{"api":1,"event":"start","ok":true,"data":{"interval_ms":1000,"sensors":["cpu.temp"]}}
-{"api":1,"event":"sample","ok":true,"data":{...}}
-{"api":1,"event":"end","ok":true}
+{"schema":1,"ok":true,"data":{"time":"2026-12-24T04:30:00.000Z","sensors":[{"id":"cpu.temp","kind":"temperature","unit":"C","value":47.5,"status":"ok","label":{"en":"CPU temperature","zh":"CPU 温度"}}]}}
+{"schema":1,"event":"start","ok":true,"data":{"interval_ms":1000,"sensors":["cpu.temp"]}}
+{"schema":1,"event":"sample","ok":true,"data":{...}}
+{"schema":1,"event":"end","ok":true}
 ```
 
 ## Real sources

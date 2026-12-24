@@ -30,7 +30,7 @@ public class SensorServiceTests
         string line = SensorJson.SerializeOnce(service.ReadOnce());
 
         Assert.Equal(
-            "{\"api\":1,\"ok\":true,\"data\":{\"time\":\"2026-12-24T04:30:00.000Z\",\"sensors\":["
+            "{\"schema\":1,\"ok\":true,\"data\":{\"time\":\"2026-12-24T04:30:00.000Z\",\"sensors\":["
             + "{\"id\":\"cpu.temp\",\"kind\":\"temperature\",\"unit\":\"C\",\"value\":47.5,\"status\":\"ok\","
             + "\"label\":{\"en\":\"CPU temperature\",\"zh\":\"CPU 温度\"}}]}}",
             line);
@@ -45,8 +45,8 @@ public class SensorServiceTests
         using JsonDocument doc = JsonDocument.Parse(SensorJson.SerializeOnce(service.ReadOnce()));
         JsonElement root = doc.RootElement;
 
-        Assert.Equal(new[] { "api", "ok", "data" }, root.EnumerateObject().Select(p => p.Name).ToArray());
-        Assert.Equal(1, root.GetProperty("api").GetInt32());
+        Assert.Equal(new[] { "schema", "ok", "data" }, root.EnumerateObject().Select(p => p.Name).ToArray());
+        Assert.Equal(1, root.GetProperty("schema").GetInt32());
         Assert.True(root.GetProperty("ok").GetBoolean());
         JsonElement data = root.GetProperty("data");
         Assert.Equal(new[] { "time", "sensors" }, data.EnumerateObject().Select(p => p.Name).ToArray());
@@ -201,16 +201,16 @@ public class SensorServiceTests
 
         Assert.Equal(5, lines.Count);
         Assert.Equal(
-            "{\"api\":1,\"event\":\"start\",\"ok\":true,\"data\":{\"interval_ms\":250,\"sensors\":[\"cpu.temp\",\"fan.rpm\"]}}",
+            "{\"schema\":1,\"event\":\"start\",\"ok\":true,\"data\":{\"interval_ms\":250,\"sensors\":[\"cpu.temp\",\"fan.rpm\"]}}",
             lines[0]);
-        Assert.Equal("{\"api\":1,\"event\":\"end\",\"ok\":true}", lines[4]);
+        Assert.Equal("{\"schema\":1,\"event\":\"end\",\"ok\":true}", lines[4]);
 
         var cpu = new List<string>();
         for (int i = 1; i <= 3; i++)
         {
             using JsonDocument doc = JsonDocument.Parse(lines[i]);
             JsonElement root = doc.RootElement;
-            Assert.Equal(1, root.GetProperty("api").GetInt32());
+            Assert.Equal(1, root.GetProperty("schema").GetInt32());
             Assert.Equal("sample", root.GetProperty("event").GetString());
             Assert.True(root.GetProperty("ok").GetBoolean());
             JsonElement sensors = root.GetProperty("data").GetProperty("sensors");
