@@ -51,7 +51,39 @@ function Save-Picture($p, [string]$name) {
     $g.ReleaseHdc($dc)
     $b.Save((Join-Path $Pictures "$name.png"))
 }
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$UI = [System.Windows.Automation.AutomationElement]
+function Find-Ui($p, $property, $value) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $property, $value
+    $UI::FromHandle($p.MainWindowHandle).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+}
+# The Updates page: its lower half, the question before an install, and the
+# end of the made-up install.
+function Test-UpdatesPage([string]$lang) {
+    $all = if ($lang -eq 'zh-Hans') { [string][char]0x5168 + [char]0x90E8 + [char]0x66F4 + [char]0x65B0 } else { 'Update all' }
+    $p = Start-Window @('--demo', '--page', 'Updates', '--lang', $lang) 6
+    Save-Picture $p "Updates-1-$lang"
+    $c = New-Object System.Windows.Automation.PropertyCondition $UI::IsScrollPatternAvailableProperty, $true
+    foreach ($e in $UI::FromHandle($p.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)) {
+        $v = $e.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        if ($v.Current.VerticallyScrollable) { $v.SetScrollPercent(-1, 100) }
+    }
+    Save-Picture $p "Updates-2-$lang"
+    (Find-Ui $p $UI::NameProperty $all).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 2
+    Save-Picture $p "Updates-3-$lang"
+    (Find-Ui $p $UI::AutomationIdProperty 'PrimaryButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Milliseconds 800
+    Save-Picture $p "Updates-4-$lang"
+    Start-Sleep -Seconds 6
+    Save-Picture $p "Updates-5-$lang"
+    $p.Refresh()
+    if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed during the made-up update' }
+    Stop-Process -InputObject $p -Force
+    Wait-Process -InputObject $p -ErrorAction SilentlyContinue
+}
 foreach ($lang in 'en-US', 'zh-Hans') {
+    Test-UpdatesPage $lang
     foreach ($page in 'Overview', 'Updates', 'Hardware', 'Monitor', 'Disks', 'Help') {
         $p = Start-Window @('--demo', '--page', $page, '--lang', $lang) 6
         Save-Picture $p "$page-$lang"

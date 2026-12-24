@@ -316,4 +316,22 @@
   <data name="MirrorsBad" xml:space="preserve">
     <value>Not an https address: {0}</value>
   </data>
+  <data name="AutoCheck.OnContent" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="AutoCheck.OffContent" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="PreReleases.OnContent" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="PreReleases.OffContent" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="FirmwareWrite.OnContent" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="FirmwareWrite.OffContent" xml:space="preserve">
+    <value>Off</value>
+  </data>
 </root>

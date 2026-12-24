@@ -38,7 +38,7 @@
         </DataTemplate>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="24" Spacing="12" MaxWidth="960" HorizontalAlignment="Stretch">
             <TextBlock x:Uid="/Updates/Title" Style="{ThemeResource TitleTextBlockStyle}"
                        AutomationProperties.HeadingLevel="Level1" />
@@ -76,23 +76,26 @@
                         IsEnabled="{x:Bind ViewModel.CanCancel, Mode=OneWay}" Click="OnCancelClick" />
             </Grid>
 
-            <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="False" IsOpen="False" />
-            <InfoBar x:Name="RolledBackBar" Severity="Warning" IsClosable="True" IsOpen="False" />
-            <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="False"
-                     IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}"
-                     Message="{x:Bind ViewModel.ResultText, Mode=OneWay}" />
-            <InfoBar x:Name="RestartWindowsBar" Severity="Informational" IsClosable="False"
-                     IsOpen="{x:Bind ViewModel.RestartWindows, Mode=OneWay}">
-                <InfoBar.ActionButton>
-                    <Button x:Name="RestartWindowsButton" Click="OnRestartWindowsClick" />
-                </InfoBar.ActionButton>
-            </InfoBar>
-            <InfoBar x:Name="RestartAppBar" Severity="Informational" IsClosable="False"
-                     IsOpen="{x:Bind ViewModel.RestartApp, Mode=OneWay}">
-                <InfoBar.ActionButton>
-                    <Button x:Name="RestartAppButton" Click="OnRestartAppClick" />
-                </InfoBar.ActionButton>
-            </InfoBar>
+            <!-- Closed bars take no room here. -->
+            <StackPanel>
+                <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="False" IsOpen="False" />
+                <InfoBar x:Name="RolledBackBar" Severity="Warning" IsClosable="True" IsOpen="False" />
+                <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="False"
+                         IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}"
+                         Message="{x:Bind ViewModel.ResultText, Mode=OneWay}" />
+                <InfoBar x:Name="RestartWindowsBar" Severity="Informational" IsClosable="False"
+                         IsOpen="{x:Bind ViewModel.RestartWindows, Mode=OneWay}">
+                    <InfoBar.ActionButton>
+                        <Button x:Name="RestartWindowsButton" Click="OnRestartWindowsClick" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+                <InfoBar x:Name="RestartAppBar" Severity="Informational" IsClosable="False"
+                         IsOpen="{x:Bind ViewModel.RestartApp, Mode=OneWay}">
+                    <InfoBar.ActionButton>
+                        <Button x:Name="RestartAppButton" Click="OnRestartAppClick" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+            </StackPanel>
 
             <StackPanel>
                 <Grid ColumnSpacing="12" Padding="0,0,0,8">

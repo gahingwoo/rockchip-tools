@@ -130,7 +130,10 @@ public sealed partial class UpdatesPage : Page
                 CloseButtonText = _texts.Get("ConfirmNo"),
                 DefaultButton = ContentDialogButton.Close,
             };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary) await ViewModel.InstallAsync(preview);
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            // Progress and result are at the top.
+            Scroller.ChangeView(null, 0, null, true);
+            await ViewModel.InstallAsync(preview);
         }
         // A second dialog, or the page is gone.
         catch (System.Runtime.InteropServices.COMException x) { ErrorLog.Write(x); }
