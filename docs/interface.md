@@ -1,7 +1,7 @@
 # Interface between the window and the script functions
 
-Status: proposal by the UI side, 2026-12-24. Not yet agreed with the
-script side; edit this file freely, the UI follows it.
+Status: proposal by the UI side, 2026-12-24. The script side could not be
+reached yet, so this is not agreed. Edit freely, the UI follows this file.
 
 ## Shape
 
@@ -46,3 +46,10 @@ against the lists above; no script text and no paths cross from the window.
 
 - Which setting ids exist today (the registry values the scripts write).
 - One exe with subcommands (assumed here) or a library.
+- A helper started through UAC cannot have its stdout read by the window.
+  Proposal: the helper writes the JSON result to a file in a folder only
+  administrators can write, named by a random id the window passes
+  (`--result ID`, same `[a-z0-9_]` rule), and the window reads it.
+- `updates[]` has no display name; the window shows the id today.
+- Setting ids found so far are in `docs/settings.md`; only
+  `monitor_widget` is confirmed from the scripts.

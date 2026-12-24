@@ -1,0 +1,55 @@
+# Decision: UI toolkit
+
+Chosen: **WinUI 3 with C# on .NET 8, unpackaged, Windows App SDK
+self-contained, .NET self-contained.** View models live in a plain
+`net8.0` library without UI types; the elevated helper is a separate exe.
+
+## Options against the criteria
+
+| Criterion | WinUI 3 (C#) | WinUI 3 (C++/WinRT) | WPF (.NET) | Win32 C++ |
+| --- | --- | --- | --- | --- |
+| Native look on 10 and 11 | Yes, same Fluent controls on both; the SDK runs from Windows 10 1809 [1] | Same | Fluent theme is "for Windows 11", default stays Aero2, setting it in code is experimental [3] | Old look, NavigationView would be hand made |
+| ARM64 native | Yes | Yes | Yes | Yes |
+| Start under 2 s on A72, 4 GB | Not measured; the risk of this choice | Likely best of the XAML options, not measured | Not measured | Fastest |
+| Works without GPU driver | Expected through the software rasteriser, not found stated in the docs, must be proven on a board with the basic display driver | Same | Has a documented software mode | Yes (GDI) |
+| Download size | Largest: SDK files and .NET runtime sit next to the exe [2] | SDK files only, hybrid CRT [2] | .NET runtime only | Smallest |
+| Build on GitHub Windows runners | msbuild, cross builds ARM64 on x64 | Same, slower | dotnet build | msbuild |
+| Admin part separate | Separate helper exe in every option | | | |
+| Tests of view models, two languages, screen reader, scaling, touch | Plain xunit on a Linux runner; resw; UI Automation and scaling built in | Tests need a Windows runner | xunit; resx | All by hand |
+
+## Why
+
+Only WinUI 3 gives the same native navigation view, dark and light,
+scaling, touch targets and screen reader support on Windows 10 19041 and
+Windows 11 without drawing controls ourselves. C# over C++/WinRT because
+this project is written without a local Windows build: the view models
+compile and are tested on any runner, and mistakes cost fewer CI rounds.
+Self-contained because the boards often have no Store and no network yet;
+nothing has to be installed first and the folder can be copied [2]. The
+Microsoft files shipped are the redistributable Windows App SDK and .NET
+runtime files only.
+
+## What can overturn it
+
+1. Start time on a Cortex-A72 board above 2 s. First steps: ReadyToRun,
+   trimming. If still too slow, move the window to C++/WinRT; the page
+   XAML and the JSON interface stay.
+2. No picture with the basic display driver. Then the fallback is WPF with
+   software rendering for the repair pages. Test this first on a board.
+
+## Checked in Microsoft's documentation (2026-12-24)
+
+1. Windows App SDK overview: APIs run "on Windows 11 and earlier versions
+   starting from Windows 10, version 1809".
+   learn.microsoft.com/windows/apps/windows-app-sdk/
+2. Self-contained deployment: `WindowsAppSDKSelfContained`; for unpackaged
+   apps the SDK files are copied next to the exe and can be xcopy
+   deployed; .NET must be published self-contained too; no single-file
+   exe; C++ needs the hybrid CRT.
+   learn.microsoft.com/windows/apps/package-and-deploy/self-contained-deploy/deploy-self-contained-apps
+3. What's new in WPF for .NET 9: Fluent theme and `ThemeMode`.
+   learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90
+
+Not checked in the documentation yet: software rendering of WinUI 3
+without a GPU driver, WPF software mode details, download sizes in MB,
+start times. These rows above are expectations, not facts.
