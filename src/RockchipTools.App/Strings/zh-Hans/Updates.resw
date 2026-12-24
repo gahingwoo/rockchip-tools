@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Intro.Text" xml:space="preserve">
+    <value>这块板子的驱动、图形和固件。</value>
+  </data>
+  <data name="DriversHeader.Text" xml:space="preserve">
+    <value>驱动</value>
+  </data>
+  <data name="GraphicsHeader.Text" xml:space="preserve">
+    <value>图形</value>
+  </data>
+  <data name="FirmwareHeader.Text" xml:space="preserve">
+    <value>固件</value>
+  </data>
+  <data name="ColName.Text" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="ColInstalled.Text" xml:space="preserve">
+    <value>已安装</value>
+  </data>
+  <data name="ColAvailable.Text" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="InstallAll.Content" xml:space="preserve">
+    <value>安装全部可用更新</value>
+  </data>
+  <data name="ErrorTitle" xml:space="preserve">
+    <value>操作没有成功</value>
+  </data>
+  <data name="ErrorText" xml:space="preserve">
+    <value>错误：{0}</value>
+  </data>
+  <data name="FirmwareDialogTitle" xml:space="preserve">
+    <value>写入新固件？</value>
+  </data>
+  <data name="FirmwareDialogText" xml:space="preserve">
+    <value>这会把新固件写入板子的启动存储。完成之前不要断电。下次启动时使用新固件。</value>
+  </data>
+  <data name="FirmwareDialogYes" xml:space="preserve">
+    <value>写入固件</value>
+  </data>
+  <data name="FirmwareDialogNo" xml:space="preserve">
+    <value>取消</value>
+  </data>
+</root>

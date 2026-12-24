@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  # Core and its tests are plain net8.0, so the cheapest runner does them.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/RockchipTools.Core.Tests -c Release
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ARM64
+            rid: win-arm64
+          - platform: x64
+            rid: win-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: microsoft/setup-msbuild@v2
+
+      # The WinUI 3 XAML compiler needs msbuild, not dotnet build.
+      - name: Build the window
+        run: msbuild src/RockchipTools.App/RockchipTools.App.csproj -restore -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=${{ matrix.rid }}
+
+      - name: Publish the helper
+        run: dotnet publish src/RockchipTools.Helper/RockchipTools.Helper.csproj -c Release -r ${{ matrix.rid }} --self-contained false -o out/helper
+
+      # TODO(signing): sign out/helper/rktool-helper.exe here, before the
+      # upload. Not done yet: no certificate is set up for this repository.
+      # - name: Sign the helper
+      #   run: signtool sign /fd SHA256 /tr <timestamp url> /td SHA256 out/helper/rktool-helper.exe
+
+      # Screenshots: open. They need an interactive x64 desktop session,
+      # which this job does not have, so nothing is attempted here.
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rockchip-tools-${{ matrix.rid }}
+          path: |
+            src/RockchipTools.App/bin/${{ matrix.platform }}/Release/
+            out/helper/
+          if-no-files-found: error
+          retention-days: 7

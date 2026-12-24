@@ -1,0 +1,106 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="RockchipTools.App.Pages.MonitorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:RockchipTools.Core.ViewModels">
+
+    <Page.Resources>
+        <DataTemplate x:Key="RowTemplate" x:DataType="vm:DisplayRow">
+            <Grid ColumnSpacing="16" Padding="0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{x:Bind Name}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24" Spacing="12" MaxWidth="960" HorizontalAlignment="Stretch">
+            <TextBlock x:Uid="/Monitor/Title" Style="{StaticResource TitleTextBlockStyle}" />
+
+            <TextBlock x:Name="NotAvailable" x:Uid="/Monitor/NotAvailable" Visibility="Collapsed" />
+
+            <InfoBar x:Uid="/Monitor/ErrorBar" Severity="Error" IsClosable="False"
+                     IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.ErrorCode, Mode=OneWay}" />
+
+            <TextBlock x:Uid="/Monitor/TemperaturesHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Temperatures, Mode=OneWay}"
+                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
+
+            <TextBlock x:Uid="/Monitor/CpuHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Uid="/Monitor/LoadLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CpuLoadText, Mode=OneWay}" />
+            </Grid>
+            <ProgressBar x:Uid="/Monitor/CpuLoadBar" Minimum="0" Maximum="100"
+                         Value="{x:Bind ViewModel.CpuLoad, Mode=OneWay}" />
+            <TextBlock x:Uid="/Monitor/ClustersLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Clusters, Mode=OneWay}"
+                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
+
+            <TextBlock x:Uid="/Monitor/GpuHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Uid="/Monitor/GpuLoadLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.GpuLoadText, Mode=OneWay}" />
+                <TextBlock x:Uid="/Monitor/GpuClockLabel" Grid.Row="1"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.GpuClock, Mode=OneWay}" />
+            </Grid>
+            <ProgressBar x:Uid="/Monitor/GpuLoadBar" Minimum="0" Maximum="100"
+                         Value="{x:Bind ViewModel.GpuLoad, Mode=OneWay}" />
+
+            <TextBlock x:Uid="/Monitor/NpuHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Uid="/Monitor/NpuLoadLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.NpuLoadText, Mode=OneWay}" />
+                <TextBlock x:Uid="/Monitor/NpuClockLabel" Grid.Row="1"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.NpuClock, Mode=OneWay}" />
+            </Grid>
+            <ProgressBar x:Uid="/Monitor/NpuLoadBar" Minimum="0" Maximum="100"
+                         Value="{x:Bind ViewModel.NpuLoad, Mode=OneWay}" />
+
+            <TextBlock x:Uid="/Monitor/FanHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Uid="/Monitor/FanModeLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FanMode, Mode=OneWay}" />
+                <TextBlock x:Uid="/Monitor/FanSpeedLabel" Grid.Row="1"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.FanSpeed, Mode=OneWay}" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

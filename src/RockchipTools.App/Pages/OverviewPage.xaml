@@ -1,0 +1,121 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="RockchipTools.App.Pages.OverviewPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:RockchipTools.Core.ViewModels">
+
+    <Page.Resources>
+        <DataTemplate x:Key="RowTemplate" x:DataType="vm:DisplayRow">
+            <Grid ColumnSpacing="16" Padding="0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{x:Bind Name}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock Grid.Column="2" Text="{x:Bind Detail}" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24" Spacing="12" MaxWidth="960" HorizontalAlignment="Stretch">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Uid="/Overview/Title" Style="{StaticResource TitleTextBlockStyle}"
+                           VerticalAlignment="Center" />
+                <Button x:Uid="/Overview/RefreshButton" Grid.Column="1" MinHeight="40" MinWidth="96"
+                        Style="{StaticResource AccentButtonStyle}" Click="OnRefreshClick" />
+            </Grid>
+
+            <TextBlock x:Name="NotAvailable" x:Uid="/Overview/NotAvailable" Visibility="Collapsed" />
+
+            <ProgressBar x:Uid="/Overview/BusyBar" IsIndeterminate="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                         ShowPaused="False" ShowError="False" />
+
+            <InfoBar x:Uid="/Overview/ErrorBar" Severity="Error" IsClosable="False"
+                     IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.ErrorCode, Mode=OneWay}" />
+
+            <TextBlock x:Uid="/Overview/BoardHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.BoardName, Mode=OneWay}" TextWrapping="Wrap" />
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Uid="/Overview/SocLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Soc, Mode=OneWay}" />
+            </Grid>
+
+            <TextBlock x:Uid="/Overview/FirmwareHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Uid="/Overview/FirmwareVersionLabel"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FirmwareVersion, Mode=OneWay}"
+                           TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock x:Uid="/Overview/FirmwareBuildLabel" Grid.Row="1"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.FirmwareBuild, Mode=OneWay}"
+                           TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            </Grid>
+
+            <TextBlock x:Uid="/Overview/WindowsHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Uid="/Overview/WindowsBuildLabel"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.WindowsBuild, Mode=OneWay}"
+                           IsTextSelectionEnabled="True" />
+                <TextBlock x:Uid="/Overview/WindowsEditionLabel" Grid.Row="1"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.WindowsEdition, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+            </Grid>
+
+            <TextBlock x:Uid="/Overview/UpdatesHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Uid="/Overview/UpdatesLabel" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.UpdateCountText, Mode=OneWay}" />
+            </Grid>
+
+            <TextBlock x:Uid="/Overview/TemperaturesHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Temperatures, Mode=OneWay}"
+                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
+
+            <TextBlock x:Uid="/Overview/DisksHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Disks, Mode=OneWay}"
+                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
+
+            <TextBlock x:Uid="/Overview/DriversHeader" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Drivers, Mode=OneWay}"
+                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

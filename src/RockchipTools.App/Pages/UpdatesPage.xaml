@@ -1,0 +1,63 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="RockchipTools.App.Pages.UpdatesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:RockchipTools.Core.ViewModels">
+
+    <Page.Resources>
+        <DataTemplate x:Key="UpdateRowTemplate" x:DataType="vm:UpdateRow">
+            <Grid ColumnSpacing="12" Padding="0,6,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{x:Bind Id}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Installed}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="2" Text="{x:Bind Available}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24" Spacing="12" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock x:Uid="/Updates/Title" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Updates/Intro" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <Button x:Name="InstallAllButton" x:Uid="/Updates/InstallAll"
+                    Style="{ThemeResource AccentButtonStyle}" MinHeight="40"
+                    IsEnabled="{x:Bind ViewModel.CanInstallAll, Mode=OneWay}"
+                    Click="OnInstallAllClick" />
+
+            <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="False" IsOpen="False" />
+
+            <Grid ColumnSpacing="12" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" x:Uid="/Updates/ColName"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" x:Uid="/Updates/ColInstalled"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="2" x:Uid="/Updates/ColAvailable"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+
+            <TextBlock x:Uid="/Updates/DriversHeader" Style="{ThemeResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Drivers, Mode=OneWay}"
+                          ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+
+            <TextBlock x:Uid="/Updates/GraphicsHeader" Style="{ThemeResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Graphics, Mode=OneWay}"
+                          ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+
+            <TextBlock x:Uid="/Updates/FirmwareHeader" Style="{ThemeResource SubtitleTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Firmware, Mode=OneWay}"
+                          ItemTemplate="{StaticResource UpdateRowTemplate}" IsTabStop="False" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

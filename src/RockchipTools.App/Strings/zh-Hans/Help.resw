@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve">
+    <value>帮助和日志</value>
+  </data>
+  <data name="LogsIntro.Text" xml:space="preserve">
+    <value>把系统和驱动日志收集到一个文件里，可以附在问题报告中。</value>
+  </data>
+  <data name="Collect.Content" xml:space="preserve">
+    <value>收集日志</value>
+  </data>
+  <data name="LogPathLabel.Text" xml:space="preserve">
+    <value>日志保存在：</value>
+  </data>
+  <data name="ProblemsHeader.Text" xml:space="preserve">
+    <value>已知问题</value>
+  </data>
+  <data name="ProblemLink.Content" xml:space="preserve">
+    <value>了解更多</value>
+  </data>
+  <data name="ErrorTitle" xml:space="preserve">
+    <value>操作没有成功</value>
+  </data>
+  <data name="ErrorText" xml:space="preserve">
+    <value>错误：{0}</value>
+  </data>
+</root>

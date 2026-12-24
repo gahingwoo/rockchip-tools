@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Window
+    x:Class="RockchipTools.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <NavigationView
+        x:Name="Nav"
+        IsSettingsVisible="False"
+        IsBackButtonVisible="Collapsed"
+        OpenPaneLength="240"
+        SelectionChanged="OnSelectionChanged">
+        <NavigationView.MenuItems>
+            <NavigationViewItem x:Uid="/Shell/NavOverview" Tag="Overview" />
+            <NavigationViewItem x:Uid="/Shell/NavUpdates" Tag="Updates" />
+            <NavigationViewItem x:Uid="/Shell/NavHardware" Tag="Hardware" />
+            <NavigationViewItem x:Uid="/Shell/NavMonitor" Tag="Monitor" />
+            <NavigationViewItem x:Uid="/Shell/NavDisks" Tag="Disks" />
+            <NavigationViewItem x:Uid="/Shell/NavHelp" Tag="Help" />
+        </NavigationView.MenuItems>
+        <Frame x:Name="ContentFrame" />
+    </NavigationView>
+</Window>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve">
+    <value>磁盘和系统</value>
+  </data>
+  <data name="DisksHeader.Text" xml:space="preserve">
+    <value>磁盘</value>
+  </data>
+  <data name="ColName.Text" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="ColBus.Text" xml:space="preserve">
+    <value>连接</value>
+  </data>
+  <data name="ColSize.Text" xml:space="preserve">
+    <value>容量</value>
+  </data>
+  <data name="ColFree.Text" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="BootHeader.Text" xml:space="preserve">
+    <value>启动列表</value>
+  </data>
+  <data name="BootIntro.Text" xml:space="preserve">
+    <value>这块板子可以启动的系统。不操作时启动默认项。</value>
+  </data>
+  <data name="DefaultMark.Text" xml:space="preserve">
+    <value>默认</value>
+  </data>
+  <data name="ArmbianHeader.Text" xml:space="preserve">
+    <value>Armbian</value>
+  </data>
+  <data name="ArmbianText.Text" xml:space="preserve">
+    <value>暂时还不能在这里把 Armbian 装到 Windows 旁边。</value>
+  </data>
+  <data name="ErrorTitle" xml:space="preserve">
+    <value>操作没有成功</value>
+  </data>
+  <data name="ErrorText" xml:space="preserve">
+    <value>错误：{0}</value>
+  </data>
+</root>

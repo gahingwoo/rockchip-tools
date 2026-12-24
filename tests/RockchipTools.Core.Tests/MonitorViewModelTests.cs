@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using RockchipTools.Core;
+using RockchipTools.Core.ViewModels;
+using Xunit;
+
+namespace RockchipTools.Core.Tests;
+
+public class MonitorViewModelTests
+{
+    private static MonitorSample Sample(double? cpu) => new MonitorSample(
+        new List<TemperatureReading> { new TemperatureReading("soc", "SoC", 51000) },
+        new CpuSample(cpu, new List<ClusterSample>
+        {
+            new ClusterSample("little", 1800000000),
+            new ClusterSample("big", null),
+        }),
+        new DeviceSample(250.0, 800000000),
+        new DeviceSample(null, null),
+        new FanSample(null, 2400));
+
+    [Fact]
+    public async Task SampleFillsValues()
+    {
+        var backend = new FakeBackend { Monitor = Sample(37.4) };
+        var vm = new MonitorViewModel(backend) { Placeholder = "n/a" };
+
+        await vm.SampleAsync();
+
+        Assert.Contains("monitor", backend.Calls);
+        Assert.False(vm.HasError);
+        Assert.Equal("51.0 \u00B0C", vm.Temperatures[0].Value);
+        Assert.Equal(37.4, vm.CpuLoad);
+        Assert.Equal("37 %", vm.CpuLoadText);
+        Assert.Equal("1800 MHz", vm.Clusters[0].Value);
+        Assert.Equal("n/a", vm.Clusters[1].Value);
+        Assert.Equal(100.0, vm.GpuLoad);
+        Assert.Equal("800 MHz", vm.GpuClock);
+        Assert.Equal(0.0, vm.NpuLoad);
+        Assert.Equal("n/a", vm.NpuLoadText);
+        Assert.Equal("n/a", vm.NpuClock);
+        Assert.Equal("n/a", vm.FanMode);
+        Assert.Equal("2400 RPM", vm.FanSpeed);
+    }
+
+    [Fact]
+    public async Task HistoryIsBounded()
+    {
+        var backend = new FakeBackend { Monitor = Sample(1.0) };
+        var vm = new MonitorViewModel(backend);
+
+        for (int i = 0; i < MonitorViewModel.HistoryLimit + 5; i++)
+        {
+            backend.Monitor = Sample(i);
+            await vm.SampleAsync();
+        }
+
+        Assert.Equal(MonitorViewModel.HistoryLimit, vm.History.Count);
+        Assert.Equal(5.0, vm.History[0].Cpu.LoadPercent);
+        Assert.Same(vm.Latest, vm.History[vm.History.Count - 1]);
+    }
+
+    [Fact]
+    public async Task BackendErrorKeepsHistory()
+    {
+        var backend = new FakeBackend { Monitor = Sample(10.0) };
+        var vm = new MonitorViewModel(backend);
+        await vm.SampleAsync();
+
+        backend.FailWith = new BackendError("backend_failed", "gone");
+        await vm.SampleAsync();
+
+        Assert.True(vm.HasError);
+        Assert.Equal("backend_failed", vm.ErrorCode);
+        Assert.Single(vm.History);
+    }
+}

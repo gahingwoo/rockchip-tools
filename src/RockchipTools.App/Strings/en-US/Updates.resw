@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="Intro.Text" xml:space="preserve">
+    <value>Drivers, graphics and firmware for this board.</value>
+  </data>
+  <data name="DriversHeader.Text" xml:space="preserve">
+    <value>Drivers</value>
+  </data>
+  <data name="GraphicsHeader.Text" xml:space="preserve">
+    <value>Graphics</value>
+  </data>
+  <data name="FirmwareHeader.Text" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="ColName.Text" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColInstalled.Text" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="ColAvailable.Text" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="InstallAll.Content" xml:space="preserve">
+    <value>Install all available</value>
+  </data>
+  <data name="ErrorTitle" xml:space="preserve">
+    <value>That did not work</value>
+  </data>
+  <data name="ErrorText" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="FirmwareDialogTitle" xml:space="preserve">
+    <value>Write new firmware?</value>
+  </data>
+  <data name="FirmwareDialogText" xml:space="preserve">
+    <value>This writes new firmware to the boot storage of the board. Do not cut power until it is finished. The board restarts with the new firmware next time.</value>
+  </data>
+  <data name="FirmwareDialogYes" xml:space="preserve">
+    <value>Write firmware</value>
+  </data>
+  <data name="FirmwareDialogNo" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+</root>
