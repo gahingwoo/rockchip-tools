@@ -77,3 +77,4 @@ foreach ($f in $dir, $lnk, $arp, (Split-Path $log)) { if (Test-Path -LiteralPath
 if (Get-Process -Name RockchipTools -ErrorAction SilentlyContinue) { $left += 'the running window' }
 if ($left) { Get-ChildItem -LiteralPath $dir -Recurse -ErrorAction SilentlyContinue | Select-Object -First 20 | Out-Host; throw "left after the uninstall: $($left -join ', ')" }
 Write-Host 'Uninstalled, nothing left.'
+exit 0
