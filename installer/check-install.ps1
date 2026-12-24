@@ -33,19 +33,20 @@ function Start-Window([string[]]$More, [int]$Seconds) {
     Write-Host "Running after $Seconds s ($More), title '$($p.MainWindowTitle)'"
     $p
 }
-# A picture of the screen, to look at.
+# A picture of the window, to look at; also when something lies above it.
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);'
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);'
 function Save-Picture($p, [string]$name) {
     if (-not $Pictures) { return }
     New-Item -ItemType Directory -Force $Pictures | Out-Null
     $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     [Win.Api]::MoveWindow($p.MainWindowHandle, 0, 0, $s.Width, $s.Height, $true) | Out-Null
-    [Win.Api]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
     Start-Sleep -Seconds 2
     $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
     $g = [System.Drawing.Graphics]::FromImage($b)
-    $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
+    $dc = $g.GetHdc()
+    [Win.Api]::PrintWindow($p.MainWindowHandle, $dc, 2) | Out-Null
+    $g.ReleaseHdc($dc)
     $b.Save((Join-Path $Pictures "$name.png"))
 }
 foreach ($lang in 'en-US', 'zh-Hans') {
