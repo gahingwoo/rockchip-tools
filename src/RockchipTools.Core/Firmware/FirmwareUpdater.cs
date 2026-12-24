@@ -118,9 +118,10 @@ public sealed class FirmwareUpdater(IBoardProbe probe, IReleaseSource source, IF
 
         Directory.CreateDirectory(folder);
         var path = System.IO.Path.Combine(folder, asset.Name);
+        var part = path + ".part";
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         await using (var input = await source.OpenAssetAsync(asset, ct).ConfigureAwait(false))
-        await using (var output = File.Create(path))
+        await using (var output = File.Create(part))
         {
             var buffer = new byte[81920];
             long done = 0;
@@ -141,9 +142,10 @@ public sealed class FirmwareUpdater(IBoardProbe probe, IReleaseSource source, IF
         var actual = Convert.ToHexString(sha.GetHashAndReset());
         if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
         {
-            File.Delete(path);
+            File.Delete(part);
             throw new FirmwareRefusedException("checksum_mismatch", $"{asset.Name} does not match SHA256SUMS");
         }
+        File.Move(part, path, true);
         return path;
     }
 
@@ -159,7 +161,7 @@ public sealed class FirmwareUpdater(IBoardProbe probe, IReleaseSource source, IF
             if (plan.Path == FirmwarePath.Capsule)
                 await helper.InstallCapsulePackageAsync(filePath, ct).ConfigureAwait(false);
             else
-                await helper.DirectWriteAsync(filePath, plan.Board.BoardId, ct).ConfigureAwait(false);
+                await helper.DirectWriteAsync(filePath, plan.Board.BoardId, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

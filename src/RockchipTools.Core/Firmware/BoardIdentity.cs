@@ -39,5 +39,5 @@ public sealed class FakeBoardProbe(BoardIdentity? identity) : IBoardProbe
 public sealed class WindowsBoardProbe : IBoardProbe
 {
     public Task<BoardIdentity?> ProbeAsync(CancellationToken ct = default) =>
-        throw new NotImplementedException("Windows board probe is not written yet");
+        Task.FromResult<BoardIdentity?>(null);
 }
