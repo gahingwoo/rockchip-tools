@@ -6,5 +6,10 @@
     <LangVersion>12</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>RockchipTools.Core</RootNamespace>
+    <!-- The elevated helper and the launcher are native programs made from this library. -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../data/settings.json" LogicalName="settings.json" />
+  </ItemGroup>
 </Project>
