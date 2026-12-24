@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: check-settings
+
+on:
+  push:
+    paths: ["data/**", "tools/check_settings.py", ".github/workflows/check-settings.yml"]
+  pull_request:
+    paths: ["data/**", "tools/check_settings.py", ".github/workflows/check-settings.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned source refs. Change them here only.
+  WDDM_MALI_REPO: gahingwoo/wddm-mali
+  WDDM_MALI_REF: f9dd0b0f770c02b1d624dcfc788c3b216fb46d7e
+  WOA_REPO: gahingwoo/woa-rockchip
+  WOA_REF: 71353c5adc76715afffd38537b94f11fe198d581
+  SRC_REPOS_TOKEN: ${{ secrets.SRC_REPOS_TOKEN }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Structure check
+        run: python3 tools/check_settings.py data/settings.json
+
+      - name: Fetch driver sources
+        if: env.SRC_REPOS_TOKEN != ''
+        run: |
+          fetch() {
+            git init -q "$3"
+            git -C "$3" remote add origin "https://x-access-token:${SRC_REPOS_TOKEN}@github.com/$1.git"
+            git -C "$3" sparse-checkout set drivers tools
+            git -C "$3" fetch -q --depth 1 --filter=blob:none origin "$2"
+            git -C "$3" checkout -q FETCH_HEAD
+          }
+          fetch "$WDDM_MALI_REPO" "$WDDM_MALI_REF" "$RUNNER_TEMP/wddm-mali"
+          fetch "$WOA_REPO" "$WOA_REF" "$RUNNER_TEMP/woa"
+
+      - name: Check names and defaults against driver sources
+        if: env.SRC_REPOS_TOKEN != ''
+        run: >
+          python3 tools/check_settings.py data/settings.json
+          --wddm-mali "$RUNNER_TEMP/wddm-mali"
+          --woa "$RUNNER_TEMP/woa"

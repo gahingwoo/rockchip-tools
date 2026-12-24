@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Runtime.Versioning;
+using Microsoft.Win32;
+using RockchipTools.Core;
+
+namespace RockchipTools.Platform;
+
+[SupportedOSPlatform("windows")]
+public sealed class WindowsRegistry : IRegistry
+{
+    public uint? ReadDword(string key, string name)
+    {
+        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        object? v = k?.GetValue(name);
+        return v is int i ? unchecked((uint)i) : (uint?)null;
+    }
+
+    public string? ReadString(string key, string name)
+    {
+        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        return k?.GetValue(name) as string;
+    }
+
+    public void WriteDword(string key, string name, uint value)
+    {
+        using RegistryKey k = Registry.LocalMachine.CreateSubKey(key, true);
+        k.SetValue(name, unchecked((int)value), RegistryValueKind.DWord);
+    }
+
+    public void DeleteValue(string key, string name)
+    {
+        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key, true);
+        k?.DeleteValue(name, false);
+    }
+
+    public IReadOnlyList<string> ValueNames(string key)
+    {
+        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        return k == null ? Array.Empty<string>() : k.GetValueNames();
+    }
+
+    public IReadOnlyList<string> SubKeyNames(string key)
+    {
+        using RegistryKey? k = Registry.LocalMachine.OpenSubKey(key);
+        return k == null ? Array.Empty<string>() : k.GetSubKeyNames();
+    }
+}

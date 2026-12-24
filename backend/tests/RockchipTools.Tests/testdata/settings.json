@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "settings": [
+    {
+      "id": "gpu.hdmi_extend",
+      "page": "display",
+      "driver": "maliwddm",
+      "registry": { "location": "device_parameters", "path": "", "value": "HdmiExtend", "type": "dword" },
+      "type": "bool",
+      "values": [ { "value": 0, "en": "Off", "zh": "关" }, { "value": 1, "en": "On", "zh": "开" } ],
+      "chips": [ "rk3588" ],
+      "defaults": [
+        { "chips": [ "rk3588" ], "min_build": 0, "max_build": 22631, "value": 1 },
+        { "chips": [ "rk3588" ], "min_build": 22632, "max_build": null, "value": 0 }
+      ],
+      "restart": "device",
+      "experimental": false,
+      "title": { "en": "Extend to HDMI", "zh": "扩展到 HDMI" },
+      "description": { "en": "Test entry.", "zh": "测试项。" }
+    },
+    {
+      "id": "npu.mode",
+      "page": "npu",
+      "driver": "testnpu",
+      "registry": { "location": "service_parameters", "path": "", "value": "Mode", "type": "dword" },
+      "type": "enum",
+      "values": [ { "value": 0, "en": "A", "zh": "甲" }, { "value": 2, "en": "B", "zh": "乙" } ],
+      "chips": [ "rk3576", "rk3588" ],
+      "defaults": [
+        { "chips": [ "rk3576" ], "min_build": 0, "max_build": null, "value": 2 },
+        { "chips": [ "rk3588" ], "min_build": 0, "max_build": null, "value": 0 }
+      ],
+      "restart": "reboot",
+      "experimental": true,
+      "title": { "en": "Mode", "zh": "模式" },
+      "description": { "en": "", "zh": "" }
+    },
+    {
+      "id": "test.level",
+      "page": "test",
+      "registry": { "location": "hklm", "path": "SOFTWARE\\RockchipToolsTest", "value": "Level", "type": "dword" },
+      "type": "int",
+      "min": 0,
+      "max": 10,
+      "chips": [],
+      "defaults": [ { "chips": [], "min_build": 0, "max_build": null, "value": 5 } ],
+      "restart": "none",
+      "title": { "en": "Level", "zh": "级别" },
+      "description": { "en": "", "zh": "" }
+    }
+  ]
+}

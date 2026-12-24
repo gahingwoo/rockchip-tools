@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>rktools-helper</AssemblyName>
+    <RootNamespace>RockchipTools.Helper</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../RockchipTools.Core/RockchipTools.Core.csproj" />
+    <Compile Include="../Shared/WindowsRegistry.cs" Link="Shared/WindowsRegistry.cs" />
+  </ItemGroup>
+</Project>

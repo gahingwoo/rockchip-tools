@@ -1,0 +1,702 @@
+{
+ "schema": 1,
+ "settings": [
+  {
+   "id": "gpu.hdmi_extend",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "HdmiExtend",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 1
+    }
+   ],
+   "restart": "reboot",
+   "experimental": false,
+   "title": {
+    "en": "Extend to HDMI",
+    "zh": "扩展到 HDMI"
+   },
+   "description": {
+    "en": "Use the built-in screen and an HDMI monitor as separate displays.",
+    "zh": "小屏和 HDMI 显示器作为两个独立的屏幕使用。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/hpd.c",
+    "symbol": "HdmiExtend"
+   }
+  },
+  {
+   "id": "gpu.late_hdmi",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "Rk3588LateHdmi",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 1
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "HDMI plugged in after start",
+    "zh": "开机后再插 HDMI"
+   },
+   "description": {
+    "en": "Show a picture on an HDMI monitor that is connected after Windows has started.",
+    "zh": "Windows 启动后才接上的 HDMI 显示器也能显示画面。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/hdmi.c",
+    "symbol": "Rk3588LateHdmi"
+   }
+  },
+  {
+   "id": "gpu.usbc_dp",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "UsbcDp",
+    "type": "dword"
+   },
+   "type": "enum",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    },
+    {
+     "value": 2,
+     "en": "On, with hot plug",
+     "zh": "开，支持热插拔"
+    }
+   ],
+   "chips": [
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": false,
+   "title": {
+    "en": "USB-C display output",
+    "zh": "USB-C 显示输出"
+   },
+   "description": {
+    "en": "Send a picture to a monitor connected to the USB-C port.",
+    "zh": "向接在 USB-C 口上的显示器输出画面。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/hpd.c",
+    "symbol": "UsbcDp"
+   }
+  },
+  {
+   "id": "gpu.display_off_signal",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "DisplayOffSignal",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "Let the monitor sleep",
+    "zh": "让显示器休眠"
+   },
+   "description": {
+    "en": "Stop the video signal when Windows turns the screen off, so the monitor can sleep.",
+    "zh": "Windows 关闭屏幕时停止输出信号，显示器可以进入休眠。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/hpd.c",
+    "symbol": "DisplayOffSignal"
+   }
+  },
+  {
+   "id": "gpu.hdmi_10bit",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "Hdmi10Bit",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "HDMI 10-bit output",
+    "zh": "HDMI 10 位输出"
+   },
+   "description": {
+    "en": "Send 10-bit colour to an HDMI monitor that supports it.",
+    "zh": "向支持的 HDMI 显示器输出 10 位色彩。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/hpd.c",
+    "symbol": "Hdmi10Bit"
+   }
+  },
+  {
+   "id": "gpu.ddc_ci",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "DdcCi",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "Monitor brightness control",
+    "zh": "显示器亮度调节"
+   },
+   "description": {
+    "en": "Change the brightness of a monitor that supports DDC/CI from Windows.",
+    "zh": "在 Windows 里调节支持 DDC/CI 的显示器的亮度。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/ddcci.c",
+    "symbol": "DdcCi"
+   }
+  },
+  {
+   "id": "gpu.hw_cursor",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "HwCursor",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "Hardware mouse pointer",
+    "zh": "硬件鼠标指针"
+   },
+   "description": {
+    "en": "Draw the mouse pointer with the display hardware.",
+    "zh": "由显示硬件绘制鼠标指针。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/vop2x.c",
+    "symbol": "HwCursor"
+   }
+  },
+  {
+   "id": "gpu.vop_gamma",
+   "page": "display",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "VopGamma",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "Hardware colour adjustment",
+    "zh": "硬件颜色调节"
+   },
+   "description": {
+    "en": "Apply Night light and colour calibration in the display hardware.",
+    "zh": "夜间模式和颜色校准由显示硬件完成。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/vop2x.c",
+    "symbol": "VopGamma"
+   }
+  },
+  {
+   "id": "gpu.video_decode",
+   "page": "video_ai",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "UmdVideo",
+    "type": "dword"
+   },
+   "type": "enum",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 2,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 2
+    }
+   ],
+   "restart": "reboot",
+   "experimental": false,
+   "title": {
+    "en": "Hardware video decoding",
+    "zh": "视频硬件解码"
+   },
+   "description": {
+    "en": "Decode video with the hardware decoder.",
+    "zh": "用硬件解码器解码视频。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/adapter.c",
+    "symbol": "UmdVideo"
+   }
+  },
+  {
+   "id": "gpu.video_av1",
+   "page": "video_ai",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "UmdVideoAv1",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 1
+    }
+   ],
+   "restart": "reboot",
+   "experimental": false,
+   "title": {
+    "en": "AV1 hardware decoding",
+    "zh": "AV1 硬件解码"
+   },
+   "description": {
+    "en": "Decode AV1 video with the hardware decoder.",
+    "zh": "用硬件解码器解码 AV1 视频。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/adapter.c",
+    "symbol": "UmdVideoAv1"
+   }
+  },
+  {
+   "id": "gpu.video_10bit",
+   "page": "video_ai",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "UmdVideo10Bit",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": false,
+   "title": {
+    "en": "10-bit video decoding",
+    "zh": "10 位视频解码"
+   },
+   "description": {
+    "en": "Decode 10-bit HEVC and AV1 video with the hardware decoder.",
+    "zh": "用硬件解码器解码 10 位 HEVC 和 AV1 视频。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/adapter.c",
+    "symbol": "UmdVideo10Bit"
+   }
+  },
+  {
+   "id": "gpu.video_processor",
+   "page": "video_ai",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "UmdVideoProcessor",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3566",
+    "rk3576",
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3566",
+      "rk3576",
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "Video processor",
+    "zh": "视频处理器"
+   },
+   "description": {
+    "en": "Scale, rotate and blend video on the GPU.",
+    "zh": "由 GPU 完成视频的缩放、旋转和混合。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/adapter.c",
+    "symbol": "UmdVideoProcessor"
+   }
+  },
+  {
+   "id": "gpu.vulkan",
+   "page": "graphics",
+   "driver": "maliwddm",
+   "registry": {
+    "location": "device_parameters",
+    "path": "",
+    "value": "G610Vulkan",
+    "type": "dword"
+   },
+   "type": "bool",
+   "values": [
+    {
+     "value": 0,
+     "en": "Off",
+     "zh": "关"
+    },
+    {
+     "value": 1,
+     "en": "On",
+     "zh": "开"
+    }
+   ],
+   "chips": [
+    "rk3588"
+   ],
+   "defaults": [
+    {
+     "chips": [
+      "rk3588"
+     ],
+     "min_build": 0,
+     "max_build": null,
+     "value": 0
+    }
+   ],
+   "restart": "reboot",
+   "experimental": true,
+   "title": {
+    "en": "Vulkan",
+    "zh": "Vulkan 支持"
+   },
+   "description": {
+    "en": "Let programs use the GPU through Vulkan.",
+    "zh": "允许程序通过 Vulkan 使用 GPU。"
+   },
+   "source": {
+    "repo": "wddm-mali",
+    "file": "drivers/maliwddm/command.c",
+    "symbol": "G610Vulkan"
+   }
+  }
+ ]
+}

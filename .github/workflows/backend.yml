@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: backend
+
+on:
+  push:
+    paths: ["backend/**", "data/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "data/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: SPDX headers
+        shell: bash
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            if ! head -n 1 "$f" | grep -q "SPDX-License-Identifier: GPL-2.0-only"; then
+              echo "missing SPDX header: $f"
+              bad=1
+            fi
+          done < <(find backend -name '*.cs' -not -path '*/bin/*' -not -path '*/obj/*')
+          exit $bad
+      - name: Test
+        run: dotnet test backend/RockchipTools.sln -c Release
