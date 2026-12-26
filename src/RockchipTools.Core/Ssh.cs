@@ -3,6 +3,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
 

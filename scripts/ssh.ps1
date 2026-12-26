@@ -76,7 +76,7 @@ function Protect-File([string]$file) {
 # Whether sshd takes the configuration; what it says goes to $script:said.
 function Test-Config {
     $ErrorActionPreference = 'Continue'
-    $script:said = (& (Get-SshdExe) -t -f $Config 2>&1 | Out-String).Trim()
+    $script:said = (& (Get-SshdExe) -t -f $Config 2>&1 | ForEach-Object { "$_".Trim() }) -join " "
     $LASTEXITCODE -eq 0
 }
 function Repair-Files {
