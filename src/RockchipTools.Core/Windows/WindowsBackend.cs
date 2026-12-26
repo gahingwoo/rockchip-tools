@@ -13,11 +13,6 @@ namespace RockchipTools.Core;
 public sealed class WindowsBackend : IToolBackend, IDisposable
 {
     private const string Zones = @"\Thermal Zone Information(*)\High Precision Temperature";
-    private const string CpuLoad = @"\Processor(*)\% Processor Time";
-    private const string CpuClock = @"\Processor Information(*)\Processor Frequency";
-    private const string GpuBusy = @"\RK3576 GPU(*)\% busy";
-    private const string GpuClock = @"\RK3576 GPU(*)\Clock (MHz)";
-    private const string NpuBusy = @"\RK3576 NPU(*)\% Busy Time";
 
     private readonly Machine _machine;
     private readonly AppLayout? _layout;
@@ -117,7 +112,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     {
         if (_counters is null)
         {
-            _counters = new Counters(Zones, CpuLoad, CpuClock, GpuBusy, GpuClock, NpuBusy);
+            _counters = new Counters(Zones);
             Thread.Sleep(200);
         }
         _counters.Collect();
@@ -139,28 +134,6 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
                 Place = ZoneNames.PlaceOf(_machine.Soc, name),
             };
         }).ToList();
-
-    // "0,3" is core 3 of group 0. The lines keep their order when clocks change.
-    private static int CoreOf(string instance) =>
-        int.TryParse(instance[(instance.IndexOf(',') + 1)..], out var n) ? n : int.MaxValue;
-
-    public Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default) => Task.Run(() =>
-    {
-        lock (_countersGate)
-        {
-            var c = Collected();
-            double? One(string path) => c.Read(path) is { Count: > 0 } l ? l.Max(x => x.Value) : null;
-            var clocks = c.Read(CpuClock).Where(x => !x.Instance.Contains("_Total", StringComparison.Ordinal)).ToList();
-            // Cores that run at the same clock now are shown as one line.
-            var clusters = clocks.GroupBy(x => Math.Round(x.Value)).OrderBy(g => g.Min(x => CoreOf(x.Instance))).Select(g =>
-                new ClusterSample("CPU " + string.Join(", ", g.Select(x => x.Instance[(x.Instance.IndexOf(',') + 1)..])
-                    .OrderBy(s => s.Length).ThenBy(s => s, StringComparer.Ordinal)), (long)(g.Key * 1_000_000))).ToList();
-            var load = c.Read(CpuLoad).Where(x => x.Instance == "_Total").Select(x => (double?)x.Value).FirstOrDefault();
-            return new MonitorSample(Zone(c), new CpuSample(load, clusters),
-                new DeviceSample(One(GpuBusy), One(GpuClock) is double mhz and > 0 ? (long)(mhz * 1_000_000) : null),
-                new DeviceSample(One(NpuBusy), null));
-        }
-    }, ct);
 
     // A report and the logs of the installers and of this program, in one zip
     // on the user's desktop.

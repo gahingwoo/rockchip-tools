@@ -29,8 +29,9 @@ public partial class App : Application
     public App()
     {
         UnhandledException += (_, e) => ErrorLog.Write(e.Exception);
-        // --lang zh-Hans or en-US: another language than the one of Windows.
-        if (Option("--lang") is string language)
+        // --lang zh-Hans or en-US, or the choice of the user: another language
+        // than the one of Windows.
+        if ((Option("--lang") ?? new LanguageChoice(ErrorLog.Folder).Read()) is string language)
             Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = language;
         InitializeComponent();
     }

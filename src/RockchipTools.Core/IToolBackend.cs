@@ -9,7 +9,6 @@ namespace RockchipTools.Core;
 public interface IToolBackend
 {
     Task<Overview> GetOverviewAsync(CancellationToken ct = default);
-    Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default);
 
     // The monitor in the tray and on the desktop. Null: it is not installed.
     Task<MonitorOptions?> GetMonitorOptionsAsync(CancellationToken ct = default);

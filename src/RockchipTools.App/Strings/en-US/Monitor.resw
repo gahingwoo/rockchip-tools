@@ -17,53 +17,13 @@
     <value>Monitor</value>
   </data>
   <data name="ErrorBar.Title" xml:space="preserve">
-    <value>The readings could not be read</value>
-  </data>
-  <data name="NotAvailable.Text" xml:space="preserve">
-    <value>Not available</value>
-  </data>
-  <data name="TemperaturesHeader.Text" xml:space="preserve">
-    <value>Temperatures</value>
-  </data>
-  <data name="CpuHeader.Text" xml:space="preserve">
-    <value>Processor</value>
-  </data>
-  <data name="GpuHeader.Text" xml:space="preserve">
-    <value>Graphics</value>
-  </data>
-  <data name="NpuHeader.Text" xml:space="preserve">
-    <value>Neural processor</value>
-  </data>
-  <data name="LoadLabel.Text" xml:space="preserve">
-    <value>Load</value>
-  </data>
-  <data name="GpuLoadLabel.Text" xml:space="preserve">
-    <value>Load</value>
-  </data>
-  <data name="NpuLoadLabel.Text" xml:space="preserve">
-    <value>Load</value>
-  </data>
-  <data name="GpuClockLabel.Text" xml:space="preserve">
-    <value>Clock</value>
-  </data>
-  <data name="ClustersLabel.Text" xml:space="preserve">
-    <value>Core clocks</value>
-  </data>
-  <data name="CpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Processor load</value>
-  </data>
-  <data name="GpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Graphics load</value>
-  </data>
-  <data name="NpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Neural processor load</value>
+    <value>The settings could not be read or saved</value>
   </data>
   <data name="ErrorText" xml:space="preserve">
     <value>Try again. If it stays, collect diagnostics on the Help page. ({0})</value>
   </data>
-  <data name="NoTemperatures.Text" xml:space="preserve"><value>This computer reports no temperatures.</value></data>
-  <data name="OptionsHeader.Text" xml:space="preserve"><value>Monitor in the tray and on the desktop</value></data>
   <data name="OptionsIntro.Text" xml:space="preserve"><value>The number in the tray is the highest temperature. The small view shows load, clocks and temperatures. Changes work at once.</value></data>
+  <data name="Missing.Text" xml:space="preserve"><value>The monitor is not installed. Run the setup of Rockchip Tools again to get it.</value></data>
   <data name="Place.Header" xml:space="preserve"><value>Small view</value></data>
   <data name="PlaceDesktop.Content" xml:space="preserve"><value>On the desktop</value></data>
   <data name="PlaceOnTop.Content" xml:space="preserve"><value>Always on top</value></data>

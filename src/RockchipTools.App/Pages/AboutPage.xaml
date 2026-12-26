@@ -13,7 +13,18 @@
         <StackPanel Padding="24" Spacing="12">
             <TextBlock x:Uid="/About/Title" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" />
 
-            <StackPanel Orientation="Horizontal" Spacing="16">
+            <ComboBox x:Name="LanguageBox" x:Uid="/About/Language" MinWidth="280" SelectionChanged="OnLanguageChanged">
+                <ComboBoxItem x:Uid="/About/LanguageSystem" />
+                <ComboBoxItem Content="English" Tag="en-US" />
+                <ComboBoxItem Content="简体中文" Tag="zh-Hans" />
+            </ComboBox>
+            <InfoBar x:Name="LanguageNote" x:Uid="/About/LanguageNote" Severity="Informational" IsClosable="False" IsOpen="False">
+                <InfoBar.ActionButton>
+                    <Button x:Uid="/About/RestartButton" Click="OnRestartClick" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,12,0,0">
                 <Image Source="ms-appx:///rockchip-tools.png" Width="64" Height="64" AutomationProperties.AccessibilityView="Raw" />
                 <StackPanel VerticalAlignment="Center" Spacing="4">
                     <TextBlock Text="Rockchip Tools" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />

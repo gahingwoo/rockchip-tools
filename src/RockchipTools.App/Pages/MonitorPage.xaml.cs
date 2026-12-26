@@ -14,7 +14,7 @@ public sealed partial class MonitorPage : Page
 
     public MonitorViewModel ViewModel { get; }
 
-    public Visibility Without(bool has) => has ? Visibility.Collapsed : Visibility.Visible;
+    public bool HasError(string? code) => code is not null;
 
     public string ErrorText(string? code) =>
         code is null ? "" : string.Format(Texts.Of("Monitor").GetString("ErrorText"), code);
@@ -23,8 +23,6 @@ public sealed partial class MonitorPage : Page
     {
         ViewModel = new MonitorViewModel(App.Backend);
         InitializeComponent();
-        ViewModel.Placeholder = NotAvailable.Text;
-        ViewModel.ZoneTexts = new PageTexts(Texts.Of("Zones"));
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -40,7 +38,6 @@ public sealed partial class MonitorPage : Page
         _timer.Start();
         await ViewModel.LoadOptionsAsync();
         ShowOptions();
-        await ViewModel.SampleAsync();
     }
 
     private bool _showingOptions;
@@ -81,7 +78,7 @@ public sealed partial class MonitorPage : Page
 
     private async void OnTick(DispatcherQueueTimer sender, object args)
     {
-        await ViewModel.SampleAsync();
+        // The menu of the monitor itself changes the same settings.
         if (!Place.IsDropDownOpen && !ViewModel.IsBusy && await ViewModel.RefreshOptionsAsync()) ShowOptions();
     }
 }

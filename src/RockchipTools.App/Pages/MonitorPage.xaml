@@ -2,21 +2,7 @@
 <Page
     x:Class="RockchipTools.App.Pages.MonitorPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="using:RockchipTools.Core.ViewModels">
-
-    <Page.Resources>
-        <DataTemplate x:Key="RowTemplate" x:DataType="vm:DisplayRow">
-            <Grid ColumnSpacing="16" Padding="0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="3*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{x:Bind Name}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" />
-            </Grid>
-        </DataTemplate>
-    </Page.Resources>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <!-- From the left, up to 960 wide. MaxWidth on the panel centres it, and it ends up off the window. -->
@@ -27,73 +13,16 @@
         <StackPanel Padding="24" Spacing="12">
             <TextBlock x:Uid="/Monitor/Title" AutomationProperties.HeadingLevel="Level1" Style="{StaticResource TitleTextBlockStyle}" />
 
-            <TextBlock x:Name="NotAvailable" x:Uid="/Monitor/NotAvailable" Visibility="Collapsed" />
+            <TextBlock x:Uid="/Monitor/OptionsIntro" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
             <InfoBar x:Uid="/Monitor/ErrorBar" Severity="Error" IsClosable="False"
-                     IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     IsOpen="{x:Bind HasError(ViewModel.ErrorCode), Mode=OneWay}"
                      Message="{x:Bind ErrorText(ViewModel.ErrorCode), Mode=OneWay}" />
-
-            <TextBlock x:Uid="/Monitor/TemperaturesHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <TextBlock x:Uid="/Monitor/NoTemperatures" TextWrapping="Wrap"
-                       Visibility="{x:Bind Without(ViewModel.HasTemperatures), Mode=OneWay}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Temperatures, Mode=OneWay}"
-                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
-
-            <TextBlock x:Uid="/Monitor/CpuHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <Grid ColumnSpacing="16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="3*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Uid="/Monitor/LoadLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CpuLoadText, Mode=OneWay}" />
-            </Grid>
-            <ProgressBar x:Uid="/Monitor/CpuLoadBar" Minimum="0" Maximum="100"
-                         Value="{x:Bind ViewModel.CpuLoad, Mode=OneWay}" />
-            <TextBlock x:Uid="/Monitor/ClustersLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Clusters, Mode=OneWay}"
-                          ItemTemplate="{StaticResource RowTemplate}" IsTabStop="False" />
-
-            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.HasGpu, Mode=OneWay}">
-                <TextBlock x:Uid="/Monitor/GpuHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <Grid ColumnSpacing="16" RowSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="3*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock x:Uid="/Monitor/GpuLoadLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.GpuLoadText, Mode=OneWay}" />
-                    <TextBlock x:Uid="/Monitor/GpuClockLabel" Grid.Row="1"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.GpuClock, Mode=OneWay}" />
-                </Grid>
-                <ProgressBar x:Uid="/Monitor/GpuLoadBar" Minimum="0" Maximum="100"
-                             Value="{x:Bind ViewModel.GpuLoad, Mode=OneWay}" />
-            </StackPanel>
-
-            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.HasNpu, Mode=OneWay}">
-                <TextBlock x:Uid="/Monitor/NpuHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <Grid ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="3*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Uid="/Monitor/NpuLoadLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.NpuLoadText, Mode=OneWay}" />
-                </Grid>
-                <ProgressBar x:Uid="/Monitor/NpuLoadBar" Minimum="0" Maximum="100"
-                             Value="{x:Bind ViewModel.NpuLoad, Mode=OneWay}" />
-            </StackPanel>
+            <TextBlock x:Uid="/Monitor/Missing" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.IsMissing, Mode=OneWay}" />
 
             <!-- rk-monitor.exe follows a change within a second. -->
-            <StackPanel Spacing="12" Margin="0,12,0,0" Visibility="{x:Bind ViewModel.HasOptions, Mode=OneWay}">
-                <TextBlock x:Uid="/Monitor/OptionsHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock x:Uid="/Monitor/OptionsIntro" TextWrapping="Wrap"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasOptions, Mode=OneWay}">
                 <ComboBox x:Name="Place" x:Uid="/Monitor/Place" MinWidth="280" SelectionChanged="OnPlaceChanged">
                     <ComboBoxItem x:Uid="/Monitor/PlaceDesktop" />
                     <ComboBoxItem x:Uid="/Monitor/PlaceOnTop" />

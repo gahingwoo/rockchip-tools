@@ -13,9 +13,13 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Title.Text" xml:space="preserve"><value>About</value></data>
+  <data name="Title.Text" xml:space="preserve"><value>Settings and about</value></data>
   <data name="VersionText" xml:space="preserve"><value>Version {0}</value></data>
   <data name="What.Text" xml:space="preserve"><value>The state of a Rockchip board with Windows, its updates and fixes: TaishanPi 1M, 3M and 4M, ArmSoM CM5-IO and Radxa ROCK 4D.</value></data>
+  <data name="Language.Header" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageSystem.Content" xml:space="preserve"><value>Same as Windows</value></data>
+  <data name="LanguageNote.Message" xml:space="preserve"><value>The language changes when Rockchip Tools starts again.</value></data>
+  <data name="RestartButton.Content" xml:space="preserve"><value>Start it again</value></data>
   <data name="ProjectHeader.Text" xml:space="preserve"><value>Project</value></data>
   <data name="SourceLink.Content" xml:space="preserve"><value>Source code of this program</value></data>
   <data name="DriversLink.Content" xml:space="preserve"><value>Windows drivers (woa-rockchip)</value></data>

@@ -13,9 +13,13 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Title.Text" xml:space="preserve"><value>关于</value></data>
+  <data name="Title.Text" xml:space="preserve"><value>设置和关于</value></data>
   <data name="VersionText" xml:space="preserve"><value>版本 {0}</value></data>
   <data name="What.Text" xml:space="preserve"><value>查看装了 Windows 的 Rockchip 板子的状态、更新和修复。支持泰山派 1M、3M、4M，ArmSoM CM5-IO 和 Radxa ROCK 4D。</value></data>
+  <data name="Language.Header" xml:space="preserve"><value>语言</value></data>
+  <data name="LanguageSystem.Content" xml:space="preserve"><value>和 Windows 一样</value></data>
+  <data name="LanguageNote.Message" xml:space="preserve"><value>重新启动 Rockchip Tools 后，语言才会改变。</value></data>
+  <data name="RestartButton.Content" xml:space="preserve"><value>重新启动</value></data>
   <data name="ProjectHeader.Text" xml:space="preserve"><value>项目</value></data>
   <data name="SourceLink.Content" xml:space="preserve"><value>这个程序的源代码</value></data>
   <data name="DriversLink.Content" xml:space="preserve"><value>Windows 驱动（woa-rockchip）</value></data>

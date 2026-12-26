@@ -23,17 +23,6 @@ public sealed record Overview(
     IReadOnlyList<TemperatureReading> Temperatures,
     IReadOnlyList<DiskInfo> Disks);
 
-public sealed record ClusterSample(string Name, long? FreqHz);
-public sealed record CpuSample(double? LoadPercent, IReadOnlyList<ClusterSample> Clusters);
-// Both null: the board has none, or its driver gives no numbers.
-public sealed record DeviceSample(double? LoadPercent, long? FreqHz);
-
-public sealed record MonitorSample(
-    IReadOnlyList<TemperatureReading> Temperatures,
-    CpuSample Cpu,
-    DeviceSample Gpu,
-    DeviceSample Npu);
-
 public sealed record BackendError(string Code, string Message);
 
 public sealed class BackendException(BackendError error) : Exception(error.Message)

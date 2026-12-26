@@ -18,16 +18,6 @@ public static class ValueFormat
             ? (m / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " \u00B0C"
             : null;
 
-    public static string? Frequency(long? hz) =>
-        hz is long h
-            ? (h / 1000000.0).ToString("0", CultureInfo.InvariantCulture) + " MHz"
-            : null;
-
-    public static string? Percent(double? value) =>
-        value is double v
-            ? v.ToString("0", CultureInfo.InvariantCulture) + " %"
-            : null;
-
     public static string Bytes(long bytes) =>
         (bytes / 1073741824.0).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
 }

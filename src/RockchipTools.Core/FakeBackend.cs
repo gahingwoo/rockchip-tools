@@ -37,21 +37,6 @@ public sealed class FakeBackend : IToolBackend
 
     public UpdateResult? InstallResult { get; set; }
 
-    public MonitorSample Monitor { get; set; } = new(
-        new List<TemperatureReading>
-        {
-            new("TZ00", "TZ00", 48500) { Place = "soc_center" },
-            new("TZ01", "TZ01", 51000) { Place = "big" },
-            new("TZ02", "TZ02", 47000) { Place = "little" },
-        },
-        new CpuSample(12.5, new List<ClusterSample>
-        {
-            new("CPU 0, 1, 2, 3", 1416000000),
-            new("CPU 4, 5, 6, 7", 2208000000),
-        }),
-        new DeviceSample(3.0, 400000000),
-        new DeviceSample(41.0, null));
-
     public string LogsPath { get; set; } = @"C:\Users\user\Desktop\Rockchip-diagnostics-20261224-093000.zip";
 
     public BackendError? FailWith { get; set; }
@@ -65,9 +50,6 @@ public sealed class FakeBackend : IToolBackend
 
     public Task<Overview> GetOverviewAsync(CancellationToken ct = default)
     { Enter("overview"); return Task.FromResult(Overview); }
-
-    public Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default)
-    { Enter("monitor"); return Task.FromResult(Monitor); }
 
     public FixOffer Fixes { get; set; } = new(true, true);
     public WifiReport? WifiCheck { get; set; } = new("needs-fix", false, ["files-missing", "device-error"], "");

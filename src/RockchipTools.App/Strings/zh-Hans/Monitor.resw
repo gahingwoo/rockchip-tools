@@ -17,53 +17,13 @@
     <value>监视</value>
   </data>
   <data name="ErrorBar.Title" xml:space="preserve">
-    <value>无法读取数据</value>
-  </data>
-  <data name="NotAvailable.Text" xml:space="preserve">
-    <value>不可用</value>
-  </data>
-  <data name="TemperaturesHeader.Text" xml:space="preserve">
-    <value>温度</value>
-  </data>
-  <data name="CpuHeader.Text" xml:space="preserve">
-    <value>处理器</value>
-  </data>
-  <data name="GpuHeader.Text" xml:space="preserve">
-    <value>图形处理器</value>
-  </data>
-  <data name="NpuHeader.Text" xml:space="preserve">
-    <value>神经网络处理器</value>
-  </data>
-  <data name="LoadLabel.Text" xml:space="preserve">
-    <value>负载</value>
-  </data>
-  <data name="GpuLoadLabel.Text" xml:space="preserve">
-    <value>负载</value>
-  </data>
-  <data name="NpuLoadLabel.Text" xml:space="preserve">
-    <value>负载</value>
-  </data>
-  <data name="GpuClockLabel.Text" xml:space="preserve">
-    <value>频率</value>
-  </data>
-  <data name="ClustersLabel.Text" xml:space="preserve">
-    <value>核心频率</value>
-  </data>
-  <data name="CpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>处理器负载</value>
-  </data>
-  <data name="GpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>图形处理器负载</value>
-  </data>
-  <data name="NpuLoadBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>神经网络处理器负载</value>
+    <value>无法读取或保存设置</value>
   </data>
   <data name="ErrorText" xml:space="preserve">
     <value>请重试。如果仍然不行，请在“帮助”页收集诊断信息。（{0}）</value>
   </data>
-  <data name="NoTemperatures.Text" xml:space="preserve"><value>这台电脑没有温度数据。</value></data>
-  <data name="OptionsHeader.Text" xml:space="preserve"><value>托盘和桌面上的监视器</value></data>
   <data name="OptionsIntro.Text" xml:space="preserve"><value>托盘里的数字是最高温度。小窗口显示占用、频率和温度。改动马上生效。</value></data>
+  <data name="Missing.Text" xml:space="preserve"><value>没有安装监视器。重新运行 Rockchip Tools 的安装程序就会装上。</value></data>
   <data name="Place.Header" xml:space="preserve"><value>小窗口</value></data>
   <data name="PlaceDesktop.Content" xml:space="preserve"><value>放在桌面上</value></data>
   <data name="PlaceOnTop.Content" xml:space="preserve"><value>总在最前面</value></data>

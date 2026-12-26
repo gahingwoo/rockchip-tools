@@ -91,6 +91,17 @@ Compare each file with the SHA-256 on the release page.
 - **Collect diagnostics** saves one zip on the desktop. Nothing is sent. Look at
   it before you publish it: it can hold device names and serial numbers.
 
+## Monitor page
+
+It has the settings of the monitor: where the small view is, whether clicks go
+through it, headphones, start with Windows. The readings are in the monitor
+itself.
+
+## Language
+
+*Settings and about* at the bottom left: the language of Windows, English or
+Simplified Chinese. It changes when the program starts again.
+
 ## Monitor
 
 It starts at sign-in. Right-click its icon in the tray for the settings: on the

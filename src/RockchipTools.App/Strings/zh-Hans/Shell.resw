@@ -10,7 +10,7 @@
   <data name="NavMonitor.Content" xml:space="preserve"><value>监视</value></data>
   <data name="NavSsh.Content" xml:space="preserve"><value>SSH</value></data>
   <data name="NavHelp.Content" xml:space="preserve"><value>帮助</value></data>
-  <data name="NavAbout.Content" xml:space="preserve"><value>关于</value></data>
+  <data name="NavAbout.Content" xml:space="preserve"><value>设置和关于</value></data>
   <data name="Language" xml:space="preserve"><value>zh-Hans</value></data>
   <data name="DemoTitle" xml:space="preserve"><value>Rockchip Tools（虚构数据）</value></data>
 </root>
