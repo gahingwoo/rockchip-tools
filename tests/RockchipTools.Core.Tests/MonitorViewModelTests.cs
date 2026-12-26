@@ -75,7 +75,7 @@ public class MonitorViewModelTests
 
         for (int i = 0; i < MonitorViewModel.HistoryLimit + 5; i++)
         {
-            backend.Monitor = Sample(i);
+            backend.MonitorSettings = Sample(i);
             await vm.SampleAsync();
         }
 
@@ -108,15 +108,15 @@ public class MonitorViewModelTests
         await vm.LoadOptionsAsync();
         Assert.True(vm.HasOptions);
         await vm.SetOptionsAsync(vm.Options! with { Place = MonitorPlace.OnTop, StartWithWindows = false });
-        Assert.Equal(new MonitorOptions(MonitorPlace.OnTop, false, true, false), backend.Monitor);
+        Assert.Equal(new MonitorOptions(MonitorPlace.OnTop, false, true, false), backend.MonitorSettings);
         Assert.False(await vm.RefreshOptionsAsync());
-        backend.Monitor = backend.Monitor! with { ClickThrough = true };        // the monitor's own menu
+        backend.MonitorSettings = backend.MonitorSettings! with { ClickThrough = true };        // the monitor's own menu
         Assert.True(await vm.RefreshOptionsAsync());
         Assert.True(vm.Options!.ClickThrough);
         await vm.ResetPlaceAsync();
         await vm.ShowMonitorAsync();
         Assert.Equal((1, 1), (backend.MonitorResets, backend.MonitorShows));
-        backend.Monitor = null;
+        backend.MonitorSettings = null;
         await vm.LoadOptionsAsync();
         Assert.False(vm.HasOptions);
     }
