@@ -30,6 +30,11 @@ public interface IToolBackend
     // It asks for rights and shows its result itself.
     Task RunFixScriptAsync(string id, CancellationToken ct = default);
 
+    // cloud/control.json, as last read. Refresh: true when it changed.
+    RemoteControl Control { get; }
+    Task<bool> RefreshControlAsync(CancellationToken ct = default);
+    void CloseNotice();
+
     // Updates. Progress may be reported from any thread.
     Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default);
     Task SetUpdateOptionsAsync(UpdateOptions options, CancellationToken ct = default);

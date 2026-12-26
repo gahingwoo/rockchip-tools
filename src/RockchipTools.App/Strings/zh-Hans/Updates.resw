@@ -288,4 +288,7 @@
   </data>
   <data name="Note_app" xml:space="preserve"><value>包含监视器和命令行工具。</value></data>
   <data name="Note_experimental" xml:space="preserve"><value>对这款芯片的支持仍在开发中。</value></data>
+  <data name="State_Withdrawn" xml:space="preserve"><value>已安装的版本已撤回</value></data>
+  <data name="Withdrawn" xml:space="preserve"><value>版本 {0} 已撤回。{1}</value></data>
+  <data name="Closed" xml:space="preserve"><value>暂时停用。{0}</value></data>
 </root>

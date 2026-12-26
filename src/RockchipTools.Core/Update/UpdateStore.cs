@@ -10,6 +10,8 @@ public sealed class UpdateStore(string folder)
 {
     private string OptionsFile => Path.Combine(folder, "update-options.json");
     private string ListFile => Path.Combine(folder, "last-check.json");
+    private string ControlFile => Path.Combine(folder, "control.json");
+    private string NoticesFile => Path.Combine(folder, "closed-notices.json");
 
     public string Folder { get; } = folder;
     public string Downloads => Path.Combine(Folder, "downloads");
@@ -73,6 +75,27 @@ public sealed class UpdateStore(string folder)
         Write(ListFile, new JsonObject { ["time"] = c.Time, ["signed"] = c.Signed, ["releases"] = list });
     }
 
+    // The control file as it came; it is checked again each time it is read.
+    public byte[]? ReadControl()
+    {
+        try { return File.ReadAllBytes(ControlFile); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public void WriteControl(byte[] file) => Write(ControlFile, file);
+
+    // The notices the user closed, the newest last.
+    public IReadOnlyList<string> ReadClosedNotices() =>
+        Read(NoticesFile) is JsonElement r && r.TryGetProperty("ids", out var ids) && ids.ValueKind == JsonValueKind.Array
+            ? ids.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList() : [];
+
+    public void AddClosedNotice(string id)
+    {
+        var ids = new JsonArray();
+        foreach (var x in ReadClosedNotices().TakeLast(49).Append(id)) ids.Add((JsonNode)JsonValue.Create(x)!);
+        Write(NoticesFile, new JsonObject { ["ids"] = ids });
+    }
+
     // What the driver package of one release holds for this board, so that it
     // is read from the server once only.
     public DriverPackage? ReadPackage(string key)
@@ -115,12 +138,14 @@ public sealed class UpdateStore(string folder)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
-    private void Write(string file, JsonObject o)
+    private void Write(string file, JsonObject o) => Write(file, System.Text.Encoding.UTF8.GetBytes(o.ToJsonString()));
+
+    private void Write(string file, byte[] data)
     {
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(file + ".new", o.ToJsonString());
+            File.WriteAllBytes(file + ".new", data);
             File.Move(file + ".new", file, true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

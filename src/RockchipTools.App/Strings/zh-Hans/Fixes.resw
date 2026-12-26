@@ -53,4 +53,5 @@
     <value>错误：{0}</value>
   </data>
   <data name="SelfTestButton.Content" xml:space="preserve"><value>自检</value></data>
+  <data name="Closed" xml:space="preserve"><value>暂时停用。{0}</value></data>
 </root>

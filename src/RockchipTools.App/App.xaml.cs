@@ -74,6 +74,21 @@ public partial class App : Application
         }
         // At most once a day, and only when the user left it on.
         _ = CheckForUpdatesAsync();
+        _ = WatchControlAsync();
+    }
+
+    // On the thread of the window.
+    public static event Action? ControlChanged;
+
+    // cloud/control.json: now, and again while the window stays open.
+    private static async Task WatchControlAsync()
+    {
+        while (true)
+        {
+            try { if (await Backend.RefreshControlAsync()) ControlChanged?.Invoke(); }
+            catch (Exception e) { ErrorLog.Write(e); }
+            await Task.Delay(TimeSpan.FromHours(4));
+        }
     }
 
     private static async Task CheckForUpdatesAsync()

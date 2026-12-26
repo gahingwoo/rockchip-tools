@@ -19,7 +19,7 @@ public sealed partial class UpdatesPage : Page
 
     public UpdatesPage()
     {
-        ViewModel = s_viewModel ??= new UpdatesViewModel(App.Backend, _texts);
+        ViewModel = s_viewModel ??= new UpdatesViewModel(App.Backend, _texts, Texts.Language);
         InitializeComponent();
         RestartWindowsBar.Message = _texts.Get("RestartWindowsText");
         RestartWindowsButton.Content = _texts.Get("RestartWindowsButton");
@@ -31,7 +31,11 @@ public sealed partial class UpdatesPage : Page
             RolledBackBar.IsOpen = true;
         }
         Loaded += OnLoaded;
-        Unloaded += (_, _) => ViewModel.PropertyChanged -= OnChanged;
+        Unloaded += (_, _) =>
+        {
+            ViewModel.PropertyChanged -= OnChanged;
+            App.ControlChanged -= OnControlChanged;
+        };
     }
 
     public Visibility ShowBusy(bool busy, bool installing) =>
@@ -40,6 +44,7 @@ public sealed partial class UpdatesPage : Page
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged += OnChanged;
+        App.ControlChanged += OnControlChanged;
         ShowError();
         ShowOptions();
         if (!ViewModel.IsBusy) await ViewModel.LoadAsync();
@@ -50,6 +55,8 @@ public sealed partial class UpdatesPage : Page
         if (e.PropertyName == nameof(ViewModel.ErrorCode)) ShowError();
         if (e.PropertyName == nameof(ViewModel.Options)) ShowOptions();
     }
+
+    private async void OnControlChanged() => await ViewModel.ControlChangedAsync();
 
     private void ShowError()
     {

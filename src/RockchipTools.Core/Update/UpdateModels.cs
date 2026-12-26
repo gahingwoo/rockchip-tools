@@ -22,7 +22,11 @@ public enum UpdateStatus
 
 // Note is a code the window has a text for, or null.
 public sealed record UpdateItem(
-    string Id, UpdateStatus Status, string? Installed, string? Available, int Changes, string? Note, string? Link);
+    string Id, UpdateStatus Status, string? Installed, string? Available, int Changes, string? Note, string? Link)
+{
+    // Set when the installed version was withdrawn.
+    public Withdrawn? Withdrawn { get; init; }
+}
 
 // Error is a code. Items are there also when the check failed.
 public sealed record UpdateOverview(IReadOnlyList<UpdateItem> Items, DateTimeOffset? CheckedAt, string? Error)

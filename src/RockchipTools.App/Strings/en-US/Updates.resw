@@ -288,4 +288,7 @@
   </data>
   <data name="Note_app" xml:space="preserve"><value>Includes the monitor and the command line tools.</value></data>
   <data name="Note_experimental" xml:space="preserve"><value>Support for this chip is still in development.</value></data>
+  <data name="State_Withdrawn" xml:space="preserve"><value>The installed version was withdrawn</value></data>
+  <data name="Withdrawn" xml:space="preserve"><value>Version {0} was withdrawn. {1}</value></data>
+  <data name="Closed" xml:space="preserve"><value>Turned off for now. {0}</value></data>
 </root>

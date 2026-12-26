@@ -17,10 +17,16 @@ public sealed partial class OverviewPage : Page
 
     public OverviewPage()
     {
-        ViewModel = new OverviewViewModel(App.Backend);
+        ViewModel = new OverviewViewModel(App.Backend) { Language = Texts.Language };
         InitializeComponent();
         ViewModel.Placeholder = NotAvailable.Text;
         ViewModel.ZoneTexts = new PageTexts(Texts.Of("Zones"));
+        Loaded += (_, _) =>
+        {
+            App.ControlChanged += ViewModel.ControlChanged;
+            ViewModel.ControlChanged();
+        };
+        Unloaded += (_, _) => App.ControlChanged -= ViewModel.ControlChanged;
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -28,6 +34,8 @@ public sealed partial class OverviewPage : Page
         base.OnNavigatedTo(e);
         await ViewModel.LoadAsync();
     }
+
+    private void OnNoticeClose(InfoBar sender, object args) => ViewModel.CloseNotice();
 
     private async void OnRefreshClick(object sender, RoutedEventArgs e)
     {

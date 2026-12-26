@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace RockchipTools.Core.Update;
+
+public sealed record ControlText(string En, string Zh)
+{
+    public string In(string language) => language.StartsWith("zh", StringComparison.Ordinal) ? Zh : En;
+}
+
+// Reason may be empty: a bad text does not bring the version back.
+public sealed record Withdrawn(string Product, ReleaseVersion Version, ControlText Reason);
+
+public sealed record ControlNotice(string Id, ControlText Text, Uri? Link);
+
+// cloud/control.json: what was withdrawn, closed or has to be said after a
+// release (docs/updates.md). It only takes away: there is no way here to offer
+// a file, to name another source or to open something.
+public sealed partial record RemoteControl(
+    IReadOnlyList<Withdrawn> Withdrawn, IReadOnlyDictionary<string, ControlText> Closed, ControlNotice? Notice)
+{
+    public static readonly RemoteControl Empty = new([], new Dictionary<string, ControlText>(), null);
+
+    // tools/check_control.py reads the two lists here.
+    public const string WifiFix = "wifi-fix";
+    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix];
+    private static readonly string[] KnownProducts = [Products.App, Products.Drivers, Products.Charsiu, Products.Firmware];
+
+    private const int MaxEntries = 100;
+    private const int MaxText = 200;
+
+    // Null when it is open.
+    public ControlText? ClosedUpdate(string id) => Closed.GetValueOrDefault("update-" + Products.PackageOf(id));
+
+    // Null for a file that is none. An entry that is wrong or not known to
+    // this version is left out, the others count.
+    public static RemoteControl? Parse(byte[]? json, string appVersion)
+    {
+        if (json is null) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.GetProperty("schema").GetInt32() != 1) return null;
+
+            var withdrawn = new List<Withdrawn>();
+            foreach (var e in Entries(root, "withdrawn"))
+            {
+                if (Text(e, "product") is string p && KnownProducts.Contains(p) && ReleaseVersion.Parse(Text(e, "version")) is ReleaseVersion v)
+                    withdrawn.Add(new Withdrawn(p, v, Texts(e, "reason")));
+            }
+
+            var closed = new Dictionary<string, ControlText>();
+            foreach (var e in Entries(root, "closed"))
+            {
+                if (Text(e, "function") is not string f || !KnownFunctions.Contains(f)) continue;
+                if (e.TryGetProperty("below", out _) &&
+                    (ReleaseVersion.Parse(Text(e, "below")) is not ReleaseVersion below || ReleaseVersion.Parse(appVersion)?.CompareTo(below) >= 0)) continue;
+                closed.TryAdd(f, Texts(e, "reason"));
+            }
+
+            ControlNotice? notice = null;
+            if (root.TryGetProperty("notice", out var n) && n.ValueKind == JsonValueKind.Object &&
+                Text(n, "id") is string id && NoticeId().IsMatch(id) && Texts(n, "text") is { En.Length: > 0 } text)
+                notice = new ControlNotice(id, text, Text(n, "url") is string url && OurPage().IsMatch(url) && !url.Contains("..") ? new Uri(url) : null);
+            return new RemoteControl(withdrawn, closed, notice);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static IEnumerable<JsonElement> Entries(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+            ? v.EnumerateArray().Take(MaxEntries).Where(e => e.ValueKind == JsonValueKind.Object) : [];
+
+    private static string? Text(JsonElement e, string name)
+    {
+        try { return e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null; }
+        // Half a character, written as \ud800.
+        catch (InvalidOperationException) { return null; }
+    }
+
+    // A language that is missing gets the text of the other.
+    private static ControlText Texts(JsonElement e, string name)
+    {
+        if (!e.TryGetProperty(name, out var t) || t.ValueKind != JsonValueKind.Object) return new("", "");
+        string en = OneLine(Text(t, "en")), zh = OneLine(Text(t, "zh-Hans"));
+        return new(en.Length > 0 ? en : zh, zh.Length > 0 ? zh : en);
+    }
+
+    // One line without control and direction characters.
+    private static string OneLine(string? text)
+    {
+        var s = Unseen().Replace(text ?? "", " ").Trim();
+        return string.Concat(s.EnumerateRunes().Take(MaxText));
+    }
+
+    [GeneratedRegex(@"[\p{Cc}\p{Cf}\s]+")]
+    private static partial Regex Unseen();
+
+    [GeneratedRegex(@"^[a-z0-9-]{1,40}\z")]
+    private static partial Regex NoticeId();
+
+    [GeneratedRegex(@"^https://github\.com/gahingwoo/[A-Za-z0-9._/#-]+\z")]
+    private static partial Regex OurPage();
+}
+
+// Asks github.com itself, never a mirror, and keeps the last good copy.
+public sealed class RemoteControlSource
+{
+    public const string Address = UpdateHttp.GitHub + Products.AppRepo + "/releases/download/cloud/control.json";
+    private const int MaxFile = 64 << 10;
+
+    private readonly UpdateHttp _http;
+    private readonly UpdateStore _store;
+    private readonly string _appVersion;
+    private byte[]? _file;
+
+    public RemoteControlSource(UpdateHttp http, UpdateStore store, string appVersion)
+    {
+        (_http, _store, _appVersion) = (http, store, appVersion);
+        _file = store.ReadControl();
+        Current = Read(_file) ?? RemoteControl.Empty;
+    }
+
+    public RemoteControl Current { get; private set; }
+
+    // True when something changed. Without an answer, or with one that cannot
+    // be read, what was known stays.
+    public async Task<bool> RefreshAsync(CancellationToken ct)
+    {
+        byte[]? file;
+        try { file = await _http.GetSmallAsync(new Uri(Address), MaxFile, ct).ConfigureAwait(false); }
+        catch (UpdateException) { return false; }
+        if (Read(file) is not RemoteControl control || (_file is not null && file.AsSpan().SequenceEqual(_file))) return false;
+        _store.WriteControl(_file = file!);
+        Current = control;
+        return true;
+    }
+
+    // For good: this notice does not come back.
+    public void CloseNotice()
+    {
+        if (Current.Notice is not ControlNotice n) return;
+        _store.AddClosedNotice(n.Id);
+        Current = Current with { Notice = null };
+    }
+
+    private RemoteControl? Read(byte[]? file)
+    {
+        var c = RemoteControl.Parse(file, _appVersion);
+        return c?.Notice is ControlNotice n && _store.ReadClosedNotices().Contains(n.Id) ? c with { Notice = null } : c;
+    }
+}

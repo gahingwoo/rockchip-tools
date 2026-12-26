@@ -53,4 +53,5 @@
     <value>Error: {0}</value>
   </data>
   <data name="SelfTestButton.Content" xml:space="preserve"><value>Self-test</value></data>
+  <data name="Closed" xml:space="preserve"><value>Turned off for now. {0}</value></data>
 </root>

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: control
+
+# cloud/control.json as an asset of the release "cloud", where the program
+# reads it (docs/updates.md). That is a pre-release, never "latest", and the
+# program does not take it for a version: it has no package.
+on:
+  push:
+    branches: [main]
+    paths: [cloud/control.json]
+  workflow_dispatch:
+
+concurrency:
+  group: control
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'gahingwoo/rockchip-tools'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: Check it
+        run: python3 tools/check_control.py
+      - name: Publish it, and compare what is published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view cloud -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create cloud -R "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Control file" \
+              --notes "control.json: versions that were withdrawn, functions that are closed, and a notice, read by Rockchip Tools. This is not a version of the program."
+          fi
+          gh release upload cloud cloud/control.json -R "$GITHUB_REPOSITORY" --clobber
+          for i in 1 2 3; do
+            sleep 10
+            curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/cloud/control.json" | cmp - cloud/control.json && exit 0
+          done
+          exit 1

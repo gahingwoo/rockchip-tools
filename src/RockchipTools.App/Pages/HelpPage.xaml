@@ -25,7 +25,7 @@
                     <Button x:Uid="/Fixes/SelfTestButton" MinHeight="40" Tag="selftest" Click="OnScriptClick"
                             Visibility="{x:Bind Fixes.Offer.SelfTest, Mode=OneWay}" />
                 </StackPanel>
-                <local:WifiBar />
+                <local:WifiBar SaysClosed="True" />
             </StackPanel>
 
             <TextBlock x:Uid="/Help/CollectHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
