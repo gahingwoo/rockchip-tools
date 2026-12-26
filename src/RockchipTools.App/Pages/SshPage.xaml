@@ -42,7 +42,7 @@
                 <TextBlock x:Uid="/Ssh/LoginHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <ToggleSwitch x:Name="PasswordSwitch" x:Uid="/Ssh/Password" Toggled="OnPasswordToggled" />
                 <TextBlock x:Uid="/Ssh/KeyIntro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBox x:Name="KeyBox" x:Uid="/Ssh/KeyBox" TextWrapping="Wrap" IsSpellCheckEnabled="False" FontFamily="Consolas"
+                <TextBox x:Name="KeyBox" x:Uid="/Ssh/KeyBox" TextWrapping="Wrap" IsSpellCheckEnabled="False"
                          PlaceholderText="ssh-ed25519 AAAA... name" />
                 <Button x:Name="AddButton" x:Uid="/Ssh/AddKey" MinHeight="40" Click="OnAddClick" />
                 <StackPanel x:Name="KeyList" Spacing="4" />

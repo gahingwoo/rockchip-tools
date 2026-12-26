@@ -11,6 +11,9 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Else an English Windows takes the characters from several fonts, some
+        // of them without a bold one.
+        if (Texts.IsChinese) Nav.Language = "zh-Hans";
         Title = Texts.Of("Shell").GetString(App.IsDemo ? "DemoTitle" : "AppTitle");
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "rockchip-tools.ico"));
         SetSize();
