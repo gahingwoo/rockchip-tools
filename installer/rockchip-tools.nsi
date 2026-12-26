@@ -40,7 +40,7 @@ ShowUninstDetails nevershow
 !endif
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "${__FILEDIR__}\..\resources\icons\rockchip-tools.ico"
+!define MUI_ICON "..\resources\icons\rockchip-tools.ico"
 !define MUI_UNICON "${MUI_ICON}"
 !define MUI_WELCOMEPAGE_TEXT "$(Welcome)"
 !insertmacro MUI_PAGE_WELCOME
