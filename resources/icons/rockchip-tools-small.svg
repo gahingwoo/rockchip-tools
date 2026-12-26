@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Rockchip Tools, up to 32 pixels. -->
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="#292e34"/>
+  <g transform="rotate(45 64 64)"><circle cx="64" cy="36" r="27" fill="#73bcf7"/><rect x="54" y="36" width="20" height="78" rx="10" fill="#73bcf7"/><path d="M54 6 h20 v30 a10 10 0 0 1 -20 0 z" fill="#292e34"/></g>
+</svg>

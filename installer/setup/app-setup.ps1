@@ -8,7 +8,7 @@
 #                   offline-install.cmd, as SYSTEM)
 #   -Do Remove      from setup: everything but the files; uninstall.exe deletes those
 #   -KeepClosed     do not start the monitor now (it starts at the next sign-in)
-#   -Desktop        also a shortcut on the public desktop
+#   -Desktop        a shortcut on the public desktop although there was none
 #
 # It takes over what the older bundles of woa-rockchip installed, also called
 # Rockchip Tools (0.8.0 and later: Program Files\RK3576 or Program Files\Rockchip
@@ -112,7 +112,9 @@ function Test-OldShortcut([string]$File) {
 function Merge-DesktopFolder {
     if (-not $PublicDesktop) { return }
     $lnk = Join-Path $PublicDesktop 'Rockchip Tools.lnk'
-    $want = [bool]$Desktop -or (Test-Path -LiteralPath $lnk)
+    # The first installation makes one. An update does not bring back one that
+    # the user took away.
+    $want = [bool]$Desktop -or (Test-Path -LiteralPath $lnk) -or -not (Test-Path -LiteralPath "HKLM:\$AppArp")
     foreach ($d in @(Get-ChildItem -LiteralPath $PublicDesktop -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^(RK35\d\d|Rockchip) (Tools|$ZhTools)$" })) {
         $want = $true
         foreach ($f in @(Get-ChildItem -LiteralPath $d.FullName -File -Force)) {

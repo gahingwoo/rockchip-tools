@@ -9,6 +9,7 @@ Install-App $Setup
 $version = (Get-Content "$Dir\app.json" -Raw | ConvertFrom-Json).current
 $now = "$Dir\versions\$version"
 Assert-Installed $version $false $false
+if (-not (Test-Path "$Desk\Rockchip Tools.lnk")) { throw 'the first installation makes no shortcut on the desktop' }
 if (Test-Path $OldDir) { throw 'the old folder on a computer that never had it' }
 
 # The helper starts, and refuses what it does not know (exit 2).

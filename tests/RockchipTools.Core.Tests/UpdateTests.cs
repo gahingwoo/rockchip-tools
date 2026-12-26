@@ -546,6 +546,27 @@ public sealed class FirmwareTests
             Convert.ToBase64String(ec.SignData(m, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence)));
     }
 
+    // install.cmd points the disk driver's service at the new file; the device
+    // keeps its old INF. What the service names is what runs.
+    [Fact]
+    public void ReadTakesTheDiskDriverFromItsService()
+    {
+        using var rig = new Rig();
+        rig.Driver("oem2.inf", "dwcsdhc.inf", Rig.Inf("dwcsdhc", "12/14/2026", "22.44.52.232"));
+        rig.Driver("oem42.inf", "dwcsdhc.inf", Rig.Inf("dwcsdhc", "12/25/2026", "10.49.16.491"), inUse: false);
+        rig.Driver("oem5.inf", "rk3xgpio.inf", Rig.Inf("rk3xgpio", "12/14/2026", "1.0.0.0"));
+        string Used(string inf) => InstalledDrivers.Read(rig.Registry, Path.Combine(rig.Root, "INF"), Path.Combine(rig.Root, "store"))
+            .Single(d => d.Inf == inf && d.InUse).Oem;
+        Assert.Equal("oem2.inf", Used("dwcsdhc.inf"));
+        const string service = @"SYSTEM\CurrentControlSet\Services\dwcsdhc";
+        rig.Registry.SetString(service, "ImagePath", @"\SystemRoot\System32\DriverStore\FileRepository\dwcsdhc.inf_arm64_oem42\dwcsdhc.sys");
+        Assert.Equal("oem42.inf", Used("dwcsdhc.inf"));
+        Assert.Equal("oem5.inf", Used("rk3xgpio.inf"));
+        // a file this list does not know changes nothing
+        rig.Registry.SetString(service, "ImagePath", @"\SystemRoot\System32\drivers\dwcsdhc.sys");
+        Assert.Equal("oem2.inf", Used("dwcsdhc.inf"));
+    }
+
     private static async Task<string?> Install(Rig rig, string version, bool on = true)
     {
         var s = new UpdateService(rig.Machine, new UpdateHttp(rig.Net), rig.Store, rig.Helper, rig.UserInstaller, rig.Keys, () => rig.Now)

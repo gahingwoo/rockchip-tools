@@ -86,7 +86,7 @@
     <value>Update available</value>
   </data>
   <data name="DriverChanges" xml:space="preserve">
-    <value>{0} drivers to update</value>
+    <value>Drivers to update: {0}</value>
   </data>
   <data name="Note_part" xml:space="preserve">
     <value>Comes with the drivers.</value>

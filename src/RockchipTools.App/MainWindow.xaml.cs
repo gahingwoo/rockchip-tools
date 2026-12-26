@@ -12,6 +12,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Title = Texts.Of("Shell").GetString(App.IsDemo ? "DemoTitle" : "AppTitle");
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "rockchip-tools.ico"));
         SetSize();
         // Dark with the rest of the window.
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;

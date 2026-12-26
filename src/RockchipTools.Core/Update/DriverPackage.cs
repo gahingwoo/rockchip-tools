@@ -194,6 +194,28 @@ public static class InstalledDrivers
                 list.Add(new InstalledDriver(o.Oem, n.Inf, n.Folder, o.Sha, o.Ver, used.ContainsKey(o.Oem))
                     { Name = used.GetValueOrDefault(o.Oem) });
         }
+        return Storage(registry, list);
+    }
+
+    // The driver of the disk Windows runs from is not installed again by an
+    // update: install.cmd points its service at the new file, and the device
+    // keeps the old INF. What runs is what the service names.
+    private static List<InstalledDriver> Storage(IRegistry registry, List<InstalledDriver> list)
+    {
+        foreach (var inf in list.Where(d => d.InUse).Select(d => d.Inf).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var image = registry.ReadString(
+                $@"SYSTEM\CurrentControlSet\Services\{Path.GetFileNameWithoutExtension(inf)}", "ImagePath");
+            bool Runs(InstalledDriver d) =>
+                image!.Contains($@"\FileRepository\{d.StoreFolder}\", StringComparison.OrdinalIgnoreCase);
+            bool Mine(InstalledDriver d) => d.Inf.Equals(inf, StringComparison.OrdinalIgnoreCase);
+            if (image is null || !list.Any(d => Mine(d) && Runs(d))) continue;
+            var name = list.First(d => Mine(d) && d.InUse).Name;
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (Mine(list[i])) list[i] = list[i] with { InUse = Runs(list[i]), Name = Runs(list[i]) ? name : null };
+            }
+        }
         return list;
     }
 

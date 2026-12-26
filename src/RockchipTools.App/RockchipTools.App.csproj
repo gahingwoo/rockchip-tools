@@ -15,11 +15,14 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DefaultLanguage>en-US</DefaultLanguage>
+    <ApplicationIcon>..\..\resources\icons\rockchip-tools.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <!-- The two parts of the Windows App SDK the window needs, not its AI and widget parts. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
     <ProjectReference Include="..\RockchipTools.Core\RockchipTools.Core.csproj" />
+    <!-- For the title bar and the taskbar (MainWindow). -->
+    <Content Include="..\..\resources\icons\rockchip-tools.ico" Link="rockchip-tools.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

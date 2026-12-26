@@ -58,6 +58,13 @@ public partial class App : Application
                     ?.ReadState() is AppState state && state.Current == AppVersion.Number &&
                 _window.Content is FrameworkElement content)
                 content.Loaded += (_, _) => new StartMarks(ErrorLog.Folder).Set(StartPlan.Started, state);
+            // Requests that still run kept the program there for some ten
+            // seconds after its window. The helper is a process of its own.
+            _window.Closed += (_, _) => new Thread(() =>
+            {
+                Thread.Sleep(1000);
+                Environment.Exit(0);
+            }) { IsBackground = true }.Start();
             _window.Activate();
         }
         catch (Exception e)
