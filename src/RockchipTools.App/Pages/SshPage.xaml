@@ -14,6 +14,7 @@
             <TextBlock x:Uid="/Ssh/Title" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" />
             <TextBlock x:Uid="/Ssh/Intro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
+            <InfoBar x:Name="ClosedBar" Severity="Warning" IsClosable="False" IsOpen="False" />
             <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="True" IsOpen="False" />
             <StackPanel x:Name="BusyPanel" Spacing="8" Visibility="Collapsed">
                 <TextBlock x:Uid="/Ssh/Busy" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

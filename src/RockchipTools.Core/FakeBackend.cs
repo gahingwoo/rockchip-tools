@@ -90,6 +90,10 @@ public sealed class FakeBackend : IToolBackend
     public Task RunFixScriptAsync(string id, CancellationToken ct = default)
     { Enter("fix script " + id); return Task.CompletedTask; }
 
+    public RemoteControl Control { get; set; } = RemoteControl.Empty;
+    public Task<bool> RefreshControlAsync(CancellationToken ct = default) => Task.FromResult(false);
+    public void CloseNotice() => Control = Control with { Notice = null };
+
     // Null: no monitor on this computer.
     public MonitorOptions? MonitorSettings { get; set; } = new(MonitorPlace.Desktop, false, true, true);
     public int MonitorResets { get; private set; }

@@ -60,6 +60,27 @@ public sealed class OverviewViewModel : ViewModelBase
     public string Placeholder { get; set; } = "";
     public IUpdateTexts? ZoneTexts { get; set; }
 
+    // A notice of the control file, until the user closes it.
+    public string Language { get; set; } = "en";
+    public bool HasNotice => _backend.Control.Notice is not null;
+    public string NoticeText => _backend.Control.Notice?.Text.In(Language) ?? "";
+    public Uri? NoticeLink => _backend.Control.Notice?.Link;
+    public bool HasNoticeLink => NoticeLink is not null;
+
+    public void ControlChanged()
+    {
+        Raise(nameof(NoticeText));
+        Raise(nameof(NoticeLink));
+        Raise(nameof(HasNoticeLink));
+        Raise(nameof(HasNotice));
+    }
+
+    public void CloseNotice()
+    {
+        _backend.CloseNotice();
+        ControlChanged();
+    }
+
     public Overview? Overview { get => _overview; private set => Set(ref _overview, value); }
     public bool HasError { get => _hasError; private set => Set(ref _hasError, value); }
     public string BoardName { get => _boardName; private set => Set(ref _boardName, value); }
@@ -85,7 +106,7 @@ public sealed class OverviewViewModel : ViewModelBase
             Apply(o);
             // No network here: what the last check found.
             var updates = await _backend.GetUpdatesAsync(Core.Update.CheckMode.Cached, ct);
-            UpdateCount = updates.Items.Count(i => i.Status == Core.Update.UpdateStatus.Available);
+            UpdateCount = updates.Items.Count(i => i.Status == Core.Update.UpdateStatus.Available && _backend.Control.ClosedUpdate(i.Id) is null);
             UpdateCountText = updates.CheckedAt is null ? Placeholder : UpdateCount.ToString(CultureInfo.InvariantCulture);
         });
         HasError = ErrorCode != null;

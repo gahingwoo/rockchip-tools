@@ -35,6 +35,11 @@ public interface IToolBackend
     // Asks for administrator rights. key: for AddKey and RemoveKey.
     Task<SshState?> ChangeSshAsync(SshChange change, string? key = null, CancellationToken ct = default);
 
+    // cloud/control.json, as last read. Refresh: true when it changed.
+    RemoteControl Control { get; }
+    Task<bool> RefreshControlAsync(CancellationToken ct = default);
+    void CloseNotice();
+
     // Updates. Progress may be reported from any thread.
     Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default);
     Task SetUpdateOptionsAsync(UpdateOptions options, CancellationToken ct = default);

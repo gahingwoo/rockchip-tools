@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using RockchipTools.Core;
+using RockchipTools.Core.Update;
 using RockchipTools.Core.ViewModels;
 using Xunit;
 
@@ -37,6 +38,22 @@ public class SshTests
     {
         Assert.Equal("ssh me@10.0.0.2", SshAddress.Command("me", "10.0.0.2", 22));
         Assert.Equal("ssh -p 2222 \"a b@10.0.0.2\"", SshAddress.Command("a b", "10.0.0.2", 2222));
+    }
+
+    [Fact]
+    public async Task WhenClosedItCanOnlyBeTurnedOff()
+    {
+        var backend = new FakeBackend
+        {
+            Control = RemoteControl.Parse("""{"schema":1,"closed":[{"function":"ssh","reason":{"en":"Why."}}]}"""u8.ToArray(), "0.1.0")!,
+        };
+        var vm = new SshViewModel(backend, () => [], "me");
+        await vm.LoadAsync();
+        Assert.Equal("Why.", vm.Closed!.En);
+        Assert.False(await vm.ChangeAsync(SshChange.PasswordOff));
+        Assert.True(await vm.ChangeAsync(SshChange.Off));
+        Assert.False(await vm.ChangeAsync(SshChange.On));
+        Assert.False(vm.IsOn);
     }
 
     [Fact]

@@ -17,7 +17,12 @@ public sealed partial class SshPage : Page
     public SshPage()
     {
         InitializeComponent();
-        Loaded += async (_, _) => await DoAsync(_model.LoadAsync);
+        Loaded += async (_, _) =>
+        {
+            App.ControlChanged += Show;
+            await DoAsync(_model.LoadAsync);
+        };
+        Unloaded += (_, _) => App.ControlChanged -= Show;
     }
 
     private async Task DoAsync(Func<Task> work)
@@ -37,9 +42,17 @@ public sealed partial class SshPage : Page
         OnSwitch.IsOn = _model.IsOn;
         PasswordSwitch.IsOn = _model.State?.Password ?? true;
         _showing = false;
-        FixButton.IsEnabled = true;
-        OnSwitch.IsEnabled = known;
-        PasswordSwitch.IsEnabled = AddButton.IsEnabled = KeyList.IsHitTestVisible = known;
+        // While something runs the buttons stay as DoAsync set them.
+        if (BusyPanel.Visibility == Visibility.Collapsed)
+        {
+            var open = _model.Closed is null;
+            FixButton.IsEnabled = open;
+            OnSwitch.IsEnabled = known && (open || _model.IsOn);
+            PasswordSwitch.IsEnabled = AddButton.IsEnabled = KeyList.IsHitTestVisible = known && open;
+        }
+        ClosedBar.IsOpen = _model.Closed is not null;
+        if (_model.Closed is { } closed)
+            ClosedBar.Message = string.Format(Texts.Of("Fixes").GetString("Closed"), closed.In(Texts.Language)).Trim();
         Commands.Text = string.Join('\n', _model.Commands);
         ConnectPanel.Visibility = _model.Commands.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         LoginPanel.Visibility = _model.IsOn ? Visibility.Visible : Visibility.Collapsed;

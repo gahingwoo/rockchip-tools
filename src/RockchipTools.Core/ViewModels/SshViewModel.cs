@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using RockchipTools.Core.Update;
+
 namespace RockchipTools.Core.ViewModels;
 
 public sealed class SshViewModel(IToolBackend backend, Func<IReadOnlyList<string>> addresses, string user) : ViewModelBase
@@ -28,9 +30,13 @@ public sealed class SshViewModel(IToolBackend backend, Func<IReadOnlyList<string
 
     public Task LoadAsync() => RunAsync(async () => Take(await backend.GetSshAsync()));
 
+    // The control file closed it. Turning SSH off stays possible.
+    public ControlText? Closed => backend.Control.Closed.GetValueOrDefault(RemoteControl.Ssh);
+
     // True when it is as asked.
     public async Task<bool> ChangeAsync(SshChange change, string? key = null)
     {
+        if (Closed is not null && change != SshChange.Off) return false;
         await RunAsync(async () => Take(await backend.ChangeSshAsync(change, key)));
         return ErrorCode is null;
     }

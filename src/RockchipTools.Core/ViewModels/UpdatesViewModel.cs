@@ -14,6 +14,8 @@ public sealed record UpdateRow(
     string Id, string Name, string Installed, string Available, string State, string Note,
     bool CanInstall, string InstallText, Uri? Link)
 {
+    // False: the button is there and does nothing, the note says why.
+    public bool IsOpen { get; init; } = true;
     public bool HasNote => Note.Length > 0;
     public bool HasLink => Link is not null;
     // One line for a screen reader.
@@ -24,6 +26,7 @@ public sealed class UpdatesViewModel : ViewModelBase
 {
     private readonly IToolBackend _backend;
     private readonly IUpdateTexts _texts;
+    private readonly string _language;
     private IReadOnlyList<UpdateRow> _rows = [];
     private UpdateOverview _overview = UpdateOverview.Empty;
     private UpdateOptions _options = UpdateOptions.Default;
@@ -34,9 +37,10 @@ public sealed class UpdatesViewModel : ViewModelBase
     private bool _isIndeterminate, _isInstalling, _canCancel, _restartWindows, _restartApp;
     private string _resultText = "";
 
-    public UpdatesViewModel(IToolBackend backend, IUpdateTexts texts)
+    public UpdatesViewModel(IToolBackend backend, IUpdateTexts texts, string language = "en")
     {
         _backend = backend;
+        _language = language;
         _texts = texts;
         PropertyChanged += OnOwnPropertyChanged;
     }
@@ -66,7 +70,7 @@ public sealed class UpdatesViewModel : ViewModelBase
 
     // "Update all" takes neither firmware nor what is not installed yet.
     public IReadOnlyList<string> AllIds => _overview.Items
-        .Where(i => i.Status == UpdateStatus.Available && i.Id != Products.Firmware)
+        .Where(i => i.Status == UpdateStatus.Available && i.Id != Products.Firmware && _backend.Control.ClosedUpdate(i.Id) is null)
         .Select(i => Products.PackageOf(i.Id)).Distinct().ToList();
 
     public bool CanInstallAll => IsIdle && AllIds.Count > 0;
@@ -78,6 +82,13 @@ public sealed class UpdatesViewModel : ViewModelBase
         Show(await _backend.GetUpdatesAsync(CheckMode.Cached, ct));
         Show(await _backend.GetUpdatesAsync(CheckMode.IfDue, ct));
     });
+
+    // Beside whatever runs, and without a word when it fails.
+    public async Task ControlChangedAsync()
+    {
+        try { Show(await _backend.GetUpdatesAsync(CheckMode.Cached)); }
+        catch (Exception) { }
+    }
 
     public Task CheckAsync(CancellationToken ct = default) => RunAsync(async () =>
     {
@@ -184,9 +195,16 @@ public sealed class UpdatesViewModel : ViewModelBase
         var state = i.Id == Products.Drivers && i.Status == UpdateStatus.Available && i.Changes > 0
             ? string.Format(_texts.Get("DriverChanges"), i.Changes)
             : _texts.Get("State_" + i.Status);
+        if (i.Withdrawn is Withdrawn w)
+        {
+            note = $"{string.Format(_texts.Get("Withdrawn"), w.Version, w.Reason.In(_language)).Trim()}\n{note}".Trim();
+            if (i.Status is not (UpdateStatus.Available or UpdateStatus.Manual or UpdateStatus.RestartPending)) state = _texts.Get("State_Withdrawn");
+        }
+        var closed = installs ? _backend.Control.ClosedUpdate(i.Id) : null;
+        if (closed is not null) note = $"{string.Format(_texts.Get("Closed"), closed.In(_language)).Trim()}\n{note}".Trim();
         return new UpdateRow(i.Id, NameOf(i.Id), i.Installed ?? "-", i.Available ?? "-", state, note, installs,
             _texts.Get(i.Status == UpdateStatus.NotInstalled ? "Install" : "Update"),
-            Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null);
+            Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null) { IsOpen = closed is null };
     }
 
     private void OnOwnPropertyChanged(object? sender, PropertyChangedEventArgs e)

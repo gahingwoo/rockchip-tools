@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using RockchipTools.Core.Update;
+
 namespace RockchipTools.Core.ViewModels;
 
 // The one-click fixes, shared by Overview (Wi-Fi, when it is broken) and Help.
@@ -32,7 +34,19 @@ public sealed class FixesViewModel(IToolBackend backend, IUpdateTexts texts, str
         private set { if (Set(ref _isFixing, value)) Raise(nameof(IsReady)); }
     }
 
-    public bool IsReady => !_isFixing;
+    public bool IsReady => !_isFixing && !IsClosed;
+
+    // The control file closed the Wi-Fi fix.
+    public bool IsClosed => Closed is not null;
+    public string ClosedText => Closed is ControlText t ? string.Format(texts.Get("Closed"), t.In(language)).Trim() : "";
+    private ControlText? Closed => backend.Control.Closed.GetValueOrDefault(RemoteControl.WifiFix);
+
+    public void ControlChanged()
+    {
+        Raise(nameof(ClosedText));
+        Raise(nameof(IsClosed));
+        Raise(nameof(IsReady));
+    }
 
     public string Result
     {
@@ -55,7 +69,7 @@ public sealed class FixesViewModel(IToolBackend backend, IUpdateTexts texts, str
 
     public async Task FixWifiAsync()
     {
-        if (IsFixing) return;
+        if (!IsReady) return;
         Result = "";
         IsFixing = true;
         try

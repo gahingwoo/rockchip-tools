@@ -24,6 +24,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly string _userFolder;
     private readonly UpdateHttp _http;
     private readonly UpdateService _updates;
+    private readonly RemoteControlSource _control;
     private readonly object _countersGate = new();
     private readonly WifiFix _wifi;
     private readonly SshScript _ssh;
@@ -41,8 +42,10 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _ssh = new SshScript(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-        _updates = new UpdateService(_machine, _http, new UpdateStore(userFolder),
-            _helper, new UserInstaller(), TrustedKeys.Manifest);
+        var store = new UpdateStore(userFolder);
+        _control = new RemoteControlSource(_http, store, appVersion);
+        _updates = new UpdateService(_machine, _http, store,
+            _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
     }
 
     public static Machine ReadMachine(string appVersion) => new()
@@ -261,6 +264,12 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
         return SshState.Parse(await client.SshAsync(change, key).ConfigureAwait(false));
     }, ct);
+
+    public RemoteControl Control => _control.Current;
+
+    public Task<bool> RefreshControlAsync(CancellationToken ct = default) => Task.Run(() => _control.RefreshAsync(ct), ct);
+
+    public void CloseNotice() => _control.CloseNotice();
 
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default) => Task.Run(() => _updates.Options, ct);
 

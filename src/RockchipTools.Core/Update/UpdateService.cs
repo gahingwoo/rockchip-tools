@@ -33,6 +33,11 @@ public sealed class UpdateService(
     // finished. The package does not even have the program for it.
     public bool WritesFirmware { get; init; }
 
+    // What the control file says now.
+    public Func<RemoteControl> Control { get; init; } = () => RemoteControl.Empty;
+
+    private Catalog? Offered => _catalog is null ? null : _catalog with { Withdrawn = Control().Withdrawn };
+
     public UpdateOptions Options
     {
         get => store.ReadOptions();
@@ -71,7 +76,15 @@ public sealed class UpdateService(
                     _lastError = e.Code;
                 }
             }
-            return _last = await Task.Run(() => DescribeAsync(mode != CheckMode.Cached, ct), ct).ConfigureAwait(false);
+            RemoteControl control;
+            do
+            {
+                control = Control();
+                _last = await Task.Run(() => DescribeAsync(mode != CheckMode.Cached, ct), ct).ConfigureAwait(false);
+            }
+            // The control file came in between.
+            while (!ReferenceEquals(control, Control()));
+            return _last;
         }
         finally
         {
@@ -91,7 +104,7 @@ public sealed class UpdateService(
     private Offer? OfferFor(string id)
     {
         var product = Products.Find(Products.PackageOf(id), machine.Board, machine.Arch);
-        return product is null ? null : _catalog?.Newest(product, Options.PreReleases);
+        return product is null ? null : Offered?.Newest(product, Options.PreReleases);
     }
 
     private async Task<UpdateOverview> DescribeAsync(bool mayAsk, CancellationToken ct)
@@ -125,13 +138,16 @@ public sealed class UpdateService(
             : have is null ? UpdateStatus.NotInstalled
             : offer.Version.CompareTo(have) > 0 ? UpdateStatus.Available
             : UpdateStatus.UpToDate;
-        return new UpdateItem(id, status, shown, offer?.Version.ToString(), 0, null, LinkOf(offer));
+        return new UpdateItem(id, status, shown, offer?.Version.ToString(), 0, null, LinkOf(offer))
+        {
+            Withdrawn = Control().Withdrawn.FirstOrDefault(w => w.Product == id && w.Version == have),
+        };
     }
 
     private UpdateStatus NoOffer(string id)
     {
         var product = Products.Find(id, machine.Board, machine.Arch);
-        return product is not null && _catalog?.Newest(product, true) is not null
+        return product is not null && Offered?.Newest(product, true) is not null
             ? UpdateStatus.OnlyPreRelease : UpdateStatus.NoRelease;
     }
 
@@ -161,6 +177,9 @@ public sealed class UpdateService(
             var package = await PackageAsync(offer, installed, mayAsk, ct).ConfigureAwait(false);
             if (package is not null) diff = DriverComparison.Compare(package, installed);
         }
+        // The offered package, all of it, is what is installed: nothing to say.
+        var withdrawn = note is not null || (diff is { Count: > 0 } && diff.All(d => d.State == DriverChange.Same))
+            ? null : await WithdrawnDriversAsync(installed, mayAsk, ct).ConfigureAwait(false);
         UpdateItem Row(string id, Func<string, bool> mine)
         {
             var part = diff?.Where(d => mine(d.Package.Dir)).ToList();
@@ -185,9 +204,11 @@ public sealed class UpdateService(
                 : changes > 0 ? UpdateStatus.Available
                 : waiting ? UpdateStatus.RestartPending
                 : UpdateStatus.UpToDate;
+            var gone = id == Products.Drivers ? withdrawn : null;
+            if (gone is not null) have = gone.Version.ToString();
             // The GPU and NPU support of the RK3588 is not finished.
             var remark = note ?? (id != Products.Drivers && machine.Soc == "RK3588" ? "experimental" : null);
-            return new UpdateItem(id, status, have, available, changes, remark, LinkOf(offer));
+            return new UpdateItem(id, status, have, available, changes, remark, LinkOf(offer)) { Withdrawn = gone };
         }
         var rows = new List<UpdateItem> { Row(Products.Drivers, _ => true) };
         if (note is null)
@@ -197,6 +218,22 @@ public sealed class UpdateService(
                 rows.Add(Row(Products.Npu, d => d.StartsWith("rknpu", StringComparison.OrdinalIgnoreCase)));
         }
         return rows;
+    }
+
+    // The withdrawn package whose drivers are the installed ones. Its release
+    // has to be there still, for the list of what is in it.
+    private async Task<Withdrawn?> WithdrawnDriversAsync(IReadOnlyList<InstalledDriver> installed, bool mayAsk, CancellationToken ct)
+    {
+        var product = Products.Find(Products.Drivers, machine.Board, machine.Arch)!;
+        foreach (var w in Control().Withdrawn.Where(w => w.Product == Products.Drivers).OrderByDescending(w => w.Version))
+        {
+            if (_catalog?.Exact(product, w.Version.ToString()) is not Offer offer) continue;
+            if (await PackageAsync(offer, installed, mayAsk, ct).ConfigureAwait(false) is not DriverPackage package) continue;
+            var diff = DriverComparison.Compare(package, installed);
+            if (diff.Any(d => d.State == DriverChange.Same) &&
+                diff.All(d => d.State == DriverChange.Same || (d.State == DriverChange.Missing && !IsChange(d)))) return w;
+        }
+        return null;
     }
 
     // On other RK3588 boards the package leaves out what already has a driver
@@ -285,7 +322,7 @@ public sealed class UpdateService(
                     if (id == Products.Firmware && !WritesFirmware) throw new UpdateException("firmware_off");
                     if (id == Products.Firmware && !list.Catalog.Signed) throw new UpdateException("firmware_not_signed");
                     if (product.NeedsRights && !helper.IsAvailable) throw new UpdateException("needs_setup");
-                    var offer = list.Catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);
+                    var offer = (list.Catalog with { Withdrawn = Control().Withdrawn }).Exact(product, version) ?? throw new UpdateException("not_in_list", version);
                     progress?.Report(new UpdateProgress(id, "download", 0, true));
                     var file = await downloader.GetAsync(offer.Asset, Bases,
                         new Relay<int>(p => progress?.Report(new UpdateProgress(id, "download", p, true))), ct).ConfigureAwait(false);

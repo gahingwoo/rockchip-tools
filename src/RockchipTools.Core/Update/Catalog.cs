@@ -26,6 +26,9 @@ public sealed record Catalog(IReadOnlyList<Release> Releases, bool Signed, DateT
     // Repositories that did not answer.
     public IReadOnlyList<string> Missing { get; init; } = [];
 
+    // Not offered.
+    public IReadOnlyList<Withdrawn> Withdrawn { get; init; } = [];
+
     public IEnumerable<Offer> Offers(Product product)
     {
         foreach (var release in Releases.Where(r => r.Repo == product.Repo))
@@ -34,7 +37,8 @@ public sealed record Catalog(IReadOnlyList<Release> Releases, bool Signed, DateT
             {
                 if (release.Assets.FirstOrDefault(a => file.Matches(a.Name)) is not ReleaseAsset asset) continue;
                 // The rolling "ci" release has its version in the file name only.
-                if ((release.Version ?? ReleaseVersion.Parse(file.Middle(asset.Name))) is ReleaseVersion v)
+                if ((release.Version ?? ReleaseVersion.Parse(file.Middle(asset.Name))) is ReleaseVersion v &&
+                    !Withdrawn.Any(w => w.Product == product.Id && w.Version == v))
                     yield return new Offer(release, asset, v);
                 break;
             }

@@ -70,4 +70,5 @@
   <data name="ErrorText" xml:space="preserve">
     <value>请重试。如果仍然不行，请在“帮助”页收集诊断信息。（{0}）</value>
   </data>
+  <data name="NoticeLink.Content" xml:space="preserve"><value>查看详情</value></data>
 </root>

@@ -11,4 +11,7 @@ internal static class Texts
         new(ResourceLoader.GetDefaultResourceFilePath(), map);
 
     public static bool IsChinese { get; } = Of("Shell").GetString("Language") == "zh-Hans";
+
+    // As the scripts and the view models want it.
+    public static string Language => IsChinese ? "zh-CN" : "en";
 }

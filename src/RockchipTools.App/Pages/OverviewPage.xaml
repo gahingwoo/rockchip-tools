@@ -50,6 +50,16 @@
                      IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
                      Message="{x:Bind ErrorText(ViewModel.ErrorCode), Mode=OneWay}" />
 
+            <InfoBar Severity="Informational" IsClosable="True" CloseButtonClick="OnNoticeClose"
+                     Visibility="{x:Bind ViewModel.HasNotice, Mode=OneWay}"
+                     IsOpen="{x:Bind ViewModel.HasNotice, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.NoticeText, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <HyperlinkButton x:Uid="/Overview/NoticeLink" NavigateUri="{x:Bind ViewModel.NoticeLink, Mode=OneWay}"
+                                     Visibility="{x:Bind ViewModel.HasNoticeLink, Mode=OneWay}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
             <local:WifiBar />
 
             <TextBlock x:Uid="/Overview/BoardHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
