@@ -132,6 +132,7 @@ function Set-Theme([bool]$Light) {
 # Every page on a screen of 1280x800 at 100 to 200 %: at 200 % a window that
 # fills it has 640x400 units to lay out, which is a window of 640x400 at 100 %.
 # A released version has no made-up data, so there it is a board with nothing.
+$product = (Get-ItemProperty $Bios).SystemProductName
 $demo = @(if ($version -match '-') { '--demo' } else { Set-Product 'JLCLab (LCKFB) TaishanPi 3M' })
 if ($Pictures) {
     foreach ($lang in 'en-US', 'zh-Hans') {
@@ -156,6 +157,9 @@ foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
     Save-Picture $p "$page-real"
     Stop-Window $p
 }
+
+# No board again: below, the monitor and the NPU tools must not come.
+Set-Product $product
 
 Write-Host '--- diagnostics'
 $r = & "$now\rktool.exe" diagnostics | ConvertFrom-Json
