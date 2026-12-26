@@ -5,7 +5,7 @@
 用于 Rockchip 开发板的 Windows 程序。支持泰山派 1M、3M、4M，CM5-IO 和 ROCK 4D，系统为
 ARM64 版 Windows 10（19041 及以上）或 Windows 11。
 
-- 查看开发板状态：固件、Windows、驱动、温度、负载
+- 查看开发板状态：固件、Windows、驱动、温度
 - 更新：驱动、程序自己、Charsiu Desktop；固件只显示新版本，写入要在电脑上用 Maskrom Studio
 - 修复：Wi-Fi、SSH、自检；收集诊断信息，生成一个文件用于报告问题
 - 托盘和桌面上的监视器，以及 NPU 工具

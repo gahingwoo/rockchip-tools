@@ -5,7 +5,7 @@ English | [简体中文](README.zh-CN.md)
 A Windows program for Rockchip boards: TaishanPi 1M, 3M and 4M, CM5-IO and
 ROCK 4D, with Windows 10 (19041 and later) or Windows 11 on ARM64.
 
-- the state of the board: firmware, Windows, drivers, temperatures, load
+- the state of the board: firmware, Windows, drivers, temperatures, disks
 - updates: drivers, the program itself, Charsiu Desktop; new firmware versions
   are shown, and written from a PC with Maskrom Studio
 - fixes: Wi-Fi, SSH, self-test, and one file with diagnostics for a report
