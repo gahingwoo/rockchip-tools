@@ -75,7 +75,7 @@ public class MonitorViewModelTests
 
         for (int i = 0; i < MonitorViewModel.HistoryLimit + 5; i++)
         {
-            backend.MonitorSettings = Sample(i);
+            backend.Monitor = Sample(i);
             await vm.SampleAsync();
         }
 
