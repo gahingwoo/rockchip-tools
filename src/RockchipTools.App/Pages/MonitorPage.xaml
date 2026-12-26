@@ -88,6 +88,25 @@
                 <ProgressBar x:Uid="/Monitor/NpuLoadBar" Minimum="0" Maximum="100"
                              Value="{x:Bind ViewModel.NpuLoad, Mode=OneWay}" />
             </StackPanel>
+
+            <!-- rk-monitor.exe follows a change within a second. -->
+            <StackPanel Spacing="12" Margin="0,12,0,0" Visibility="{x:Bind ViewModel.HasOptions, Mode=OneWay}">
+                <TextBlock x:Uid="/Monitor/OptionsHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <TextBlock x:Uid="/Monitor/OptionsIntro" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <ComboBox x:Name="Place" x:Uid="/Monitor/Place" MinWidth="280" SelectionChanged="OnPlaceChanged">
+                    <ComboBoxItem x:Uid="/Monitor/PlaceDesktop" />
+                    <ComboBoxItem x:Uid="/Monitor/PlaceOnTop" />
+                    <ComboBoxItem x:Uid="/Monitor/PlaceWhenOpened" />
+                </ComboBox>
+                <ToggleSwitch x:Name="ClickThrough" x:Uid="/Monitor/ClickThrough" Toggled="OnOptionToggled" />
+                <ToggleSwitch x:Name="Headphones" x:Uid="/Monitor/Headphones" Toggled="OnOptionToggled" />
+                <ToggleSwitch x:Name="Autostart" x:Uid="/Monitor/Autostart" Toggled="OnOptionToggled" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Uid="/Monitor/ShowMonitor" MinHeight="40" Click="OnShowClick" />
+                    <Button x:Uid="/Monitor/ResetPlace" MinHeight="40" Click="OnResetClick" />
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
         </Grid>
     </ScrollViewer>

@@ -62,4 +62,21 @@
     <value>Try again. If it stays, collect diagnostics on the Help page. ({0})</value>
   </data>
   <data name="NoTemperatures.Text" xml:space="preserve"><value>This computer reports no temperatures.</value></data>
+  <data name="OptionsHeader.Text" xml:space="preserve"><value>Monitor in the tray and on the desktop</value></data>
+  <data name="OptionsIntro.Text" xml:space="preserve"><value>The number in the tray is the highest temperature. The small view shows load, clocks and temperatures. Changes work at once.</value></data>
+  <data name="Place.Header" xml:space="preserve"><value>Small view</value></data>
+  <data name="PlaceDesktop.Content" xml:space="preserve"><value>On the desktop</value></data>
+  <data name="PlaceOnTop.Content" xml:space="preserve"><value>Always on top</value></data>
+  <data name="PlaceWhenOpened.Content" xml:space="preserve"><value>Only when opened</value></data>
+  <data name="ClickThrough.Header" xml:space="preserve"><value>Clicks go through the small view</value></data>
+  <data name="Headphones.Header" xml:space="preserve"><value>Switch the sound to headphones when they are plugged in</value></data>
+  <data name="Autostart.Header" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="ShowMonitor.Content" xml:space="preserve"><value>Open the monitor</value></data>
+  <data name="ResetPlace.Content" xml:space="preserve"><value>Back to its place</value></data>
+  <data name="ClickThrough.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="ClickThrough.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="Headphones.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="Headphones.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="Autostart.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="Autostart.OffContent" xml:space="preserve"><value>Off</value></data>
 </root>

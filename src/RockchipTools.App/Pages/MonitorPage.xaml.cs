@@ -3,6 +3,7 @@ using System;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using RockchipTools.Core;
 using RockchipTools.Core.ViewModels;
 
 namespace RockchipTools.App.Pages;
@@ -37,8 +38,41 @@ public sealed partial class MonitorPage : Page
             _timer.Tick += OnTick;
         }
         _timer.Start();
+        await ViewModel.LoadOptionsAsync();
+        ShowOptions();
         await ViewModel.SampleAsync();
     }
+
+    private bool _showingOptions;
+
+    private void ShowOptions()
+    {
+        if (ViewModel.Options is not { } o) return;
+        _showingOptions = true;
+        Place.SelectedIndex = (int)o.Place;
+        ClickThrough.IsOn = o.ClickThrough;
+        // A view that is only there when opened gets no clicks to pass on.
+        ClickThrough.IsEnabled = o.Place != MonitorPlace.WhenOpened;
+        Headphones.IsOn = o.SwitchHeadphones;
+        Autostart.IsOn = o.StartWithWindows;
+        _showingOptions = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_showingOptions || Place.SelectedIndex < 0) return;
+        await ViewModel.SetOptionsAsync(new MonitorOptions(
+            (MonitorPlace)Place.SelectedIndex, ClickThrough.IsOn, Headphones.IsOn, Autostart.IsOn));
+        ShowOptions();
+    }
+
+    private async void OnPlaceChanged(object sender, SelectionChangedEventArgs e) => await SaveAsync();
+
+    private async void OnOptionToggled(object sender, RoutedEventArgs e) => await SaveAsync();
+
+    private async void OnShowClick(object sender, RoutedEventArgs e) => await ViewModel.ShowMonitorAsync();
+
+    private async void OnResetClick(object sender, RoutedEventArgs e) => await ViewModel.ResetPlaceAsync();
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
@@ -48,5 +82,6 @@ public sealed partial class MonitorPage : Page
     private async void OnTick(DispatcherQueueTimer sender, object args)
     {
         await ViewModel.SampleAsync();
+        if (!Place.IsDropDownOpen && !ViewModel.IsBusy && await ViewModel.RefreshOptionsAsync()) ShowOptions();
     }
 }

@@ -24,5 +24,6 @@
     <ProjectReference Include="..\RockchipTools.Core\RockchipTools.Core.csproj" />
     <!-- For the title bar and the taskbar (MainWindow). -->
     <Content Include="..\..\resources\icons\rockchip-tools.ico" Link="rockchip-tools.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\resources\icons\rockchip-tools.png" Link="rockchip-tools.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

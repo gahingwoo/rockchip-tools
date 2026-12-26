@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: gahingwoo/woa-rockchip
-          ref: b929f104c9f6cbbdf981568e89cb53d1a26d679c
+          ref: a84bf3eac9582a83eb9f41130c77ffad4cee8e29
           path: woa
           persist-credentials: false
       - uses: microsoft/setup-msbuild@v2

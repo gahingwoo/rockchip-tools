@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using RockchipTools.Core;
+using RockchipTools.Core.Testing;
 using RockchipTools.Core.ViewModels;
 using Xunit;
 
@@ -96,5 +97,47 @@ public class MonitorViewModelTests
         Assert.True(vm.HasError);
         Assert.Equal("backend_failed", vm.ErrorCode);
         Assert.Single(vm.History);
+    }
+
+    [Fact]
+    public async Task OptionsGoToTheBackendAndComeBack()
+    {
+        var backend = new FakeBackend();
+        var vm = new MonitorViewModel(backend);
+        Assert.False(vm.HasOptions);
+        await vm.LoadOptionsAsync();
+        Assert.True(vm.HasOptions);
+        await vm.SetOptionsAsync(vm.Options! with { Place = MonitorPlace.OnTop, StartWithWindows = false });
+        Assert.Equal(new MonitorOptions(MonitorPlace.OnTop, false, true, false), backend.Monitor);
+        Assert.False(await vm.RefreshOptionsAsync());
+        backend.Monitor = backend.Monitor! with { ClickThrough = true };        // the monitor's own menu
+        Assert.True(await vm.RefreshOptionsAsync());
+        Assert.True(vm.Options!.ClickThrough);
+        await vm.ResetPlaceAsync();
+        await vm.ShowMonitorAsync();
+        Assert.Equal((1, 1), (backend.MonitorResets, backend.MonitorShows));
+        backend.Monitor = null;
+        await vm.LoadOptionsAsync();
+        Assert.False(vm.HasOptions);
+    }
+
+    // The values are rk-monitor's (tools/rk-monitor/rkmon.c in woa-rockchip).
+    [Fact]
+    public void SettingsAreTheOnesOfTheMonitor()
+    {
+        FakeRegistry user = new(), machine = new();
+        var settings = new MonitorSettings(user, machine);
+        Assert.Equal(new MonitorOptions(MonitorPlace.WhenOpened, false, true, true), settings.Read());
+        machine.SetDword(MonitorSettings.Key, "Widget", 1);
+        Assert.Equal(MonitorPlace.Desktop, settings.Read().Place);
+        var mine = new MonitorOptions(MonitorPlace.OnTop, true, false, false);
+        settings.Write(mine);
+        Assert.Equal(mine, settings.Read());
+        Assert.Equal(1u, user.ReadDword(MonitorSettings.Key, "NoAutostart"));
+        user.SetDword(MonitorSettings.Key, "WidgetX", 5);
+        settings.ResetPlace();
+        Assert.Null(user.ReadDword(MonitorSettings.Key, "WidgetX"));
+        user.SetDword(MonitorSettings.Key, "WidgetPlace", 9);
+        Assert.Equal(MonitorPlace.Desktop, settings.Read().Place);
     }
 }

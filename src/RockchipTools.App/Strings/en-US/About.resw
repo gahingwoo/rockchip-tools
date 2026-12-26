@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve"><value>About</value></data>
+  <data name="VersionText" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="What.Text" xml:space="preserve"><value>The state of a Rockchip board with Windows, its updates and fixes: TaishanPi 1M, 3M and 4M, ArmSoM CM5-IO and Radxa ROCK 4D.</value></data>
+  <data name="ProjectHeader.Text" xml:space="preserve"><value>Project</value></data>
+  <data name="SourceLink.Content" xml:space="preserve"><value>Source code of this program</value></data>
+  <data name="DriversLink.Content" xml:space="preserve"><value>Windows drivers (woa-rockchip)</value></data>
+  <data name="FirmwareLink.Content" xml:space="preserve"><value>UEFI firmware</value></data>
+  <data name="MaskromLink.Content" xml:space="preserve"><value>Maskrom Studio, which installs Windows from a PC</value></data>
+  <data name="LicenseHeader.Text" xml:space="preserve"><value>License</value></data>
+  <data name="License.Text" xml:space="preserve"><value>Free software under the GNU General Public License, version 2. It comes with no warranty. It is not a product of Rockchip.</value></data>
+  <data name="LicensesLink.Content" xml:space="preserve"><value>Licenses of the parts it uses</value></data>
+</root>

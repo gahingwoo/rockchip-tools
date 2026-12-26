@@ -90,6 +90,31 @@ public sealed class FakeBackend : IToolBackend
     public Task RunFixScriptAsync(string id, CancellationToken ct = default)
     { Enter("fix script " + id); return Task.CompletedTask; }
 
+    // Null: no monitor on this computer.
+    public MonitorOptions? Monitor { get; set; } = new(MonitorPlace.Desktop, false, true, true);
+    public int MonitorResets { get; private set; }
+    public int MonitorShows { get; private set; }
+
+    public Task<MonitorOptions?> GetMonitorOptionsAsync(CancellationToken ct = default) => Task.FromResult(Monitor);
+
+    public Task SetMonitorOptionsAsync(MonitorOptions options, CancellationToken ct = default)
+    {
+        Monitor = options;
+        return Task.CompletedTask;
+    }
+
+    public Task ResetMonitorPlaceAsync(CancellationToken ct = default)
+    {
+        MonitorResets++;
+        return Task.CompletedTask;
+    }
+
+    public Task ShowMonitorAsync(CancellationToken ct = default)
+    {
+        MonitorShows++;
+        return Task.CompletedTask;
+    }
+
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default)
     { Enter("update options"); return Task.FromResult(Options); }
 

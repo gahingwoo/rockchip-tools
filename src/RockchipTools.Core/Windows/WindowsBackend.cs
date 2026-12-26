@@ -232,6 +232,24 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"" + (id == "selftest" ? " -Now" : "")) { UseShellExecute = true });
     }, ct);
 
+    // The installer puts it next to the starter.
+    private string MonitorExe => Path.Combine(_machine.ProgramFiles, AppLayout.FolderName, "rk-monitor.exe");
+
+    private MonitorSettings MonitorSettings => new(_machine.CurrentUser, _machine.LocalMachine);
+
+    public Task<MonitorOptions?> GetMonitorOptionsAsync(CancellationToken ct = default) =>
+        Task.Run(() => File.Exists(MonitorExe) ? MonitorSettings.Read() : null, ct);
+
+    public Task SetMonitorOptionsAsync(MonitorOptions options, CancellationToken ct = default) =>
+        Task.Run(() => MonitorSettings.Write(options), ct);
+
+    public Task ResetMonitorPlaceAsync(CancellationToken ct = default) => Task.Run(MonitorSettings.ResetPlace, ct);
+
+    public Task ShowMonitorAsync(CancellationToken ct = default) => Task.Run(() =>
+    {
+        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(MonitorExe) { UseShellExecute = false });
+    }, ct);
+
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default) => Task.Run(() => _updates.Options, ct);
 
     public Task SetUpdateOptionsAsync(UpdateOptions options, CancellationToken ct = default) =>

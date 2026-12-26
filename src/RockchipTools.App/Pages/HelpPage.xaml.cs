@@ -23,7 +23,6 @@ public sealed partial class HelpPage : Page
         CollectingText.Text = _strings.GetString("Collecting");
         GuideLink.NavigateUri = new Uri("https://github.com/gahingwoo/rockchip-tools/blob/main/docs/use"
             + (Texts.IsChinese ? ".zh-CN.md" : ".md"));
-        VersionText.Text = string.Format(_strings.GetString("VersionText"), AppVersion.Text);
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ViewModel.ErrorCode)) ShowError();

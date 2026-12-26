@@ -11,6 +11,13 @@ public interface IToolBackend
     Task<Overview> GetOverviewAsync(CancellationToken ct = default);
     Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default);
 
+    // The monitor in the tray and on the desktop. Null: it is not installed.
+    Task<MonitorOptions?> GetMonitorOptionsAsync(CancellationToken ct = default);
+    Task SetMonitorOptionsAsync(MonitorOptions options, CancellationToken ct = default);
+    Task ResetMonitorPlaceAsync(CancellationToken ct = default);
+    // Starts it; one that runs opens its view.
+    Task ShowMonitorAsync(CancellationToken ct = default);
+
     // One zip with the logs and a report. Returns where it is.
     Task<string> CollectDiagnosticsAsync(CancellationToken ct = default);
 

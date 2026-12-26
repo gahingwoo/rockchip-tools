@@ -18,7 +18,7 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
         // --page Updates: start on that page.
         string? page = App.Option("--page");
-        Nav.SelectedItem = Nav.MenuItems.OfType<NavigationViewItem>()
+        Nav.SelectedItem = Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>()
             .FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
     }
 
@@ -45,6 +45,7 @@ public sealed partial class MainWindow : Window
             "Updates" => typeof(UpdatesPage),
             "Monitor" => typeof(MonitorPage),
             "Help" => typeof(HelpPage),
+            "About" => typeof(AboutPage),
             _ => null,
         };
         if (page is not null && ContentFrame.CurrentSourcePageType != page)

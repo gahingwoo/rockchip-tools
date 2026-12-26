@@ -138,7 +138,7 @@ if ($Pictures) {
         if ($demo) { Test-UpdatesPage $lang }
         foreach ($light in $true, $false) {
             Set-Theme $light
-            foreach ($page in 'Overview', 'Updates', 'Monitor', 'Help') {
+            foreach ($page in 'Overview', 'Updates', 'Monitor', 'Help', 'About') {
                 $p = Start-Window ($demo + '--page', $page, '--lang', $lang) 6
                 foreach ($s in 100, 125, 150, 175, 200) {
                     Save-Picture $p "$page-$lang-$(if ($light) { 'light' } else { 'dark' })-$s" (1280 * 100 / $s) (800 * 100 / $s)
@@ -151,7 +151,7 @@ if ($Pictures) {
     Set-Theme $true
 }
 # What is really on this machine.
-foreach ($page in 'Overview', 'Updates', 'Monitor', 'Help') {
+foreach ($page in 'Overview', 'Updates', 'Monitor', 'Help', 'About') {
     $p = Start-Window @('--page', $page, '--lang', 'zh-Hans') 12
     Save-Picture $p "$page-real"
     Stop-Window $p

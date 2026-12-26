@@ -19,9 +19,6 @@
   <data name="ErrorText" xml:space="preserve">
     <value>错误：{0}</value>
   </data>
-  <data name="VersionText" xml:space="preserve">
-    <value>版本 {0}</value>
-  </data>
   <data name="Title.Text" xml:space="preserve"><value>帮助</value></data>
   <data name="CollectHeader.Text" xml:space="preserve"><value>诊断信息</value></data>
   <data name="CollectIntro.Text" xml:space="preserve"><value>把一份报告以及 Windows 和驱动的日志保存成桌面上的一个 zip 文件。不做任何改动，也不会上传。文件里可能有设备名称和序列号，公开之前请先看一下。</value></data>

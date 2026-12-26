@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve"><value>关于</value></data>
+  <data name="VersionText" xml:space="preserve"><value>版本 {0}</value></data>
+  <data name="What.Text" xml:space="preserve"><value>查看装了 Windows 的 Rockchip 板子的状态、更新和修复。支持泰山派 1M、3M、4M，ArmSoM CM5-IO 和 Radxa ROCK 4D。</value></data>
+  <data name="ProjectHeader.Text" xml:space="preserve"><value>项目</value></data>
+  <data name="SourceLink.Content" xml:space="preserve"><value>这个程序的源代码</value></data>
+  <data name="DriversLink.Content" xml:space="preserve"><value>Windows 驱动（woa-rockchip）</value></data>
+  <data name="FirmwareLink.Content" xml:space="preserve"><value>UEFI 固件</value></data>
+  <data name="MaskromLink.Content" xml:space="preserve"><value>Maskrom Studio，从电脑安装 Windows</value></data>
+  <data name="LicenseHeader.Text" xml:space="preserve"><value>许可证</value></data>
+  <data name="License.Text" xml:space="preserve"><value>自由软件，按 GNU 通用公共许可证第 2 版发布，不提供任何担保。它不是瑞芯微的产品。</value></data>
+  <data name="LicensesLink.Content" xml:space="preserve"><value>所用组件的许可证</value></data>
+</root>

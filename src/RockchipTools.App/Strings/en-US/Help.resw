@@ -19,9 +19,6 @@
   <data name="ErrorText" xml:space="preserve">
     <value>Error: {0}</value>
   </data>
-  <data name="VersionText" xml:space="preserve">
-    <value>Version {0}</value>
-  </data>
   <data name="Title.Text" xml:space="preserve"><value>Help</value></data>
   <data name="CollectHeader.Text" xml:space="preserve"><value>Diagnostics</value></data>
   <data name="CollectIntro.Text" xml:space="preserve"><value>Saves a report and the logs of Windows and the drivers as one zip on your desktop. It changes nothing and sends nothing. It can hold device names and serial numbers: look at it before you publish it.</value></data>

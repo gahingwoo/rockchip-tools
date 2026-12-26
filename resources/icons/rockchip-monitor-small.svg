@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Rockchip Monitor, up to 32 pixels. -->
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="#292e34"/>
+  <path d="M16 66 h20 l14 -34 l24 64 l14 -30 h24" fill="none" stroke="#73bcf7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
