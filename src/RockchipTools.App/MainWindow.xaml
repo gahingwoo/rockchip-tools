@@ -23,6 +23,9 @@
             <NavigationViewItem x:Uid="/Shell/NavMonitor" Tag="Monitor">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem x:Uid="/Shell/NavSsh" Tag="Ssh">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE756;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem x:Uid="/Shell/NavHelp" Tag="Help">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE897;" /></NavigationViewItem.Icon>
             </NavigationViewItem>

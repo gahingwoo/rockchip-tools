@@ -56,7 +56,8 @@ internal static class Program
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var installer = new UpdateInstaller(machine, layout, runner, windows);
         var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest,
-            new WifiFix(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), windows));
+            new WifiFix(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), windows),
+            new SshScript(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), windows));
         await server.RunAsync();
         return 0;
     }

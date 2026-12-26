@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve"><value>SSH</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>Log in to this Windows from another computer and use its command line. Everybody in the same network can try to log in, so use a good password or a key.</value></data>
+  <data name="Fix.Content" xml:space="preserve"><value>Fix SSH</value></data>
+  <data name="FixIntro.Text" xml:space="preserve"><value>For when another computer cannot connect. Starts the SSH server, opens it in the firewall and mends its files. Your keys stay.</value></data>
+  <data name="Fixed.Message" xml:space="preserve"><value>The SSH server runs and other computers can reach it.</value></data>
+  <data name="Busy.Text" xml:space="preserve"><value>Working. The first time Windows may download the SSH server, which takes some minutes.</value></data>
+  <data name="On.Header" xml:space="preserve"><value>Let other computers log in with SSH</value></data>
+  <data name="On.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="On.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="ConnectHeader.Text" xml:space="preserve"><value>Connect</value></data>
+  <data name="ConnectIntro.Text" xml:space="preserve"><value>Type this on the other computer. The password is the one you sign in to Windows with, not the PIN.</value></data>
+  <data name="Copy.Content" xml:space="preserve"><value>Copy</value></data>
+  <data name="LoginHeader.Text" xml:space="preserve"><value>Log in</value></data>
+  <data name="Password.Header" xml:space="preserve"><value>Log in with a password</value></data>
+  <data name="Password.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="Password.OffContent" xml:space="preserve"><value>Off, only with a key</value></data>
+  <data name="KeyIntro.Text" xml:space="preserve"><value>With a key you log in without a password. Paste the public key of the other computer, the line in its file id_ed25519.pub. It works for the administrators of this Windows.</value></data>
+  <data name="KeyBox.Header" xml:space="preserve"><value>Public key</value></data>
+  <data name="AddKey.Content" xml:space="preserve"><value>Add key</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Error_bad_key" xml:space="preserve"><value>This is not a public key. It is one line and begins with ssh-ed25519, ssh-rsa or ecdsa. Never paste a private key.</value></data>
+  <data name="Error_no_key" xml:space="preserve"><value>Add a key first. Without a password and without a key nobody could log in.</value></data>
+  <data name="Error_last_key" xml:space="preserve"><value>This is the last key. Turn the password on first.</value></data>
+  <data name="Error_install_failed" xml:space="preserve"><value>Windows could not install the SSH server. It needs the internet and Windows Update.</value></data>
+  <data name="Error_config_refused" xml:space="preserve"><value>The SSH server did not take the change. Nothing was changed.</value></data>
+  <data name="Error_rights_refused" xml:space="preserve"><value>Administrator rights were refused. Nothing was changed.</value></data>
+  <data name="Error_other" xml:space="preserve"><value>That did not work. ({0})</value></data>
+</root>

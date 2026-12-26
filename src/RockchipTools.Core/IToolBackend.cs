@@ -26,9 +26,14 @@ public interface IToolBackend
     // Only looks. Null: no Rockchip board, or no answer.
     Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default);
     Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default);
-    // "ssh" or "selftest": the script Maskrom Studio put on this Windows.
+    // "selftest": the script Maskrom Studio put on this Windows.
     // It asks for rights and shows its result itself.
     Task RunFixScriptAsync(string id, CancellationToken ct = default);
+
+    // The OpenSSH server of this Windows. Null: no answer.
+    Task<SshState?> GetSshAsync(CancellationToken ct = default);
+    // Asks for administrator rights. key: for AddKey and RemoveKey.
+    Task<SshState?> ChangeSshAsync(SshChange change, string? key = null, CancellationToken ct = default);
 
     // Updates. Progress may be reported from any thread.
     Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default);

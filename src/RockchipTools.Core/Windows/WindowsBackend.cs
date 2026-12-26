@@ -26,6 +26,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly UpdateService _updates;
     private readonly object _countersGate = new();
     private readonly WifiFix _wifi;
+    private readonly SshScript _ssh;
     private readonly HelperStarter _helper;
     private Counters? _counters;
 
@@ -37,6 +38,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         _http = new UpdateHttp();
         _helper = new HelperStarter(_layout, programFolder);
         _wifi = new WifiFix(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+        _ssh = new SshScript(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _updates = new UpdateService(_machine, _http, new UpdateStore(userFolder),
             _helper, new UserInstaller(), TrustedKeys.Manifest);
@@ -206,12 +209,12 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
 
     private static string SetupScript(string id) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Setup", "Scripts",
-        id == "ssh" ? "woa-ssh-fix.ps1" : "woa-selftest.ps1");
+        $"woa-{id}.ps1");
 
     // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right.
     public Task<FixOffer> GetFixesAsync(CancellationToken ct = default) => Task.Run(() => new FixOffer(
         _machine.DriverBoard is not (null or "rock4d") && _wifi.IsThere && _helper.IsAvailable,
-        File.Exists(SetupScript("ssh")), File.Exists(SetupScript("selftest"))), ct);
+        File.Exists(SetupScript("selftest"))), ct);
 
     public async Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default) =>
         await Task.Run(() => _machine.DriverBoard is null or "rock4d" ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
@@ -248,6 +251,15 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task ShowMonitorAsync(CancellationToken ct = default) => Task.Run(() =>
     {
         using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(MonitorExe) { UseShellExecute = false });
+    }, ct);
+
+    public Task<SshState?> GetSshAsync(CancellationToken ct = default) =>
+        Task.Run(async () => SshState.Parse(await _ssh.StateAsync().ConfigureAwait(false)), ct);
+
+    public Task<SshState?> ChangeSshAsync(SshChange change, string? key = null, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
+        return SshState.Parse(await client.SshAsync(change, key).ConfigureAwait(false));
     }, ct);
 
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default) => Task.Run(() => _updates.Options, ct);

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.Text" xml:space="preserve"><value>SSH</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>从另一台电脑登录这个 Windows，使用命令行。同一个网络里的人都可以尝试登录，请用好一点的密码或公钥。</value></data>
+  <data name="Fix.Content" xml:space="preserve"><value>修复 SSH</value></data>
+  <data name="FixIntro.Text" xml:space="preserve"><value>其他电脑连不上时点这里。会启动 SSH 服务、打开防火墙，并修好它的文件。已添加的公钥会保留。</value></data>
+  <data name="Fixed.Message" xml:space="preserve"><value>SSH 服务已经在运行，其他电脑可以连接了。</value></data>
+  <data name="Busy.Text" xml:space="preserve"><value>正在处理。第一次打开时，Windows 可能要下载 SSH 服务，需要几分钟。</value></data>
+  <data name="On.Header" xml:space="preserve"><value>允许其他电脑用 SSH 登录</value></data>
+  <data name="On.OnContent" xml:space="preserve"><value>开</value></data>
+  <data name="On.OffContent" xml:space="preserve"><value>关</value></data>
+  <data name="ConnectHeader.Text" xml:space="preserve"><value>连接</value></data>
+  <data name="ConnectIntro.Text" xml:space="preserve"><value>在另一台电脑上输入这条命令。密码是登录 Windows 的密码，不是 PIN。</value></data>
+  <data name="Copy.Content" xml:space="preserve"><value>复制</value></data>
+  <data name="LoginHeader.Text" xml:space="preserve"><value>登录方式</value></data>
+  <data name="Password.Header" xml:space="preserve"><value>允许用密码登录</value></data>
+  <data name="Password.OnContent" xml:space="preserve"><value>开</value></data>
+  <data name="Password.OffContent" xml:space="preserve"><value>关，只能用公钥</value></data>
+  <data name="KeyIntro.Text" xml:space="preserve"><value>用公钥登录就不用输密码。把另一台电脑的公钥粘贴到这里，也就是 id_ed25519.pub 文件里的那一行。对这个 Windows 的管理员账户有效。</value></data>
+  <data name="KeyBox.Header" xml:space="preserve"><value>公钥</value></data>
+  <data name="AddKey.Content" xml:space="preserve"><value>添加公钥</value></data>
+  <data name="Remove" xml:space="preserve"><value>删除</value></data>
+  <data name="Error_bad_key" xml:space="preserve"><value>这不是公钥。公钥只有一行，以 ssh-ed25519、ssh-rsa 或 ecdsa 开头。千万不要粘贴私钥。</value></data>
+  <data name="Error_no_key" xml:space="preserve"><value>请先添加公钥。既没有密码又没有公钥，就没人能登录了。</value></data>
+  <data name="Error_last_key" xml:space="preserve"><value>这是最后一个公钥，请先打开密码登录。</value></data>
+  <data name="Error_install_failed" xml:space="preserve"><value>Windows 装不上 SSH 服务。需要联网，并能使用 Windows 更新。</value></data>
+  <data name="Error_config_refused" xml:space="preserve"><value>SSH 服务不接受这个改动，没有做任何更改。</value></data>
+  <data name="Error_rights_refused" xml:space="preserve"><value>没有给管理员权限，没有做任何更改。</value></data>
+  <data name="Error_other" xml:space="preserve"><value>没有成功。（{0}）</value></data>
+</root>

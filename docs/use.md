@@ -71,12 +71,23 @@ Then get the files in another way, for example on another computer:
 
 Compare each file with the SHA-256 on the release page.
 
+## SSH page
+
+- **Let other computers log in with SSH** turns the SSH server on or off. When it
+  is missing, Windows downloads it first. The page then shows the command for
+  the other computer.
+- **Fix SSH** is for when another computer cannot connect. It starts the server,
+  opens the firewall and mends missing or damaged files. A configuration the
+  server does not take is kept as `sshd_config.bad`.
+- **Log in with a password** can be turned off once a public key is added. Keys
+  work for the administrators of this Windows.
+
 ## Help page
 
 - **Fix Wi-Fi** looks for a missing driver, missing firmware files and a device
   that does not start, and puts it right. It needs a network (a cable) or a USB
   stick with the files when firmware files are missing.
-- **Fix SSH** and **Self-test** are there when Maskrom Studio installed Windows.
+- **Self-test** is there when Maskrom Studio installed Windows.
 - **Collect diagnostics** saves one zip on the desktop. Nothing is sent. Look at
   it before you publish it: it can hold device names and serial numbers.
 

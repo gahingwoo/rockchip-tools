@@ -69,7 +69,7 @@ public sealed class FakeBackend : IToolBackend
     public Task<MonitorSample> GetMonitorSampleAsync(CancellationToken ct = default)
     { Enter("monitor"); return Task.FromResult(Monitor); }
 
-    public FixOffer Fixes { get; set; } = new(true, true, true);
+    public FixOffer Fixes { get; set; } = new(true, true);
     public WifiReport? WifiCheck { get; set; } = new("needs-fix", false, ["files-missing", "device-error"], "");
     public WifiReport? WifiResult { get; set; } = new("fixed", false, ["files-missing"], "Wi-Fi works. 12 networks found.");
 
@@ -113,6 +113,27 @@ public sealed class FakeBackend : IToolBackend
     {
         MonitorShows++;
         return Task.CompletedTask;
+    }
+
+    public SshState? Ssh { get; set; } = new(true, true, true, 22, null);
+
+    public Task<SshState?> GetSshAsync(CancellationToken ct = default) => Task.FromResult(Ssh);
+
+    public Task<SshState?> ChangeSshAsync(SshChange change, string? key = null, CancellationToken ct = default)
+    {
+        if (Ssh is not { } s) return Task.FromResult<SshState?>(null);
+        var keys = s.Keys ?? [];
+        Ssh = change switch
+        {
+            SshChange.On or SshChange.Fix => s with { Installed = true, On = true, Keys = keys, Error = null },
+            SshChange.Off => s with { On = false, Keys = keys, Error = null },
+            SshChange.PasswordOn => s with { Password = true, Keys = keys, Error = null },
+            SshChange.PasswordOff when keys.Count == 0 => s with { Keys = keys, Error = "no_key" },
+            SshChange.PasswordOff => s with { Password = false, Keys = keys, Error = null },
+            SshChange.AddKey => s with { Keys = [.. keys, key!], Error = null },
+            _ => s with { Keys = keys.Where(k => k != key).ToList(), Error = null },
+        };
+        return Task.FromResult<SshState?>(Ssh);
     }
 
     public Task<UpdateOptions> GetUpdateOptionsAsync(CancellationToken ct = default)

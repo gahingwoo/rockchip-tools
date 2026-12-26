@@ -220,7 +220,7 @@ jobs:
           Copy-Item $bin.DirectoryName $app -Recurse
           Copy-Item out\Helper\rktool-helper.exe, out\Cli\rktool.exe $app
           New-Item -ItemType Directory "$app\fixes", "$app\licenses" | Out-Null
-          Copy-Item woa-fixes\tools\wifi-fix\woa-wifi-fix.ps1, woa-fixes\drivers\net\bcmwlsdio\install-firmware.ps1 "$app\fixes"
+          Copy-Item woa-fixes\tools\wifi-fix\woa-wifi-fix.ps1, woa-fixes\drivers\net\bcmwlsdio\install-firmware.ps1, scripts\ssh.ps1 "$app\fixes"
           Copy-Item "tools-in\tools-$arch" "$app\tools" -Recurse
           @($env:VERSION) + (Get-Content "$app\tools\sources.txt") | Set-Content "$app\tools\VERSION.txt" -Encoding ascii
           Remove-Item "$app\tools\sources.txt"

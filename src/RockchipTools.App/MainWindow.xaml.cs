@@ -44,6 +44,7 @@ public sealed partial class MainWindow : Window
             "Overview" => typeof(OverviewPage),
             "Updates" => typeof(UpdatesPage),
             "Monitor" => typeof(MonitorPage),
+            "Ssh" => typeof(SshPage),
             "Help" => typeof(HelpPage),
             "About" => typeof(AboutPage),
             _ => null,

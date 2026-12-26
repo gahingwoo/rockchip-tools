@@ -4,7 +4,7 @@ namespace RockchipTools.Core.ViewModels;
 // The one-click fixes, shared by Overview (Wi-Fi, when it is broken) and Help.
 public sealed class FixesViewModel(IToolBackend backend, IUpdateTexts texts, string language) : ViewModelBase
 {
-    private FixOffer _offer = new(false, false, false);
+    private FixOffer _offer = new(false, false);
     private string _problem = "";
     private string _result = "";
     private bool _isFixing, _restart, _checked;
@@ -15,7 +15,7 @@ public sealed class FixesViewModel(IToolBackend backend, IUpdateTexts texts, str
         private set { if (Set(ref _offer, value)) Raise(nameof(HasAny)); }
     }
 
-    public bool HasAny => _offer.Wifi || _offer.Ssh || _offer.SelfTest;
+    public bool HasAny => _offer.Wifi || _offer.SelfTest;
 
     // What is wrong with Wi-Fi, in one sentence; empty when nothing is.
     public string WifiProblem

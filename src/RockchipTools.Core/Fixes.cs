@@ -7,7 +7,7 @@ using RockchipTools.Core.Update;
 namespace RockchipTools.Core;
 
 // Which one-click fixes make sense on this machine.
-public sealed record FixOffer(bool Wifi, bool Ssh, bool SelfTest);
+public sealed record FixOffer(bool Wifi, bool SelfTest);
 
 // The answer of woa-wifi-fix.ps1 (schema 1). Message is finished text for the
 // user, in the language the script was asked for.

@@ -20,8 +20,6 @@
                     <Button x:Name="WifiButton" MinHeight="40" Click="OnWifiClick"
                             Visibility="{x:Bind Fixes.Offer.Wifi, Mode=OneWay}"
                             IsEnabled="{x:Bind Fixes.IsReady, Mode=OneWay}" />
-                    <Button x:Uid="/Fixes/SshButton" MinHeight="40" Tag="ssh" Click="OnScriptClick"
-                            Visibility="{x:Bind Fixes.Offer.Ssh, Mode=OneWay}" />
                     <Button x:Uid="/Fixes/SelfTestButton" MinHeight="40" Tag="selftest" Click="OnScriptClick"
                             Visibility="{x:Bind Fixes.Offer.SelfTest, Mode=OneWay}" />
                 </StackPanel>

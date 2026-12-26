@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-2.0-only
+namespace RockchipTools.Core.ViewModels;
+
+public sealed class SshViewModel(IToolBackend backend, Func<IReadOnlyList<string>> addresses, string user) : ViewModelBase
+{
+    private SshState? _state;
+    private IReadOnlyList<string> _commands = [];
+
+    // Null until the first answer.
+    public SshState? State
+    {
+        get => _state;
+        private set
+        {
+            if (!Set(ref _state, value)) return;
+            Raise(nameof(IsOn));
+            Raise(nameof(Keys));
+        }
+    }
+
+    public bool IsOn => _state?.On ?? false;
+
+    // Known after the first change, which has the rights to read them.
+    public IReadOnlyList<string> Keys => _state?.Keys ?? [];
+
+    // What to type on the other computer, one per address.
+    public IReadOnlyList<string> Commands { get => _commands; private set => Set(ref _commands, value); }
+
+    public Task LoadAsync() => RunAsync(async () => Take(await backend.GetSshAsync()));
+
+    // True when it is as asked.
+    public async Task<bool> ChangeAsync(SshChange change, string? key = null)
+    {
+        await RunAsync(async () => Take(await backend.ChangeSshAsync(change, key)));
+        return ErrorCode is null;
+    }
+
+    private void Take(SshState? s)
+    {
+        if (s is null) { ErrorCode = "no_answer"; return; }
+        var keys = s.Keys ?? _state?.Keys;
+        State = s with { Keys = keys, Error = null, Detail = "" };
+        Commands = s.On ? addresses().Select(a => SshAddress.Command(user, a, s.Port)).ToList() : [];
+        if (s.Error is not null) ErrorCode = s.Error;
+    }
+}

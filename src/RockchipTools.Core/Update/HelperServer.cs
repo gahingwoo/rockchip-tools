@@ -9,11 +9,12 @@ namespace RockchipTools.Core.Update;
 // sends the bytes of the file. The helper finds the hash itself, in a signed
 // list or from GitHub, and nothing the window says can change it.
 //   window: list {manifest, signature} | install {id, version} | cancel | bye |
-//           end (of the file) | fix {id, language}
+//           end (of the file) | fix {id, language} | ssh {change, key}
 //   helper: send | step {step, percent, cancel} | done {restart} |
 //           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
-    Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys, WifiFix? wifi = null)
+    Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys, WifiFix? wifi = null,
+    SshScript? ssh = null)
 {
     private readonly HelperWire _wire = new(stream);
     private readonly Channel<(byte Kind, byte[] Content)> _in = Channel.CreateBounded<(byte, byte[])>(16);
@@ -37,12 +38,22 @@ public sealed class HelperServer(
             if (what == "list") ReadList(m);
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "").ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
+            else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
             else if (what is not ("cancel" or "end")) break;
         }
         _in.Writer.TryComplete();
         await stream.DisposeAsync().ConfigureAwait(false);
         try { await reading.ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException or ChannelClosedException or InvalidDataException) { }
+    }
+
+    // Only the names of SshChange, and only a line that is a public key.
+    private async Task SshAsync(string change, string? key)
+    {
+        var report = ssh is not null && Enum.GetNames<SshChange>().Contains(change)
+            ? await ssh.ChangeAsync(Enum.Parse<SshChange>(change), key).ConfigureAwait(false) : null;
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = report }).ConfigureAwait(false); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }
 
     private async Task ReadAsync()

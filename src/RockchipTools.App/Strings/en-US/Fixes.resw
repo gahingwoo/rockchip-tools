@@ -37,9 +37,6 @@
   <data name="Header.Text" xml:space="preserve">
     <value>Fixes</value>
   </data>
-  <data name="SshButton.Content" xml:space="preserve">
-    <value>Fix SSH</value>
-  </data>
   <data name="Error_rights_refused" xml:space="preserve">
     <value>Administrator rights were not given. Nothing was changed.</value>
   </data>

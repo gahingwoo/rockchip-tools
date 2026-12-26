@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="RockchipTools.App.Pages.SshPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <!-- As on the other pages: from the left, up to 960 wide. -->
+        <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="960" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Padding="24" Spacing="12">
+            <TextBlock x:Uid="/Ssh/Title" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Ssh/Intro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="True" IsOpen="False" />
+            <StackPanel x:Name="BusyPanel" Spacing="8" Visibility="Collapsed">
+                <TextBlock x:Uid="/Ssh/Busy" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar IsIndeterminate="True" />
+            </StackPanel>
+
+            <InfoBar x:Name="DoneBar" x:Uid="/Ssh/Fixed" Severity="Success" IsClosable="True" IsOpen="False" />
+
+            <StackPanel Spacing="4">
+                <Button x:Name="FixButton" x:Uid="/Ssh/Fix" MinHeight="40" Click="OnFixClick" />
+                <TextBlock x:Uid="/Ssh/FixIntro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <ToggleSwitch x:Name="OnSwitch" x:Uid="/Ssh/On" IsEnabled="False" Toggled="OnToggled" />
+
+            <StackPanel x:Name="ConnectPanel" Spacing="8" Visibility="Collapsed">
+                <TextBlock x:Uid="/Ssh/ConnectHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock x:Uid="/Ssh/ConnectIntro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="Commands" FontFamily="Consolas" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <Button x:Uid="/Ssh/Copy" MinHeight="40" Click="OnCopyClick" />
+            </StackPanel>
+
+            <StackPanel x:Name="LoginPanel" Spacing="12" Visibility="Collapsed">
+                <TextBlock x:Uid="/Ssh/LoginHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <ToggleSwitch x:Name="PasswordSwitch" x:Uid="/Ssh/Password" Toggled="OnPasswordToggled" />
+                <TextBlock x:Uid="/Ssh/KeyIntro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBox x:Name="KeyBox" x:Uid="/Ssh/KeyBox" TextWrapping="Wrap" IsSpellCheckEnabled="False" FontFamily="Consolas"
+                         PlaceholderText="ssh-ed25519 AAAA... name" />
+                <Button x:Name="AddButton" x:Uid="/Ssh/AddKey" MinHeight="40" Click="OnAddClick" />
+                <StackPanel x:Name="KeyList" Spacing="4" />
+            </StackPanel>
+        </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>
