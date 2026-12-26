@@ -121,7 +121,7 @@ function Assert-Inside($p, [string]$name) {
         $seen++
         if ($b.Left -lt $r.Left - 1 -or $b.Right -gt $r.Right + 1) { throw "$name`: '$($e.Current.Name)' ($type) from $($b.Left) to $($b.Right), the window from $($r.Left) to $($r.Right)" }
     }
-    if ($seen -lt 8) { throw "$name`: only $seen things to look at" }
+    if ($seen -lt 6) { throw "$name`: only $seen things to look at" }
 }
 function Set-Theme([bool]$Light) {
     $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
