@@ -13,8 +13,16 @@ public partial class App : Application
         AppVersion.Number.Contains('-') && Environment.GetCommandLineArgs().Contains("--demo");
 
     public static IToolBackend Backend { get; } = IsDemo
-        ? new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300) }
+        ? new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300), Control = RemoteControl.Parse(DemoControl(), AppVersion.Number)! }
         : new WindowsBackend(AppContext.BaseDirectory, AppVersion.Number, ErrorLog.Folder);
+
+    private static byte[] DemoControl() => """
+        {"schema":1,
+         "closed":[{"function":"update-charsiu","reason":{"en":"Its setup program stops half way.","zh-Hans":"安装程序会中途停止。"}},
+                   {"function":"wifi-fix","reason":{"en":"Update the drivers first.","zh-Hans":"请先更新驱动。"}}],
+         "notice":{"id":"demo","text":{"en":"Made-up notice: drivers 0.8.3 repair Wi-Fi on the TaishanPi 3M.","zh-Hans":"示例通知：驱动 0.8.3 修复了泰山派 3M 的 Wi-Fi。"},
+                   "url":"https://github.com/gahingwoo/woa-rockchip/releases"}}
+        """u8.ToArray();
 
     private Window? _window;
 
