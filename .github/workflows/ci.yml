@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: gahingwoo/woa-rockchip
-          ref: a84bf3eac9582a83eb9f41130c77ffad4cee8e29
+          ref: 1e21f482724d02d280c7a9d4db2d85c56087fc23
           path: woa
           persist-credentials: false
       - uses: microsoft/setup-msbuild@v2
@@ -166,6 +166,8 @@ jobs:
           # Again as published: a native program.
           msbuild src/RockchipTools.App/RockchipTools.App.csproj -t:Publish -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=win-${{ matrix.arch }} "-p:PublishDir=$PWD\out\App\" "-p:Version=$env:VERSION" "-p:SourceRevisionId=$($env:GITHUB_SHA.Substring(0,7))"
           if ($LASTEXITCODE -ne 0) { throw 'the window, published' }
+          python tools/check_manifest.py out/App/RockchipTools.exe
+          if ($LASTEXITCODE -ne 0) { throw 'the manifest' }
 
       # Native programs: they need no .NET, and no setting of a user makes
       # them load anything.

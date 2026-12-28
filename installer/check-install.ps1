@@ -117,7 +117,7 @@ function Assert-Inside($p, [string]$name) {
     foreach ($e in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
         $b = $e.Current.BoundingRectangle
         $type = $e.Current.ControlType.ProgrammaticName
-        if ($b.IsEmpty -or $b.Width -eq 0 -or $type -notmatch 'Text|Button|Edit|ComboBox|Hyperlink|ProgressBar') { continue }
+        if ($b.IsEmpty -or $b.Width -eq 0 -or $type -notmatch 'Text|Button|Edit|ComboBox|Slider|Hyperlink|ProgressBar') { continue }
         $seen++
         if ($b.Left -lt $r.Left - 1 -or $b.Right -gt $r.Right + 1) { throw "$name`: '$($e.Current.Name)' ($type) from $($b.Left) to $($b.Right), the window from $($r.Left) to $($r.Right)" }
     }

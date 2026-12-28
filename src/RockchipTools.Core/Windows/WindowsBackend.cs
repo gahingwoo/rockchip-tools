@@ -232,7 +232,22 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private MonitorSettings MonitorSettings => new(_machine.CurrentUser, _machine.LocalMachine);
 
     public Task<MonitorOptions?> GetMonitorOptionsAsync(CancellationToken ct = default) =>
-        Task.Run(() => File.Exists(MonitorExe) ? MonitorSettings.Read() : null, ct);
+        Task.Run(() => File.Exists(MonitorExe) ? MonitorSettings.Read(MonitorHasOpacity()) : null, ct);
+
+    private sealed record MonitorFile(DateTime Written, bool HasOpacity);
+    private MonitorFile? _monitorFile;
+
+    // Asked every second while its page is open, so the file is read once.
+    private bool MonitorHasOpacity()
+    {
+        var written = File.GetLastWriteTimeUtc(MonitorExe);
+        if (_monitorFile is { } known && known.Written == written) return known.HasOpacity;
+        var v = FileVersionInfo.GetVersionInfo(MonitorExe);
+        return (_monitorFile = new(written, MonitorSettings.KnowsOpacity(v.FileMajorPart, v.FileMinorPart))).HasOpacity;
+    }
+
+    public Task SetMonitorOpacityAsync(int? percent, CancellationToken ct = default) =>
+        Task.Run(() => MonitorSettings.WriteOpacity(percent), ct);
 
     public Task SetMonitorOptionsAsync(MonitorOptions options, CancellationToken ct = default) =>
         Task.Run(() => MonitorSettings.Write(options), ct);

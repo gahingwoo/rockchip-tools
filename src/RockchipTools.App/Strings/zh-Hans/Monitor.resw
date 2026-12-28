@@ -29,6 +29,12 @@
   <data name="PlaceOnTop.Content" xml:space="preserve"><value>总在最前面</value></data>
   <data name="PlaceWhenOpened.Content" xml:space="preserve"><value>打开时才显示</value></data>
   <data name="ClickThrough.Header" xml:space="preserve"><value>点击穿过小窗口</value></data>
+  <data name="OpacityLabel.Text" xml:space="preserve"><value>背景不透明度</value></data>
+  <data name="Opacity.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>背景不透明度（%）</value></data>
+  <data name="Opacity.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>小窗口的背景。文字和曲线始终不透明。</value></data>
+  <data name="OpacityHint.Text" xml:space="preserve"><value>小窗口的背景。文字和曲线始终不透明。</value></data>
+  <data name="OpacityDefault.Content" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="OpacityNone" xml:space="preserve"><value>默认</value></data>
   <data name="Headphones.Header" xml:space="preserve"><value>插上耳机时自动切换声音</value></data>
   <data name="Autostart.Header" xml:space="preserve"><value>随 Windows 启动</value></data>
   <data name="ShowMonitor.Content" xml:space="preserve"><value>打开监视器</value></data>

@@ -94,7 +94,8 @@ public sealed class FakeBackend : IToolBackend
     public void CloseNotice() => Control = Control with { Notice = null };
 
     // Null: no monitor on this computer.
-    public MonitorOptions? MonitorSettings { get; set; } = new(MonitorPlace.Desktop, false, true, true);
+    public MonitorOptions? MonitorSettings { get; set; } = new(MonitorPlace.Desktop, false, true, true) { HasOpacity = true };
+    public List<int?> MonitorOpacities { get; } = [];
     public int MonitorResets { get; private set; }
     public int MonitorShows { get; private set; }
 
@@ -103,6 +104,14 @@ public sealed class FakeBackend : IToolBackend
     public Task SetMonitorOptionsAsync(MonitorOptions options, CancellationToken ct = default)
     {
         MonitorSettings = options;
+        return Task.CompletedTask;
+    }
+
+    public Task SetMonitorOpacityAsync(int? percent, CancellationToken ct = default)
+    {
+        if (FailWith is not null) throw new BackendException(FailWith);
+        MonitorOpacities.Add(percent);
+        if (MonitorSettings is { } s) MonitorSettings = s with { Opacity = percent };
         return Task.CompletedTask;
     }
 

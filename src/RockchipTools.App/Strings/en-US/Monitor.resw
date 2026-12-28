@@ -29,6 +29,12 @@
   <data name="PlaceOnTop.Content" xml:space="preserve"><value>Always on top</value></data>
   <data name="PlaceWhenOpened.Content" xml:space="preserve"><value>Only when opened</value></data>
   <data name="ClickThrough.Header" xml:space="preserve"><value>Clicks go through the small view</value></data>
+  <data name="OpacityLabel.Text" xml:space="preserve"><value>Background opacity</value></data>
+  <data name="Opacity.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Background opacity (%)</value></data>
+  <data name="Opacity.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Of the small view. Text and graphs stay opaque.</value></data>
+  <data name="OpacityHint.Text" xml:space="preserve"><value>Of the small view. Text and graphs stay opaque.</value></data>
+  <data name="OpacityDefault.Content" xml:space="preserve"><value>Default</value></data>
+  <data name="OpacityNone" xml:space="preserve"><value>Default</value></data>
   <data name="Headphones.Header" xml:space="preserve"><value>Switch the sound to headphones when they are plugged in</value></data>
   <data name="Autostart.Header" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="ShowMonitor.Content" xml:space="preserve"><value>Open the monitor</value></data>

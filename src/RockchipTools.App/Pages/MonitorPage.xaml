@@ -30,6 +30,18 @@
                     <ComboBoxItem x:Uid="/Monitor/PlaceWhenOpened" />
                 </ComboBox>
                 <ToggleSwitch x:Name="ClickThrough" x:Uid="/Monitor/ClickThrough" Toggled="OnOptionToggled" />
+                <!-- Not there when the installed monitor does not know it. -->
+                <StackPanel Visibility="{x:Bind ViewModel.HasOpacity, Mode=OneWay}">
+                    <TextBlock x:Uid="/Monitor/OpacityLabel" x:Name="OpacityLabel" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Slider x:Name="OpacitySlider" x:Uid="/Monitor/Opacity" Width="240" Minimum="20" Maximum="100"
+                                StepFrequency="5" SmallChange="5" LargeChange="20" IsThumbToolTipEnabled="False"
+                                VerticalAlignment="Center" ValueChanged="OnOpacityChanged" />
+                        <TextBlock x:Name="OpacityValue" MinWidth="56" VerticalAlignment="Center" />
+                        <Button x:Name="OpacityDefault" x:Uid="/Monitor/OpacityDefault" MinHeight="40" Click="OnOpacityDefaultClick" />
+                    </StackPanel>
+                    <TextBlock x:Uid="/Monitor/OpacityHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
                 <ToggleSwitch x:Name="Headphones" x:Uid="/Monitor/Headphones" Toggled="OnOptionToggled" />
                 <ToggleSwitch x:Name="Autostart" x:Uid="/Monitor/Autostart" Toggled="OnOptionToggled" />
                 <StackPanel Orientation="Horizontal" Spacing="12">

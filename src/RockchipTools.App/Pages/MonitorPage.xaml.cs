@@ -23,6 +23,7 @@ public sealed partial class MonitorPage : Page
     {
         ViewModel = new MonitorViewModel(App.Backend);
         InitializeComponent();
+        _showingOptions = false;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -41,7 +42,8 @@ public sealed partial class MonitorPage : Page
         Startup.PageReady("Monitor");
     }
 
-    private bool _showingOptions;
+    // True from the start: making the page sets the slider as well.
+    private bool _showingOptions = true;
 
     private void ShowOptions()
     {
@@ -53,7 +55,41 @@ public sealed partial class MonitorPage : Page
         ClickThrough.IsEnabled = o.Place != MonitorPlace.WhenOpened;
         Headphones.IsOn = o.SwitchHeadphones;
         Autostart.IsOn = o.StartWithWindows;
+        ShowOpacity(o.Opacity);
         _showingOptions = false;
+    }
+
+    // By itself the monitor has some 75 %, a little more or less with light or
+    // dark mode: the slider is there, and the text says that nobody chose it.
+    private void ShowOpacity(int? percent)
+    {
+        OpacitySlider.Value = percent ?? 75;
+        SayOpacity(percent);
+    }
+
+    private void SayOpacity(int? percent)
+    {
+        OpacityValue.Text = percent is int p ? $"{p} %" : Texts.Of("Monitor").GetString("OpacityNone");
+        OpacityDefault.IsEnabled = percent is not null;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(OpacitySlider, OpacityValue.Text);
+    }
+
+    private async void OnOpacityChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_showingOptions) return;
+        int percent = (int)Math.Round(e.NewValue);
+        SayOpacity(percent);
+        await ViewModel.SetOpacityAsync(percent);
+    }
+
+    private async void OnOpacityDefaultClick(object sender, RoutedEventArgs e)
+    {
+        // The button is about to be disabled, and the keyboard would be nowhere.
+        OpacitySlider.Focus(FocusState.Programmatic);
+        _showingOptions = true;
+        ShowOpacity(null);
+        _showingOptions = false;
+        await ViewModel.SetOpacityAsync(null);
     }
 
     private async Task SaveAsync()
