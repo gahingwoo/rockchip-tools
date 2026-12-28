@@ -15,6 +15,7 @@ public sealed partial class AboutPage : Page
     private readonly LanguageChoice _language = new(ErrorLog.Folder);
     private bool _showing;
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(ComboBoxItem))]
     public AboutPage()
     {
         InitializeComponent();
@@ -27,6 +28,7 @@ public sealed partial class AboutPage : Page
         Loaded += (_, _) => Startup.PageReady("About");
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(ComboBoxItem))]
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_showing || LanguageBox.SelectedItem is not ComboBoxItem item) return;

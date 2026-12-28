@@ -61,6 +61,7 @@ public sealed partial class HelpPage : Page
 
     private async void OnWifiClick(object sender, RoutedEventArgs e) => await Fixes.FixWifiAsync();
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Button))]
     private async void OnScriptClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string id }) await Fixes.RunScriptAsync(id);

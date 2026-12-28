@@ -37,6 +37,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(NavigationViewItem))]
     private IEnumerable<NavigationViewItem> Items() =>
         Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>();
 
@@ -54,6 +55,7 @@ public sealed partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint window);
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(NavigationViewItem))]
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItem is not NavigationViewItem item) return;

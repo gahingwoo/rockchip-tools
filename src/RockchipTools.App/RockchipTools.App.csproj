@@ -15,12 +15,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DefaultLanguage>en-US</DefaultLanguage>
-    <!-- Machine code made beforehand, also for the parts of the Windows App SDK
-         that come without: else every start compiles thousands of methods. It is
-         done by publish only. No counting of what runs often, no event sources. -->
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <TieredPGO>false</TieredPGO>
-    <EventSourceSupport>false</EventSourceSupport>
+    <!-- Published as a native program (docs/decisions.md): nothing is compiled
+         at the start, and there are some 100 MB less to read and to scan. -->
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>..\..\resources\icons\rockchip-tools.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

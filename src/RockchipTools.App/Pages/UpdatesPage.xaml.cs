@@ -105,6 +105,7 @@ public sealed partial class UpdatesPage : Page
 
     private async void OnInstallAllClick(object sender, RoutedEventArgs e) => await InstallAsync(ViewModel.AllIds);
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Button))]
     private async void OnInstallClick(object sender, RoutedEventArgs e)
     {
         if (!ViewModel.IsBusy && sender is Button { Tag: string id }) await InstallAsync([id]);
@@ -135,6 +136,7 @@ public sealed partial class UpdatesPage : Page
         catch (System.Runtime.InteropServices.COMException x) { ErrorLog.Write(x); }
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Style))]
     private StackPanel Describe(UpdatePreview preview)
     {
         var panel = new StackPanel { Spacing = 8 };
