@@ -481,8 +481,8 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.Equal(soc, rig.Machine.Soc);
         var o = await rig.Service().GetAsync(CheckMode.Now, default);
         Assert.Equal(ids, o.Items.Select(i => i.Id));
-        // The RK3588's GPU and NPU support is not finished, and the window says so.
-        foreach (var i in o.Items.Where(i => i.Id is "graphics" or "npu")) Assert.Equal(soc == "RK3588" ? "experimental" : null, i.Note);
+        // The window says what the NPU is for; the graphics driver needs no remark.
+        foreach (var i in o.Items.Where(i => i.Id is "graphics" or "npu")) Assert.Equal(i.Id == "npu" ? "npu" : null, i.Note);
     }
 
     [Fact]

@@ -33,8 +33,8 @@ Then choose **More info**, **Run anyway**.
 |---|---|---|---|---|---|
 | State, temperatures, diagnostics | yes | yes | yes | yes | yes |
 | Update of the drivers | yes | yes | yes | yes | yes |
-| Graphics driver | yes | yes | yes | yes | in development |
-| NPU driver and NPU tools | no | yes | yes | yes | in development |
+| Graphics driver | yes | yes | yes | yes | yes |
+| NPU driver and NPU tools (language models) | no | yes | yes | yes | yes |
 | Fix Wi-Fi | yes | yes | yes | no | yes |
 | Monitor | yes | yes | yes | yes | yes |
 | New firmware shown | yes | yes | yes | yes | yes |

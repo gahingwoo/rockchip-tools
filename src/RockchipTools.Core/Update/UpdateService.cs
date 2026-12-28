@@ -206,8 +206,8 @@ public sealed class UpdateService(
                 : UpdateStatus.UpToDate;
             var gone = id == Products.Drivers ? withdrawn : null;
             if (gone is not null) have = gone.Version.ToString();
-            // The GPU and NPU support of the RK3588 is not finished.
-            var remark = note ?? (id != Products.Drivers && machine.Soc == "RK3588" ? "experimental" : null);
+            // What the NPU is for, on every chip that has one here.
+            var remark = note ?? (id == Products.Npu ? "npu" : null);
             return new UpdateItem(id, status, have, available, changes, remark, LinkOf(offer)) { Withdrawn = gone };
         }
         var rows = new List<UpdateItem> { Row(Products.Drivers, _ => true) };
