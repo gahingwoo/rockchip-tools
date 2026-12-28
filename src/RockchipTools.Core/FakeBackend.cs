@@ -192,6 +192,6 @@ public sealed class FakeBackend : IToolBackend
     // For --demo, so that the progress can be seen.
     public TimeSpan StepDelay { get; set; }
 
-    public Task<string> CollectDiagnosticsAsync(CancellationToken ct = default)
-    { Enter("diagnostics"); return Task.FromResult(LogsPath); }
+    public Task<string> CollectDiagnosticsAsync(bool full, CancellationToken ct = default)
+    { Enter(full ? "diagnostics full" : "diagnostics"); return Task.FromResult(LogsPath); }
 }

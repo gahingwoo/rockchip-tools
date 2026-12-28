@@ -30,6 +30,11 @@
             <TextBlock x:Uid="/Help/CollectHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
             <TextBlock x:Uid="/Help/CollectIntro" TextWrapping="Wrap"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel>
+                <CheckBox x:Name="FullBox" x:Uid="/Help/Full" />
+                <TextBlock x:Uid="/Help/FullNote" Margin="28,0,0,0" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
             <Button x:Name="CollectButton" x:Uid="/Help/Collect" MinHeight="40" Click="OnCollectClick" />
             <StackPanel x:Name="CollectingPanel" Spacing="8" Visibility="Collapsed">
                 <TextBlock x:Name="CollectingText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

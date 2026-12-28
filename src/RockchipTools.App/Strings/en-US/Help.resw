@@ -21,7 +21,9 @@
   </data>
   <data name="Title.Text" xml:space="preserve"><value>Help</value></data>
   <data name="CollectHeader.Text" xml:space="preserve"><value>Diagnostics</value></data>
-  <data name="CollectIntro.Text" xml:space="preserve"><value>Saves a report and the logs of Windows and the drivers as one zip on your desktop. It changes nothing and sends nothing. It holds the name of this computer and can hold account names, network names, serial numbers and, in a crash dump, parts of the memory. Give it to people you trust; do not publish it.</value></data>
+  <data name="CollectIntro.Text" xml:space="preserve"><value>Saves a report and the logs of Windows and the drivers as one zip on your desktop. It changes nothing and sends nothing. The name of this computer, account names, network names, addresses and serial numbers are replaced. Something personal can still be left, so look through it before you publish it.</value></data>
+  <data name="Full.Content" xml:space="preserve"><value>Include the complete System log and crash dumps</value></data>
+  <data name="FullNote.Text" xml:space="preserve"><value>They hold the name of the computer, account names and parts of the memory. Do not publish them.</value></data>
   <data name="Collect.Content" xml:space="preserve"><value>Collect diagnostics</value></data>
   <data name="Collecting" xml:space="preserve"><value>Collecting. This takes up to a minute.</value></data>
   <data name="SavedLabel.Text" xml:space="preserve"><value>Saved as:</value></data>

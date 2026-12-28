@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -11,7 +12,8 @@ namespace RockchipTools.Core;
 internal static class DiagnosticFiles
 {
     private const long MaxDump = 8 << 20;
-    private const int MaxDumps = 5, Days = 14;
+    private const int MaxDumps = 5;
+    public const int Days = 14;
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
 
     // The EDID of every monitor that is connected now, without serial numbers.
@@ -56,7 +58,7 @@ internal static class DiagnosticFiles
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            report.Append($"{e.GetType().Name}: for the dumps run \"rktool diagnostics\" as administrator\n");
+            report.Append($"{e.GetType().Name}: for the dumps run \"rktool diagnostics --full\" as administrator\n");
         }
         return take;
     }
@@ -71,6 +73,55 @@ internal static class DiagnosticFiles
         var ok = code == 0 && File.Exists(target);
         report.Append(ok ? $"System.evtx, the last {Days} days\n" : $"wevtutil: {code}\n");
         return ok;
+    }
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern int GetSystemFirmwareTable(uint provider, uint table, [Out] byte[]? buffer, int size);
+
+    // What the file must not name.
+    public static PersonalNames Names(IRegistry machine, IReadOnlyList<string> versions)
+    {
+        const string Profiles = RegistryPaths.CurrentVersion + @"\ProfileList", Networks = RegistryPaths.CurrentVersion + @"\NetworkList\Profiles",
+            Tcpip = RegistryPaths.Services + @"\Tcpip\Parameters", LogOn = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI";
+        var computers = new List<string> { Environment.MachineName };
+        var users = new List<string> { Environment.UserName };
+        var networks = new List<string>();
+        var serials = new List<string>();
+        void Add(List<string> to, string key, string name) => Try(() =>
+        {
+            if (machine.ReadString(key, name) is string s) to.Add(s.Trim(' ', '{', '}'));
+        });
+
+        Add(computers, Tcpip, "Hostname");
+        Add(computers, Tcpip, "NV Hostname");
+        Try(() =>
+        {
+            foreach (var sid in machine.SubKeyNames(Profiles).Where(s => s.StartsWith("S-1-5-21-") || s.StartsWith("S-1-12-1-")))
+            {
+                if (machine.ReadString($@"{Profiles}\{sid}", "ProfileImagePath") is string folder) users.Add(Path.GetFileName(folder));
+            }
+        });
+        Add(users, LogOn, "LastLoggedOnDisplayName");
+        Add(users, RegistryPaths.CurrentVersion, "RegisteredOwner");
+        // 71: a wireless one.
+        Try(() =>
+        {
+            foreach (var id in machine.SubKeyNames(Networks))
+                if (machine.ReadDword($@"{Networks}\{id}", "NameType") == 71) Add(networks, $@"{Networks}\{id}", "ProfileName");
+        });
+        Add(serials, RegistryPaths.CurrentVersion, "ProductId");
+        Add(serials, @"SOFTWARE\Microsoft\Cryptography", "MachineGuid");
+        Add(serials, @"SOFTWARE\Microsoft\SQMClient", "MachineId");
+        const uint Rsmb = 0x52534D42;
+        var table = new byte[Math.Max(0, GetSystemFirmwareTable(Rsmb, 0, null, 0))];
+        if (GetSystemFirmwareTable(Rsmb, 0, table, table.Length) == table.Length) serials.AddRange(Smbios.Serials(table));
+        return new PersonalNames(computers, users, networks, serials, versions);
+    }
+
+    private static void Try(Action read)
+    {
+        try { read(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
     }
 
     public static void Remove(string file)

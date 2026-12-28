@@ -12,7 +12,7 @@ namespace RockchipTools.Cli;
 //   rktool status | settings list | settings get ID
 //   rktool update check | update install ID
 //   rktool fix wifi | fix wifi check
-//   rktool diagnostics
+//   rktool diagnostics | diagnostics --full
 public static class Program
 {
     public static async Task<int> Main(string[] args)
@@ -67,10 +67,10 @@ public static class Program
                     return Describe(await backend.FixWifiAsync("en"));
                 case ["fix", "wifi", "check"]:
                     return Describe(await backend.CheckWifiAsync("en"));
-                case ["diagnostics"]:
-                    return Envelope.Ok(new JsonObject { ["file"] = await backend.CollectDiagnosticsAsync() });
+                case ["diagnostics"] or ["diagnostics", "--full"]:
+                    return Envelope.Ok(new JsonObject { ["file"] = await backend.CollectDiagnosticsAsync(args.Length > 1) });
                 default:
-                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check] | diagnostics");
+                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check] | diagnostics [--full]");
             }
         }
         catch (UpdateException e)

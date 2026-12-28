@@ -170,9 +170,32 @@ Write-Host '--- diagnostics'
 $dumps = "$env:SystemRoot\Minidump"
 New-Item -ItemType Directory $dumps -Force | Out-Null
 'made up' | Set-Content "$dumps\010126-1-01.dmp"
+$wifiLog = "$env:SystemRoot\Logs\woa-wifi-fix.log"
+"$($env:COMPUTERNAME.ToLower()) C:\Users\$env:USERNAME\x 192.168.7.9 02-11-22-33-44-55 driver 10.35.15.994" | Set-Content $wifiLog
+# Every entry of the zip as text, by name.
+function Read-Zip($file) {
+    $zip = [IO.Compression.ZipFile]::OpenRead($file)
+    $all = [ordered]@{}
+    foreach ($e in $zip.Entries) { $all[$e.FullName] = (New-Object IO.StreamReader ($e.Open())).ReadToEnd() }
+    $zip.Dispose()
+    $all
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $r = & "$now\rktool.exe" diagnostics | ConvertFrom-Json
 if (-not $r.ok) { throw "diagnostics: $r" }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+$all = Read-Zip $r.data.file
+$names = @($all.Keys)
+Write-Host "holds: $($names -join ', ')"
+Write-Host ($all['events.txt'].Substring(0, [Math]::Min(3000, $all['events.txt'].Length)))
+Write-Host $all['woa-wifi-fix.log']
+if ($names -match '\.(evtx|dmp)$' -or 'report.txt' -notin $names -or 'tools-setup.log' -notin $names) { throw "diagnostics: $names" }
+if ($all['report.txt'] -notmatch '010126-1-01\.dmp' -or $all['events.txt'] -notmatch '(?m)^20\d\d-\S+ \S+ \S+.* \d+ (critical|error|warning|information)') { throw 'diagnostics: no events or list of dumps' }
+if ($all['woa-wifi-fix.log'].Trim() -ne '<computer> C:\Users\<user1>\x <ip1> <mac1> driver 10.35.15.994') { throw 'diagnostics: not masked' }
+foreach ($n in $names) { if ($all[$n] -match [regex]::Escape($env:COMPUTERNAME)) { throw "diagnostics: the name of the computer is in $n" } }
+Remove-Item $r.data.file
+
+$r = & "$now\rktool.exe" diagnostics --full | ConvertFrom-Json
+if (-not $r.ok) { throw "diagnostics --full: $r" }
 $zip = [IO.Compression.ZipFile]::OpenRead($r.data.file)
 $names = @($zip.Entries | ForEach-Object FullName)
 $text = (New-Object IO.StreamReader (($zip.Entries | Where-Object FullName -eq 'report.txt').Open())).ReadToEnd()
@@ -184,8 +207,9 @@ if ($log14) {
 $zip.Dispose()
 Write-Host ($text.Substring(0, [Math]::Min(1500, $text.Length)))
 if ('tools-setup.log' -notin $names -or $text -notmatch 'Windows: build \d{5}' -or $text -notmatch 'pnputil /enum-drivers' -or
-    $text -notmatch 'Memory: \d{4,} MB' -or 'System.evtx' -notin $names -or 'minidump/010126-1-01.dmp' -notin $names) { throw "diagnostics: $names" }
-Remove-Item $r.data.file, "$dumps\010126-1-01.dmp", "$PWD\System.evtx"
+    $text -notmatch 'Memory: \d{4,} MB' -or 'System.evtx' -notin $names -or 'events.txt' -notin $names -or 'minidump/010126-1-01.dmp' -notin $names) { throw "diagnostics --full: $names" }
+if ((Read-Zip $r.data.file)['woa-wifi-fix.log'] -notmatch [regex]::Escape($env:COMPUTERNAME)) { throw 'diagnostics --full: masked' }
+Remove-Item $r.data.file, $wifiLog, "$dumps\010126-1-01.dmp", "$PWD\System.evtx"
 # As most people have it: a token without the rights of an administrator.
 Set-Content C:\Users\Public\basic.cmd "@`"$now\rktool.exe`" diagnostics > C:\Users\Public\basic.json" -Encoding ascii
 runas /trustlevel:0x20000 C:\Users\Public\basic.cmd | Out-Host
@@ -197,6 +221,7 @@ if ($basic) {
     if (-not $r.ok) { throw 'diagnostics without administrator rights' }
     $zip = [IO.Compression.ZipFile]::OpenRead($r.data.file)
     Write-Host "holds: $(($zip.Entries | ForEach-Object FullName) -join ', ')"
+    if ('events.txt' -notin $zip.Entries.FullName) { throw 'no events without administrator rights' }
     $text = (New-Object IO.StreamReader (($zip.Entries | Where-Object FullName -eq 'report.txt').Open())).ReadToEnd()
     $zip.Dispose()
     Write-Host (($text -split '===== ' | Where-Object { $_ -match '^(Monitors|Crash dumps|System event log)' }) -join '')

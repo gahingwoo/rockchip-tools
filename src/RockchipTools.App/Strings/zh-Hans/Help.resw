@@ -21,7 +21,9 @@
   </data>
   <data name="Title.Text" xml:space="preserve"><value>帮助</value></data>
   <data name="CollectHeader.Text" xml:space="preserve"><value>诊断信息</value></data>
-  <data name="CollectIntro.Text" xml:space="preserve"><value>把一份报告以及 Windows 和驱动的日志保存成桌面上的一个 zip 文件。不做任何改动，也不会上传。文件里有这台电脑的名称，也可能有账户名、网络名、序列号；崩溃转储里还可能有一部分内存内容。请只发给信任的人，不要公开。</value></data>
+  <data name="CollectIntro.Text" xml:space="preserve"><value>把一份报告以及 Windows 和驱动的日志保存成桌面上的一个 zip 文件。不做任何改动，也不会上传。电脑名称、账户名、网络名、地址和序列号会被替换掉，但仍可能有遗漏，公开之前请先看一遍。</value></data>
+  <data name="Full.Content" xml:space="preserve"><value>包含完整的系统日志和崩溃转储</value></data>
+  <data name="FullNote.Text" xml:space="preserve"><value>里面有电脑名称、账户名和一部分内存内容，请不要公开。</value></data>
   <data name="Collect.Content" xml:space="preserve"><value>收集诊断信息</value></data>
   <data name="Collecting" xml:space="preserve"><value>正在收集，最多需要一分钟。</value></data>
   <data name="SavedLabel.Text" xml:space="preserve"><value>已保存为：</value></data>

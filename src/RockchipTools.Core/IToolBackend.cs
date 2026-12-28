@@ -27,8 +27,9 @@ public interface IToolBackend
     // Starts it; one that runs opens its view.
     Task ShowMonitorAsync(CancellationToken ct = default);
 
-    // One zip with the logs and a report. Returns where it is.
-    Task<string> CollectDiagnosticsAsync(CancellationToken ct = default);
+    // One zip with the logs and a report. Returns where it is. Full: with the
+    // whole System log and crash dumps, and nothing masked.
+    Task<string> CollectDiagnosticsAsync(bool full, CancellationToken ct = default);
 
     // One-click fixes. Language is "en" or "zh-CN", for the script's text.
     Task<FixOffer> GetFixesAsync(CancellationToken ct = default);

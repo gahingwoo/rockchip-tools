@@ -143,8 +143,9 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         }).ToList();
 
     // A report and the logs of the installers and of this program, in one zip
-    // on the user's desktop.
-    public Task<string> CollectDiagnosticsAsync(CancellationToken ct = default) => Task.Run(async () =>
+    // on the user's desktop. Without "full" names are masked, and what cannot be
+    // masked (the log of Windows as a file, dumps) stays out.
+    public Task<string> CollectDiagnosticsAsync(bool full, CancellationToken ct = default) => Task.Run(async () =>
     {
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var data = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
@@ -166,10 +167,13 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Section("Monitors");
         var monitors = await DiagnosticFiles.MonitorsAsync(_machine.LocalMachine, runner, system, report).ConfigureAwait(false);
         Section("Crash dumps");
-        var whole = DiagnosticFiles.Dumps(windows, report);
+        var dumps = DiagnosticFiles.Dumps(windows, report);
+        var whole = full ? dumps : [];
         Section("System event log");
         var events = Path.Combine(Path.GetTempPath(), $"rktools-{Guid.NewGuid():N}.evtx");
-        if (await DiagnosticFiles.EventsAsync(events, runner, system, report).ConfigureAwait(false)) whole.Add((events, "System.evtx"));
+        if (full && await DiagnosticFiles.EventsAsync(events, runner, system, report).ConfigureAwait(false)) whole.Add((events, "System.evtx"));
+        var texts = new List<(string, string)>();
+        if (EventLogText.Read(DiagnosticFiles.Days, report) is string text) texts.Add(("events.txt", text));
         foreach (var arguments in new[] { "/enum-devices /problem", "/enum-drivers" })
         {
             Section("pnputil " + arguments);
@@ -193,7 +197,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         if (!Directory.Exists(folder)) Directory.CreateDirectory(folder = _userFolder);
         var target = Path.Combine(folder, $"Rockchip-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
-        try { Diagnostics.Write(target, report.ToString(), logs, whole, monitors); }
+        var masker = full ? null : new Masker(DiagnosticFiles.Names(_machine.LocalMachine, o.Drivers.Select(d => $"{d.Version}").ToList()));
+        try { Diagnostics.Write(target, report.ToString(), logs, whole, monitors, texts, masker); }
         finally { DiagnosticFiles.Remove(events); }
         return target;
     }, ct);

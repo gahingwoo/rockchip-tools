@@ -19,7 +19,8 @@ An unknown value is `null`, never a missing key.
 | `update check` | `error`, `updates[{id,status,installed,available,changes,note}]` |
 | `update install ID` | `installed`, `restart_windows`, `restart_app` |
 | `fix wifi`, `fix wifi check` | `status`, `problem`, `restart_needed`, `message` of `woa-wifi-fix.ps1` |
-| `diagnostics` | `file`: the zip it made on the desktop; as administrator with the crash dumps |
+| `diagnostics` | `file`: the zip it made on the desktop, with names, addresses and serial numbers masked |
+| `diagnostics --full` | the same with `System.evtx`, nothing masked; as administrator with the crash dumps |
 
 Settings are read only: `rktool` cannot change them.
 

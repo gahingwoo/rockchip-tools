@@ -32,6 +32,8 @@ public sealed partial class HelpPage : Page
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        // The page is kept; the choice is not.
+        FullBox.IsChecked = false;
         await Fixes.LoadOfferAsync();
         Startup.PageReady("Help");
     }
@@ -42,7 +44,7 @@ public sealed partial class HelpPage : Page
         CollectingPanel.Visibility = Visibility.Visible;
         try
         {
-            await ViewModel.CollectAsync();
+            await ViewModel.CollectAsync(FullBox.IsChecked == true);
         }
         finally
         {

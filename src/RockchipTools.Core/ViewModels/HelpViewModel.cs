@@ -14,9 +14,9 @@ public sealed class HelpViewModel(IToolBackend backend) : ViewModelBase
 
     public bool HasDiagnostics => !string.IsNullOrEmpty(_path);
 
-    public Task CollectAsync(CancellationToken ct = default) => RunAsync(async () =>
+    public Task CollectAsync(bool full, CancellationToken ct = default) => RunAsync(async () =>
     {
         DiagnosticsPath = null;
-        DiagnosticsPath = await backend.CollectDiagnosticsAsync(ct);
+        DiagnosticsPath = await backend.CollectDiagnosticsAsync(full, ct);
     });
 }

@@ -89,10 +89,16 @@ Compare each file with the SHA-256 on the release page.
   stick with the files when firmware files are missing.
 - **Self-test** is there when Maskrom Studio installed Windows.
 - **Collect diagnostics** saves one zip on the desktop. Nothing is sent. It
-  has the logs, the System event log of 14 days, the EDID of the monitors
-  without serial numbers, and small crash dumps (for those run
-  `rktool diagnostics` as administrator). It holds the computer's name and can
-  hold account names and parts of the memory: do not publish it.
+  has a report, the logs, the events of the System log that matter for drivers
+  (14 days, `events.txt`), the names of the crash dumps and the EDID of the
+  monitors without serial numbers. The names of the computer, accounts and
+  Wi-Fi networks, addresses and serial numbers are replaced with `<computer>`,
+  `<user1>`, `<mac1>` and so on. Something can be left: look through it before
+  you publish it.
+- **Include the complete System log and crash dumps** adds `System.evtx` and
+  the small dumps, and replaces nothing. Give that file to people you trust; do
+  not publish it. Windows shows the dumps to administrators only: for those run
+  `rktool diagnostics --full` as administrator.
 
 ## Monitor page
 
