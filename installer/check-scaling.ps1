@@ -65,7 +65,8 @@ function Test-Scaling {
         [Win.Api]::MoveWindow($p.MainWindowHandle, 0, 0, 100, 100, $true) | Out-Null
         Start-Sleep -Milliseconds 500
         $r = Get-Rect $p
-        if ($r.Width -ne 480 * $s / 100 -or $r.Height -ne 360 * $s / 100) { throw "smallest at $s %: $($r.Width)x$($r.Height)" }
+        if ($r.Width -ne 520 * $s / 100 -or $r.Height -ne 360 * $s / 100) { throw "smallest at $s %: $($r.Width)x$($r.Height)" }
+        Assert-Inside $p "smallest at $s %"
         Stop-Window $p
     }
     if ($all.Count -lt 2) { return }

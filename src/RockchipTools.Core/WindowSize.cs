@@ -7,7 +7,7 @@ public readonly record struct Box(int X, int Y, int Width, int Height);
 // for 100 %, and the window is never larger than the screen without the taskbar.
 public static class WindowSize
 {
-    public const int Width = 1000, Height = 740, MinWidth = 480, MinHeight = 360;
+    public const int Width = 1000, Height = 740, MinWidth = 520, MinHeight = 360;
 
     public static Box Start(uint dpi, Box area)
     {

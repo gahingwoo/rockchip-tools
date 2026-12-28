@@ -4,11 +4,11 @@ namespace RockchipTools.Core.Tests;
 public class WindowSizeTests
 {
     [Theory]
-    [InlineData(96, 1920, 1040, 1000, 740, 480, 360)]
-    [InlineData(144, 1920, 1008, 1500, 1008, 720, 540)]
-    [InlineData(192, 3840, 2064, 2000, 1480, 960, 720)]
-    [InlineData(288, 3840, 2016, 3000, 2016, 1440, 1080)]
-    [InlineData(192, 1280, 752, 1280, 752, 960, 720)]
+    [InlineData(96, 1920, 1040, 1000, 740, 520, 360)]
+    [InlineData(144, 1920, 1008, 1500, 1008, 780, 540)]
+    [InlineData(192, 3840, 2064, 2000, 1480, 1040, 720)]
+    [InlineData(288, 3840, 2016, 3000, 2016, 1560, 1080)]
+    [InlineData(192, 1280, 752, 1280, 752, 1040, 720)]
     public void GrowsWithTheScalingAndFitsTheScreen(uint dpi, int w, int h, int width, int height, int leastWidth, int leastHeight)
     {
         var area = new Box(100, 40, w, h);
