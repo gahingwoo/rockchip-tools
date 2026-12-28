@@ -134,6 +134,11 @@ function Set-Theme([bool]$Light) {
 # A released version has no made-up data, so there it is a board with nothing.
 $product = (Get-ItemProperty $Bios).SystemProductName
 $demo = @(if ($version -match '-') { '--demo' } else { Set-Product 'JLCLab (LCKFB) TaishanPi 3M' })
+# The DPI: the window is drawn for the scaling, starts and shrinks by it, and
+# follows a change while it runs. How far this screen goes up is up to Windows.
+. "$PSScriptRoot\check-scaling.ps1"
+Test-Scaling
+
 if ($Pictures) {
     foreach ($lang in 'en-US', 'zh-Hans') {
         if ($demo) { Test-UpdatesPage $lang }
@@ -151,11 +156,6 @@ if ($Pictures) {
     }
     Set-Theme $true
 }
-# The DPI: the window is drawn for the scaling, starts and shrinks by it, and
-# follows a change while it runs. How far this screen goes up is up to Windows.
-. "$PSScriptRoot\check-scaling.ps1"
-Test-Scaling
-
 # What is really on this machine.
 foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
     $p = Start-Window @('--page', $page, '--lang', 'zh-Hans') 12
