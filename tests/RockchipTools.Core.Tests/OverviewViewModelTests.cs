@@ -29,7 +29,7 @@ public class OverviewViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Contains("overview", backend.Calls);
+        Assert.Contains("system", backend.Calls);
         Assert.False(vm.IsBusy);
         Assert.False(vm.HasError);
         Assert.Equal("TaishanPi 3M", vm.BoardName);
@@ -71,6 +71,47 @@ public class OverviewViewModelTests
 
         Assert.False(vm.HasError);
         Assert.Null(vm.ErrorCode);
-        Assert.NotNull(vm.Overview);
+        Assert.Equal("RK3576", vm.Soc);
+    }
+
+    // Temperatures and drivers take seconds on a board.
+    [Fact]
+    public async Task APartThatTakesLongHoldsNothingUp()
+    {
+        var slow = new TaskCompletionSource();
+        var backend = new FakeBackend { Overview = Sample(), Slow = { ["temperatures"] = slow.Task } };
+        var vm = new OverviewViewModel(backend) { Texts = new KeyTexts() };
+        var load = vm.LoadAsync();
+        Assert.False(load.IsCompleted);
+        Assert.Equal("TaishanPi 3M", vm.BoardName);
+        Assert.True(vm.HasDrivers);
+        Assert.Equal("2", vm.UpdateCountText);
+        Assert.False(vm.HasTemperatures);
+        Assert.Equal("Reading Wait_temperatures", vm.WaitingText);
+        Assert.True(vm.IsBusy);
+        slow.SetResult();
+        await load;
+        Assert.True(vm.HasTemperatures);
+        Assert.Equal("", vm.WaitingText);
+    }
+
+    [Fact]
+    public async Task TheLastValuesAreThereBeforeTheNewOnes()
+    {
+        var backend = new FakeBackend { Overview = Sample() };
+        backend.Last = new KnownView([new DriverInfo("gpu", "Mali GPU", "1.0", "2026-01-01", "ok")], backend.Updates, null);
+        var vm = new OverviewViewModel(backend);
+        await vm.ShowLastAsync();
+        Assert.DoesNotContain("drivers", backend.Calls);
+        Assert.Equal("TaishanPi 3M", vm.BoardName);
+        Assert.Equal("1.0", vm.Drivers[0].Value);
+        Assert.Equal("2", vm.UpdateCountText);
+        await vm.LoadAsync();
+        Assert.Equal("2026-12-01", vm.Drivers[0].Detail);
+    }
+
+    private sealed class KeyTexts : IUpdateTexts
+    {
+        public string Get(string key) => key == "Waiting" ? "Reading {0}" : key;
     }
 }

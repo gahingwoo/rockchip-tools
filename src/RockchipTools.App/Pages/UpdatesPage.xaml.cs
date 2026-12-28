@@ -55,7 +55,7 @@ public sealed partial class UpdatesPage : Page
     {
         if (e.PropertyName == nameof(ViewModel.ErrorCode)) ShowError();
         if (e.PropertyName == nameof(ViewModel.Options)) ShowOptions();
-        if (e.PropertyName == nameof(ViewModel.Rows)) Startup.PageValues("Updates");
+        if (e.PropertyName == nameof(ViewModel.Rows) && ViewModel.Rows.Count > 0) Startup.PageValues("Updates");
     }
 
     private async void OnControlChanged() => await ViewModel.ControlChangedAsync();

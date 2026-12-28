@@ -18,7 +18,7 @@
   <data name="Fix.Content" xml:space="preserve"><value>修复 SSH</value></data>
   <data name="FixIntro.Text" xml:space="preserve"><value>其他电脑连不上时点这里。会启动 SSH 服务、打开防火墙，并修好它的文件。已添加的公钥会保留。</value></data>
   <data name="Fixed.Message" xml:space="preserve"><value>SSH 服务已经在运行，其他电脑可以连接了。</value></data>
-  <data name="Busy.Text" xml:space="preserve"><value>正在处理。第一次打开时，Windows 可能要下载 SSH 服务，需要几分钟。</value></data>
+  <data name="Busy" xml:space="preserve"><value>正在处理。第一次打开时，Windows 可能要下载 SSH 服务，需要几分钟。</value></data>
   <data name="On.Header" xml:space="preserve"><value>允许其他电脑用 SSH 登录</value></data>
   <data name="On.OnContent" xml:space="preserve"><value>开</value></data>
   <data name="On.OffContent" xml:space="preserve"><value>关</value></data>
@@ -40,4 +40,5 @@
   <data name="Error_config_refused" xml:space="preserve"><value>SSH 服务不接受这个改动，没有做任何更改。</value></data>
   <data name="Error_rights_refused" xml:space="preserve"><value>没有给管理员权限，没有做任何更改。</value></data>
   <data name="Error_other" xml:space="preserve"><value>没有成功。（{0}）</value></data>
+  <data name="Reading" xml:space="preserve"><value>正在读取 SSH 的状态。</value></data>
 </root>

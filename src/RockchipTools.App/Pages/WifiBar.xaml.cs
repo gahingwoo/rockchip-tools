@@ -30,7 +30,12 @@ public sealed partial class WifiBar : UserControl
         FixButton.Content = s_texts.Get("FixWifi");
         FixingText.Text = s_texts.Get("Fixing");
         RestartButton.Content = s_texts.Get("Restart");
-        Loaded += async (_, _) => await Shared.LoadAsync();
+        // The look at Wi-Fi is a script that takes seconds. The page goes first.
+        Loaded += async (_, _) =>
+        {
+            await Startup.Quiet;
+            await Shared.LoadAsync();
+        };
     }
 
     private async void OnFixClick(object sender, RoutedEventArgs e) => await Shared.FixWifiAsync();

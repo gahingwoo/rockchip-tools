@@ -18,7 +18,7 @@
   <data name="Fix.Content" xml:space="preserve"><value>Fix SSH</value></data>
   <data name="FixIntro.Text" xml:space="preserve"><value>For when another computer cannot connect. Starts the SSH server, opens it in the firewall and mends its files. Your keys stay.</value></data>
   <data name="Fixed.Message" xml:space="preserve"><value>The SSH server runs and other computers can reach it.</value></data>
-  <data name="Busy.Text" xml:space="preserve"><value>Working. The first time Windows may download the SSH server, which takes some minutes.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Working. The first time Windows may download the SSH server, which takes some minutes.</value></data>
   <data name="On.Header" xml:space="preserve"><value>Let other computers log in with SSH</value></data>
   <data name="On.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="On.OffContent" xml:space="preserve"><value>Off</value></data>
@@ -40,4 +40,5 @@
   <data name="Error_config_refused" xml:space="preserve"><value>The SSH server did not take the change. Nothing was changed.</value></data>
   <data name="Error_rights_refused" xml:space="preserve"><value>Administrator rights were refused. Nothing was changed.</value></data>
   <data name="Error_other" xml:space="preserve"><value>That did not work. ({0})</value></data>
+  <data name="Reading" xml:space="preserve"><value>Reading the state of SSH.</value></data>
 </root>

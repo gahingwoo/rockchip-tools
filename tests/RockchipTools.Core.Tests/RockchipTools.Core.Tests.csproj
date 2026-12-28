@@ -16,6 +16,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="testdata/settings.json" LogicalName="test-settings.json" />
+    <EmbeddedResource Include="../../src/RockchipTools.App/Strings/en-US/Updates.resw" LogicalName="Updates.en-US.resw" />
+    <EmbeddedResource Include="../../src/RockchipTools.App/Strings/zh-Hans/Updates.resw" LogicalName="Updates.zh-Hans.resw" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>

@@ -128,7 +128,7 @@ public sealed class UpdateStore(string folder)
 
     private string PackageFile(string key) => Path.Combine(Folder, "driver-package-" + key + ".json");
 
-    private static JsonElement? Read(string file)
+    internal static JsonElement? Read(string file)
     {
         try
         {
@@ -140,7 +140,7 @@ public sealed class UpdateStore(string folder)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
-    private void Write(string file, JsonObject o) => Write(file, System.Text.Encoding.UTF8.GetBytes(o.ToJsonString()));
+    internal void Write(string file, JsonObject o) => Write(file, System.Text.Encoding.UTF8.GetBytes(o.ToJsonString()));
 
     private void Write(string file, byte[] data)
     {

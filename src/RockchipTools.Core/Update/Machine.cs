@@ -15,6 +15,8 @@ public sealed class Machine
     // "arm64" or "x64"
     public required string Arch { get; init; }
     public required string AppVersion { get; init; }
+    // For the window only, which asks for the drivers several times.
+    public InfMemory? Memory { get; init; }
 
     public bool IsArm64 => Arch == "arm64";
 
@@ -41,7 +43,7 @@ public sealed class Machine
     // The RK3566 has an NPU, but there is no driver for it.
     public bool HasNpu => Soc is "RK3576" or "RK3588";
 
-    public IReadOnlyList<InstalledDriver> Drivers() => InstalledDrivers.Read(LocalMachine, InfFolder, DriverStore);
+    public IReadOnlyList<InstalledDriver> Drivers() => InstalledDrivers.Read(LocalMachine, InfFolder, DriverStore, Memory);
 
     // Charsiu Desktop installs itself for one user.
     public string? CharsiuVersion

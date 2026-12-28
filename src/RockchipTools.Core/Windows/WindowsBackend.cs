@@ -24,6 +24,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly WifiFix _wifi;
     private readonly SshScript _ssh;
     private readonly HelperStarter _helper;
+    private readonly LastView _last;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -33,11 +34,12 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         _userFolder = userFolder;
         _http = new UpdateHttp();
         _helper = new HelperStarter(_layout, programFolder);
-        _wifi = new WifiFix(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
+        _wifi = new WifiFix(new ProgramRunner(false) { InBackground = true }, Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _ssh = new SshScript(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         var store = new UpdateStore(userFolder);
+        _last = new LastView(userFolder, () => $"{appVersion}|{_machine.Product}|{_machine.FirmwareText}|{_machine.WindowsBuild}");
         _control = new RemoteControlSource(_http, store, appVersion);
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
@@ -53,6 +55,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         Arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64",
         AppVersion = appVersion,
+        Memory = new InfMemory(),
     };
 
     // Starts the program anew, in the version that is current now.
@@ -63,35 +66,38 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         return true;
     }
 
-    public Task<Overview> GetOverviewAsync(CancellationToken ct = default) => Task.Run(() =>
+    public Task<KnownView> GetLastAsync(CancellationToken ct = default) => Task.Run(() => _last.Read(), ct);
+
+    public Task<SystemSummary> GetSystemAsync(CancellationToken ct = default) => Task.Run(() =>
     {
         var board = _machine.Board;
-        var drivers = _machine.Drivers();
+        return new SystemSummary(
+            new BoardInfo(board?.Id ?? "other", board?.Name ?? (_machine.Product.Length > 0 ? _machine.Product : "PC"),
+                _machine.Soc ?? "-"),
+            new FirmwareInfo(_machine.FirmwareText, _machine.FirmwareDate),
+            new WindowsInfo(_machine.WindowsBuild, _machine.WindowsEdition));
+    }, ct);
+
+    public Task<IReadOnlyList<DiskInfo>> GetDisksAsync(CancellationToken ct = default) => Task.Run(() => Disks(), ct);
+
+    public Task<IReadOnlyList<TemperatureReading>> GetTemperaturesAsync(CancellationToken ct = default) => Task.Run(() => Temperatures(), ct);
+
+    public Task<IReadOnlyList<DriverInfo>> GetDriversAsync(CancellationToken ct = default) => Task.Run<IReadOnlyList<DriverInfo>>(() =>
+    {
         var ours = new List<DriverInfo>();
-        foreach (var d in drivers.Where(d => d.InUse && d.Ver is not null && IsOurs(d)).OrderBy(d => d.Inf, StringComparer.OrdinalIgnoreCase))
+        foreach (var d in _machine.Drivers().Where(d => d.InUse && d.Ver is not null && d.IsForRockchip).OrderBy(d => d.Inf, StringComparer.OrdinalIgnoreCase))
         {
             var id = Path.GetFileNameWithoutExtension(d.Inf).ToLowerInvariant();
             ours.Add(new DriverInfo(id, d.Name ?? id, d.Ver!.ToString(), d.Ver.Date.ToString("yyyy-MM-dd"), "ok"));
         }
-        return new Overview(
-            new BoardInfo(board?.Id ?? "other", board?.Name ?? (_machine.Product.Length > 0 ? _machine.Product : "PC"),
-                _machine.Soc ?? "-"),
-            new FirmwareInfo(_machine.FirmwareText, _machine.FirmwareDate),
-            new WindowsInfo(_machine.WindowsBuild, _machine.WindowsEdition),
-            ours, Temperatures(), Disks());
+        _last.Write(ours);
+        return ours;
     }, ct);
 
-    // The signer is not looked at: the devices these drivers are for exist
-    // on Rockchip boards only.
-    private bool IsOurs(InstalledDriver d)
+    private async Task<Overview> OverviewAsync(CancellationToken ct)
     {
-        try
-        {
-            var text = File.ReadAllText(Path.Combine(_machine.InfFolder, d.Oem));
-            Work.File(text.Length);
-            return text.Contains(@"ACPI\RKCP", StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        var s = await GetSystemAsync(ct).ConfigureAwait(false);
+        return new Overview(s.Board, s.Firmware, s.Windows, await GetDriversAsync(ct).ConfigureAwait(false), Temperatures(), Disks());
     }
 
     private static IReadOnlyList<DiskInfo> Disks()
@@ -146,7 +152,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         void Section(string title) => report.Append("\n===== ").Append(title).Append('\n');
 
         report.Append("Rockchip Tools ").Append(_machine.AppVersion).Append(", ").Append(DateTime.Now.ToString("s")).Append('\n');
-        var o = await GetOverviewAsync(ct).ConfigureAwait(false);
+        var o = await OverviewAsync(ct).ConfigureAwait(false);
         Section("System");
         report.Append($"Board: {o.Board.Name} ({o.Board.Soc})\nFirmware: {o.Firmware.Version}, {o.Firmware.Build}\n");
         report.Append($"Windows: build {o.Windows.Build}, {o.Windows.Edition}\nUp for: {TimeSpan.FromMilliseconds(Environment.TickCount64):d\\.hh\\:mm}\n");
@@ -231,12 +237,19 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     }, ct);
 
     public Task<SshState?> GetSshAsync(CancellationToken ct = default) =>
-        Task.Run(async () => SshState.Parse(await _ssh.StateAsync().ConfigureAwait(false)), ct);
+        Task.Run(async () =>
+        {
+            var state = SshReader.Read() ?? SshState.Parse(await _ssh.StateAsync().ConfigureAwait(false));
+            if (state is not null) _last.Write(state);
+            return state;
+        }, ct);
 
     public Task<SshState?> ChangeSshAsync(SshChange change, string? key = null, CancellationToken ct = default) => Task.Run(async () =>
     {
         await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
-        return SshState.Parse(await client.SshAsync(change, key).ConfigureAwait(false));
+        var state = SshState.Parse(await client.SshAsync(change, key).ConfigureAwait(false));
+        if (state is not null) _last.Write(state);
+        return state;
     }, ct);
 
     public RemoteControl Control => _control.Current;
@@ -251,7 +264,12 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Task.Run(() => _updates.Options = options, ct);
 
     public Task<UpdateOverview> GetUpdatesAsync(CheckMode mode, CancellationToken ct = default) =>
-        Task.Run(() => _updates.GetAsync(mode, ct), ct);
+        Task.Run(async () =>
+        {
+            var o = await _updates.GetAsync(mode, ct).ConfigureAwait(false);
+            _last.Write(o);
+            return o;
+        }, ct);
 
     public Task<UpdatePreview> PreviewUpdatesAsync(IReadOnlyList<string> ids, CancellationToken ct = default) =>
         Task.Run(() => _updates.PreviewAsync(ids, ct), ct);

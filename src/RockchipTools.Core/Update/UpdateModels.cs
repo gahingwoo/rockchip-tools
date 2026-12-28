@@ -26,6 +26,11 @@ public sealed record UpdateItem(
 {
     // Set when the installed version was withdrawn.
     public Withdrawn? Withdrawn { get; init; }
+
+    // Available is newer than what is installed. Not so for the first install,
+    // and not for a firmware whose version is not known.
+    public bool HasNewer => Installed is not null && Installed != Available &&
+        (Status == UpdateStatus.Available || (Status == UpdateStatus.Manual && Note != "firmware_other"));
 }
 
 // Error is a code. Items are there also when the check failed.

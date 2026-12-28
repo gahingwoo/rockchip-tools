@@ -163,6 +163,9 @@ jobs:
         run: |
           msbuild src/RockchipTools.App/RockchipTools.App.csproj -restore -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=win-${{ matrix.arch }} "-p:Version=$env:VERSION" "-p:SourceRevisionId=$($env:GITHUB_SHA.Substring(0,7))"
           if ($LASTEXITCODE -ne 0) { throw 'the window' }
+          # Again as published: the same files with machine code in them.
+          msbuild src/RockchipTools.App/RockchipTools.App.csproj -t:Publish -m -nologo -v:minimal -p:Configuration=Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=win-${{ matrix.arch }} "-p:PublishDir=$PWD\out\App\" "-p:Version=$env:VERSION" "-p:SourceRevisionId=$($env:GITHUB_SHA.Substring(0,7))"
+          if ($LASTEXITCODE -ne 0) { throw 'the window, published' }
 
       # Native programs: they need no .NET, and no setting of a user makes
       # them load anything.
@@ -220,6 +223,20 @@ jobs:
           New-Item -ItemType Directory "$root\versions" | Out-Null
           $bin = Get-ChildItem "src\RockchipTools.App\bin\${{ matrix.platform }}\Release" -Recurse -Filter RockchipTools.exe | Select-Object -First 1
           Copy-Item $bin.DirectoryName $app -Recurse
+          # Only over what the build made: publish knows not every file of the SDK.
+          $there = @(Get-ChildItem out\App -Recurse -File | ForEach-Object { $_.FullName.Substring("$PWD\out\App\".Length) })
+          $over = @($there | Where-Object { Test-Path "$app\$_" })
+          Write-Host "published but not built: $($there | Where-Object { $_ -notin $over })"
+          Write-Host "built but not published: $(Get-ChildItem $app -Recurse -File | ForEach-Object { $_.FullName.Substring($app.Length + 1) } | Where-Object { $_ -notin $there })"
+          foreach ($f in $over) { Copy-Item "out\App\$f" "$app\$f" -Force }
+          # The largest ones came without machine code.
+          foreach ($f in 'RockchipTools.dll', 'RockchipTools.Core.dll', 'WinRT.Runtime.dll', 'Microsoft.WinUI.dll', 'Microsoft.Windows.SDK.NET.dll') {
+            $s = [IO.File]::OpenRead("$app\$f")
+            $pe = New-Object System.Reflection.PortableExecutable.PEReader $s
+            Write-Host "$f $($s.Length) bytes"
+            if ($pe.PEHeaders.CorHeader.ManagedNativeHeaderDirectory.Size -eq 0) { throw "$f has no machine code" }
+            $pe.Dispose()
+          }
           Copy-Item out\Helper\rktool-helper.exe, out\Cli\rktool.exe $app
           New-Item -ItemType Directory "$app\fixes", "$app\licenses" | Out-Null
           Copy-Item woa-fixes\tools\wifi-fix\woa-wifi-fix.ps1, woa-fixes\drivers\net\bcmwlsdio\install-firmware.ps1, scripts\ssh.ps1 "$app\fixes"

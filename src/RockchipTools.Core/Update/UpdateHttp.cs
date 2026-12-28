@@ -15,12 +15,17 @@ public sealed class UpdateHttp : IDisposable
 
     private const int MaxRedirects = 5;
 
-    private readonly HttpClient _client;
+    // Made for the first request, which is long after the window.
+    private readonly Lazy<HttpClient> _client;
 
     public UpdateHttp(HttpMessageHandler? handler = null)
     {
-        _client = new HttpClient(handler ?? NewHandler(), true) { Timeout = Timeout.InfiniteTimeSpan };
-        _client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "rockchip-tools");
+        _client = new Lazy<HttpClient>(() =>
+        {
+            var client = new HttpClient(handler ?? NewHandler(), true) { Timeout = Timeout.InfiniteTimeSpan };
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "rockchip-tools");
+            return client;
+        });
     }
 
     // Until the answer begins, and between two pieces of it.
@@ -69,7 +74,7 @@ public sealed class UpdateHttp : IDisposable
             Work.Request();
             try
             {
-                response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token)
+                response = await _client.Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -143,7 +148,10 @@ public sealed class UpdateHttp : IDisposable
         }
     }
 
-    public void Dispose() => _client.Dispose();
+    public void Dispose()
+    {
+        if (_client.IsValueCreated) _client.Value.Dispose();
+    }
 }
 
 // The base addresses files may come from: GitHub, then the user's mirrors. A

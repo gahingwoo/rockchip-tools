@@ -8,7 +8,15 @@ namespace RockchipTools.Core;
 // only identifiers from a fixed list, never script text or paths.
 public interface IToolBackend
 {
-    Task<Overview> GetOverviewAsync(CancellationToken ct = default);
+    // The parts of the overview, each by itself: some take seconds on a board,
+    // and the others do not wait for them.
+    Task<SystemSummary> GetSystemAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<DiskInfo>> GetDisksAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<TemperatureReading>> GetTemperaturesAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<DriverInfo>> GetDriversAsync(CancellationToken ct = default);
+
+    // What the pages showed the last time, for until the answers are there.
+    Task<KnownView> GetLastAsync(CancellationToken ct = default);
 
     // The monitor in the tray and on the desktop. Null: it is not installed.
     Task<MonitorOptions?> GetMonitorOptionsAsync(CancellationToken ct = default);

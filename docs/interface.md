@@ -52,6 +52,20 @@ at the top; a radio or a service that is switched off is not shown there.
 `%WINDIR%\Setup\Scripts` (`woa-ssh-fix.ps1`, `woa-selftest.ps1`); the buttons
 are there when the scripts are.
 
+## The start
+
+In this order, so that a slow board shows something soon:
+
+1. the window with the names of its pages. Until then: no network, no other
+   program, no list of drivers
+2. the first page with what it showed the last time (`last-*.json` in
+   `%LOCALAPPDATA%\Rockchip Tools`, only for showing)
+3. the new values, each part of the page by itself. A line says what is missing
+4. the look for updates when it is due, the control file, the look at Wi-Fi
+
+CI measures it on Windows on ARM beside 0.1.0 (job "How fast it starts") and
+fails when step 1 does more than that.
+
 ## Setup
 
 [offline-install.md](offline-install.md) has the commands and exit codes for

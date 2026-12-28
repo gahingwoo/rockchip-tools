@@ -19,11 +19,22 @@ public sealed partial class MainWindow : Window
         SetSize();
         // Dark with the rest of the window.
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
-        // --page Updates: start on that page.
+    }
+
+    // --page Updates: start on that page. loaded: the page is in the window.
+    public void OpenFirstPage(Action loaded)
+    {
         string? page = App.Option("--page");
         Nav.SelectedItem = Items().FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
+        if (ContentFrame.Content is FrameworkElement first) first.Loaded += Once;
         _ = Startup.TourAsync(Items().Select(i => (string)i.Tag).ToList(),
             tag => Nav.SelectedItem = Items().First(i => (string)i.Tag == tag), Close);
+
+        void Once(object sender, RoutedEventArgs e)
+        {
+            ((FrameworkElement)sender).Loaded -= Once;
+            loaded();
+        }
     }
 
     private IEnumerable<NavigationViewItem> Items() =>

@@ -25,7 +25,9 @@ public sealed class UpdateService(
     private Catalog? _catalog;
     private DateTimeOffset _lastTry = DateTimeOffset.MinValue;
     private string? _lastError;
+    private readonly object _lastGate = new();
     private UpdateOverview? _last;
+    private int _made;
 
     public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(2);
 
@@ -46,12 +48,25 @@ public sealed class UpdateService(
 
     public async Task<UpdateOverview> GetAsync(CheckMode mode, CancellationToken ct)
     {
-        // What is known is shown at once, also while a check or an install runs.
-        if (mode == CheckMode.Cached && _last is not null && _one.CurrentCount == 0) return _last;
+        // What is known is shown at once, also while a check or an install
+        // runs: a check waits for the network, for a minute at worst.
+        if (mode == CheckMode.Cached)
+        {
+            if (_last is not null && _one.CurrentCount == 0) return _last;
+            var made = Volatile.Read(ref _made);
+            ReadKnownCatalog();
+            var now = await DescribeNowAsync(false, ct).ConfigureAwait(false);
+            lock (_lastGate)
+            {
+                // A check that ended in between knows more.
+                if (made != _made) return _last!;
+                return Keep(now);
+            }
+        }
         await _one.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            _catalog ??= store.ReadCatalog();
+            ReadKnownCatalog();
             // A failed try counts too: no network means no new try each time
             // a page opens.
             var last = _catalog is not null && _catalog.Time > _lastTry ? _catalog.Time : _lastTry;
@@ -76,19 +91,34 @@ public sealed class UpdateService(
                     _lastError = e.Code;
                 }
             }
-            RemoteControl control;
-            do
-            {
-                control = Control();
-                _last = await Task.Run(() => DescribeAsync(mode != CheckMode.Cached, ct), ct).ConfigureAwait(false);
-            }
-            // The control file came in between.
-            while (!ReferenceEquals(control, Control()));
-            return _last;
+            var o = await DescribeNowAsync(true, ct).ConfigureAwait(false);
+            lock (_lastGate) return Keep(o);
         }
         finally
         {
             _one.Release();
+        }
+    }
+
+    private UpdateOverview Keep(UpdateOverview o)
+    {
+        _made++;
+        return _last = o;
+    }
+
+    private void ReadKnownCatalog()
+    {
+        if (_catalog is null) Interlocked.CompareExchange(ref _catalog, store.ReadCatalog(), null);
+    }
+
+    private async Task<UpdateOverview> DescribeNowAsync(bool mayAsk, CancellationToken ct)
+    {
+        while (true)
+        {
+            var control = Control();
+            var o = await Task.Run(() => DescribeAsync(mayAsk, ct), ct).ConfigureAwait(false);
+            // Else the control file came in between.
+            if (ReferenceEquals(control, Control())) return o;
         }
     }
 

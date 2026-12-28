@@ -71,4 +71,11 @@
     <value>请重试。如果仍然不行，请在“帮助”页收集诊断信息。（{0}）</value>
   </data>
   <data name="NoticeLink.Content" xml:space="preserve"><value>查看详情</value></data>
+  <data name="Waiting" xml:space="preserve"><value>正在读取：{0}</value></data>
+  <data name="Wait_and" xml:space="preserve"><value>、</value></data>
+  <data name="Wait_system" xml:space="preserve"><value>开发板和 Windows</value></data>
+  <data name="Wait_disks" xml:space="preserve"><value>磁盘</value></data>
+  <data name="Wait_temperatures" xml:space="preserve"><value>温度</value></data>
+  <data name="Wait_drivers" xml:space="preserve"><value>驱动程序</value></data>
+  <data name="Wait_updates" xml:space="preserve"><value>更新</value></data>
 </root>

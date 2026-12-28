@@ -31,9 +31,6 @@
   <data name="ColAvailable.Text" xml:space="preserve">
     <value>最新</value>
   </data>
-  <data name="ReleaseLink.Content" xml:space="preserve">
-    <value>更新内容</value>
-  </data>
   <data name="CancelButton.Content" xml:space="preserve">
     <value>取消</value>
   </data>
@@ -291,4 +288,9 @@
   <data name="State_Withdrawn" xml:space="preserve"><value>已安装的版本已撤回</value></data>
   <data name="Withdrawn" xml:space="preserve"><value>版本 {0} 已撤回。{1}</value></data>
   <data name="Closed" xml:space="preserve"><value>暂时停用。{0}</value></data>
+  <data name="LinkNew" xml:space="preserve"><value>更新内容</value></data>
+  <data name="LinkNotes" xml:space="preserve"><value>发布说明</value></data>
+  <data name="WaitDrivers" xml:space="preserve"><value>正在读取已安装的驱动和程序</value></data>
+  <data name="WaitCheck" xml:space="preserve"><value>正在检查新版本</value></data>
+  <data name="WaitPreview" xml:space="preserve"><value>正在查看会有哪些改动</value></data>
 </root>

@@ -300,6 +300,52 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.True(_rig.Net.Requests.Count > n);
     }
 
+    // In 0.1.0 the pages waited for the look for updates of the start, and so
+    // for GitHub: half a minute where it does not answer.
+    [Fact]
+    public async Task WhatIsKnownDoesNotWaitForTheNetwork()
+    {
+        PublishDrivers();
+        await _rig.Service().GetAsync(CheckMode.Now, default);
+        _rig.Now += TimeSpan.FromHours(25);
+        var answer = new TaskCompletionSource();
+        _rig.Net.Silence = answer.Task;
+        var s = _rig.Service();
+        var check = s.GetAsync(CheckMode.IfDue, default);
+        var o = await s.GetAsync(CheckMode.Cached, default).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(check.IsCompleted);
+        Assert.Equal(UpdateStatus.Available, Item(o, "drivers").Status);
+        answer.SetResult();
+        Assert.True((await check).CheckedAt > o.CheckedAt);
+        Assert.Equal((await check).CheckedAt, (await s.GetAsync(CheckMode.Cached, default)).CheckedAt);
+    }
+
+    [Fact]
+    public void AnInfIsReadAgainOnlyWhenItChanged()
+    {
+        PublishDrivers();
+        var memory = new InfMemory();
+        IReadOnlyList<InstalledDriver> Read() =>
+            InstalledDrivers.Read(_rig.Registry, _rig.Machine.InfFolder, _rig.Machine.DriverStore, memory);
+        var first = Read();
+        Assert.Equal(3, first.Count);
+        Assert.Equal(first, Read());
+        Assert.Equal(first, _rig.Machine.Drivers());
+        _rig.Driver("oem1.inf", "maliwddm.inf", NewInf);
+        File.SetLastWriteTimeUtc(Path.Combine(_rig.Machine.InfFolder, "oem1.inf"), new DateTime(2027, 1, 1));
+        File.SetLastWriteTimeUtc(Path.Combine(_rig.Machine.DriverStore, "maliwddm.inf_arm64_oem1", "maliwddm.inf"), new DateTime(2027, 1, 1));
+        Assert.Equal(Rig.Sha(NewInf), Read().Single(d => d.Oem == "oem1.inf").Sha256);
+    }
+
+    [Fact]
+    public void OnlyDriversOfOurDevicesAreOurs()
+    {
+        _rig.Driver("oem1.inf", "a.inf", "%d% = Install, ACPI\\RKCP3576\r\n"u8.ToArray());
+        _rig.Driver("oem2.inf", "b.inf", "%d% = Install, ACPI\\OTHER\r\n"u8.ToArray());
+        _rig.Driver("oem3.inf", "c.inf", [0xff, 0xfe, .. System.Text.Encoding.Unicode.GetBytes("ACPI\\RKCP0D20")]);
+        Assert.Equal(["a.inf", "c.inf"], _rig.Machine.Drivers().Where(d => d.IsForRockchip).Select(d => d.Inf).Order());
+    }
+
     [Fact]
     public async Task PreReleasesOnlyWhenAskedFor()
     {

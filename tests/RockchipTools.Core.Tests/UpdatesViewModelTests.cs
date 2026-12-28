@@ -97,4 +97,59 @@ public class UpdatesViewModelTests
         Assert.NotEmpty(vm.Rows);
         Assert.False(vm.IsBusy);
     }
+
+    [Fact]
+    public async Task TheLastRowsAreThereWhileTheDriversAreReadAndCannotBeInstalled()
+    {
+        var slow = new TaskCompletionSource();
+        var b = new FakeBackend { Slow = { ["updates Cached"] = slow.Task } };
+        b.Last = new KnownView(null, b.Updates, null);
+        var vm = Make(b);
+        var load = vm.LoadAsync();
+        Assert.False(load.IsCompleted);
+        Assert.Equal("WaitDrivers", vm.WaitingText);
+        Assert.Equal(6, vm.Rows.Count);
+        Assert.DoesNotContain(vm.Rows, r => r.IsOpen);
+        Assert.False(vm.CanInstallAll);
+        slow.SetResult();
+        await load;
+        Assert.True(vm.Rows.Single(r => r.Id == "drivers").IsOpen);
+        Assert.True(vm.CanInstallAll);
+    }
+
+    // The texts of the window itself.
+    private sealed class RealTexts(string language) : IUpdateTexts
+    {
+        private readonly Dictionary<string, string> _texts = System.Xml.Linq.XDocument
+            .Load(typeof(RealTexts).Assembly.GetManifestResourceStream($"Updates.{language}.resw")!)
+            .Root!.Elements("data").ToDictionary(d => d.Attribute("name")!.Value, d => d.Element("value")!.Value);
+
+        public string Get(string key) => _texts.GetValueOrDefault(key) ?? "";
+    }
+
+    [Theory]
+    [InlineData("en-US", "What is new", "Release notes")]
+    [InlineData("zh-Hans", "更新内容", "发布说明")]
+    public async Task TheLinkSpeaksOfNewsOnlyWhenSomethingNewerIsThere(string language, string news, string notes)
+    {
+        const string link = "https://github.com/gahingwoo/woa-rockchip/releases/tag/0.8.3";
+        var b = new FakeBackend
+        {
+            Updates = new UpdateOverview(
+            [
+                new("app", UpdateStatus.UpToDate, "0.1.0", "0.1.0", 0, null, link),
+                new("drivers", UpdateStatus.Available, "2026-12-13", "0.8.3", 5, null, link),
+                new("graphics", UpdateStatus.Available, "3.13.28.844", "3.13.28.844", 1, null, link),
+                new("npu", UpdateStatus.RestartPending, "0.4.1.0", "0.4.2.0", 0, null, link),
+                new("charsiu", UpdateStatus.NotInstalled, null, "0.4.0", 0, null, link),
+                new("firmware", UpdateStatus.Manual, "0.6.3", "0.7.0", 0, "firmware_pc", link),
+            ], null, null),
+        };
+        var vm = new UpdatesViewModel(b, new RealTexts(language));
+        await vm.LoadAsync();
+        Assert.Equal([notes, news, notes, notes, notes, news], vm.Rows.Select(r => r.LinkText));
+        // Newer than the newest release, and a firmware of somebody else.
+        Assert.False(new UpdateItem("app", UpdateStatus.UpToDate, "0.2.0", "0.1.0", 0, null, link).HasNewer);
+        Assert.False(new UpdateItem("firmware", UpdateStatus.Manual, "EDK II", "0.7.0", 0, "firmware_other", link).HasNewer);
+    }
 }

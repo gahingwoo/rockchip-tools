@@ -16,7 +16,8 @@ counts as the same when its INF has the SHA-256 the package lists. For that
 the window reads a few small pieces of the zip, not all of it.
 
 The window asks once a day when it is opened, unless that is turned off, and
-when "Check now" is pressed. Pre-releases, also the rolling `ci` ones, are
+when "Check now" is pressed. It asks after its first page has its values; until
+the answer is there, the pages show what was known. Pre-releases, also the rolling `ci` ones, are
 offered only when the user turns them on.
 
 ## Trust
@@ -41,8 +42,8 @@ and a mirror that has `updates.json` would change that.
 version of the program. Only this repository can change it, by a commit on
 `main`; the workflow `control` checks it and puts it on the pre-release `cloud`.
 
-The window reads it from `github.com` over TLS, never from a mirror, when it
-opens and every four hours after that, also when the daily look for updates is
+The window reads it from `github.com` over TLS, never from a mirror, when its
+first page has its values and every four hours after that, also when the daily look for updates is
 off. The last good copy stays on the disk. Without a network, or with a file
 that cannot be read, that copy counts, and nobody is told or has to wait.
 

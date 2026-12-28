@@ -12,9 +12,10 @@ public interface IUpdateTexts
 
 public sealed record UpdateRow(
     string Id, string Name, string Installed, string Available, string State, string Note,
-    bool CanInstall, string InstallText, Uri? Link)
+    bool CanInstall, string InstallText, Uri? Link, string LinkText)
 {
-    // False: the button is there and does nothing, the note says why.
+    // False: the button is there and does nothing. The note says why, or the
+    // page is still busy.
     public bool IsOpen { get; init; } = true;
     public bool HasNote => Note.Length > 0;
     public bool HasLink => Link is not null;
@@ -32,6 +33,7 @@ public sealed class UpdatesViewModel : ViewModelBase
     private UpdateOptions _options = UpdateOptions.Default;
     private CancellationTokenSource? _cancel;
     private string _checkedText = "";
+    private string _waitingText = "";
     private string _stepText = "";
     private double _percent;
     private bool _isIndeterminate, _isInstalling, _canCancel, _restartWindows, _restartApp;
@@ -48,6 +50,9 @@ public sealed class UpdatesViewModel : ViewModelBase
     public IReadOnlyList<UpdateRow> Rows { get => _rows; private set => Set(ref _rows, value); }
     public UpdateOptions Options { get => _options; private set => Set(ref _options, value); }
     public string CheckedText { get => _checkedText; private set => Set(ref _checkedText, value); }
+
+    // What the page waits for, beside its bar.
+    public string WaitingText { get => _waitingText; private set => Set(ref _waitingText, value); }
 
     // While an update runs.
     public bool IsInstalling { get => _isInstalling; private set => Set(ref _isInstalling, value); }
@@ -78,8 +83,11 @@ public sealed class UpdatesViewModel : ViewModelBase
     // IfDue asks the network at most once a day.
     public Task LoadAsync(CancellationToken ct = default) => RunAsync(async () =>
     {
+        WaitingText = _texts.Get("WaitDrivers");
+        if (_rows.Count == 0 && (await _backend.GetLastAsync(ct)).Updates is UpdateOverview last) Show(last);
         Options = await _backend.GetUpdateOptionsAsync(ct);
         Show(await _backend.GetUpdatesAsync(CheckMode.Cached, ct));
+        WaitingText = _texts.Get("WaitCheck");
         Show(await _backend.GetUpdatesAsync(CheckMode.IfDue, ct));
     });
 
@@ -93,11 +101,13 @@ public sealed class UpdatesViewModel : ViewModelBase
     public Task CheckAsync(CancellationToken ct = default) => RunAsync(async () =>
     {
         ResultText = "";
+        WaitingText = _texts.Get("WaitCheck");
         Show(await _backend.GetUpdatesAsync(CheckMode.Now, ct));
     });
 
     public Task SetOptionsAsync(UpdateOptions options, CancellationToken ct = default) => RunAsync(async () =>
     {
+        WaitingText = _texts.Get("WaitDrivers");
         await _backend.SetUpdateOptionsAsync(options, ct);
         Options = await _backend.GetUpdateOptionsAsync(ct);
         Show(await _backend.GetUpdatesAsync(CheckMode.Cached, ct));
@@ -107,7 +117,11 @@ public sealed class UpdatesViewModel : ViewModelBase
     public async Task<UpdatePreview?> PreviewAsync(IReadOnlyList<string> ids, CancellationToken ct = default)
     {
         UpdatePreview? preview = null;
-        await RunAsync(async () => preview = await _backend.PreviewUpdatesAsync(ids, ct));
+        await RunAsync(async () =>
+        {
+            WaitingText = _texts.Get("WaitPreview");
+            preview = await _backend.PreviewUpdatesAsync(ids, ct);
+        });
         return preview;
     }
 
@@ -175,13 +189,19 @@ public sealed class UpdatesViewModel : ViewModelBase
     private void Show(UpdateOverview o)
     {
         _overview = o;
-        Rows = o.Items.Select(Row).ToList();
+        ShowRows();
         CheckedText = o.CheckedAt is DateTimeOffset t
             ? string.Format(_texts.Get("CheckedAt"), t.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture))
             : _texts.Get("NeverChecked");
         if (o.Error is not null) ErrorCode = o.Error;
         Raise(nameof(AllIds));
         Raise(nameof(CanInstallAll));
+    }
+
+    private void ShowRows()
+    {
+        var rows = _overview.Items.Select(Row).ToList();
+        if (!rows.SequenceEqual(_rows)) Rows = rows;
     }
 
     private UpdateRow Row(UpdateItem i)
@@ -204,7 +224,8 @@ public sealed class UpdatesViewModel : ViewModelBase
         if (closed is not null) note = $"{string.Format(_texts.Get("Closed"), closed.In(_language)).Trim()}\n{note}".Trim();
         return new UpdateRow(i.Id, NameOf(i.Id), i.Installed ?? "-", i.Available ?? "-", state, note, installs,
             _texts.Get(i.Status == UpdateStatus.NotInstalled ? "Install" : "Update"),
-            Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null) { IsOpen = closed is null };
+            Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null,
+            _texts.Get(i.HasNewer ? "LinkNew" : "LinkNotes")) { IsOpen = closed is null && IsIdle };
     }
 
     private void OnOwnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -212,5 +233,7 @@ public sealed class UpdatesViewModel : ViewModelBase
         if (e.PropertyName != nameof(IsBusy)) return;
         Raise(nameof(IsIdle));
         Raise(nameof(CanInstallAll));
+        // Their buttons do nothing while the page is busy, and look like it.
+        ShowRows();
     }
 }

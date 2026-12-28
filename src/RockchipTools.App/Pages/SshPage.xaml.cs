@@ -11,7 +11,8 @@ namespace RockchipTools.App.Pages;
 public sealed partial class SshPage : Page
 {
     private readonly ResourceLoader _texts = Texts.Of("Ssh");
-    private readonly SshViewModel _model = new(App.Backend, SshAddress.Mine, Environment.UserName);
+    // One for the life of the program: the page opens with what it showed last.
+    private static readonly SshViewModel _model = new(App.Backend, SshAddress.Mine, Environment.UserName);
     private bool _showing;
 
     public SshPage()
@@ -20,14 +21,25 @@ public sealed partial class SshPage : Page
         Loaded += async (_, _) =>
         {
             App.ControlChanged += Show;
-            await DoAsync(_model.LoadAsync);
+            _model.PropertyChanged += OnChanged;
+            await DoAsync(_model.LoadAsync, "Reading");
             Startup.PageReady("Ssh");
         };
-        Unloaded += (_, _) => App.ControlChanged -= Show;
+        Unloaded += (_, _) =>
+        {
+            App.ControlChanged -= Show;
+            _model.PropertyChanged -= OnChanged;
+        };
     }
 
-    private async Task DoAsync(Func<Task> work)
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(_model.State)) Show();
+    }
+
+    private async Task DoAsync(Func<Task> work, string say = "Busy")
+    {
+        BusyText.Text = _texts.GetString(say);
         ErrorBar.IsOpen = DoneBar.IsOpen = false;
         BusyPanel.Visibility = Visibility.Visible;
         FixButton.IsEnabled = OnSwitch.IsEnabled = PasswordSwitch.IsEnabled = AddButton.IsEnabled = KeyList.IsHitTestVisible = false;

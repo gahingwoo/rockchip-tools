@@ -48,8 +48,25 @@ public sealed class FakeBackend : IToolBackend
         if (FailWith is not null) throw new BackendException(FailWith);
     }
 
-    public Task<Overview> GetOverviewAsync(CancellationToken ct = default)
-    { Enter("overview"); return Task.FromResult(Overview); }
+    // A part of the overview that takes its time, by its name in Calls.
+    public Dictionary<string, Task> Slow { get; } = [];
+
+    private async Task<T> PartAsync<T>(string call, T value)
+    {
+        Enter(call);
+        if (Slow.TryGetValue(call, out var wait)) await wait;
+        return value;
+    }
+
+    public Task<SystemSummary> GetSystemAsync(CancellationToken ct = default) =>
+        PartAsync("system", new SystemSummary(Overview.Board, Overview.Firmware, Overview.Windows));
+    public Task<IReadOnlyList<DiskInfo>> GetDisksAsync(CancellationToken ct = default) => PartAsync("disks", Overview.Disks);
+    public Task<IReadOnlyList<TemperatureReading>> GetTemperaturesAsync(CancellationToken ct = default) =>
+        PartAsync("temperatures", Overview.Temperatures);
+    public Task<IReadOnlyList<DriverInfo>> GetDriversAsync(CancellationToken ct = default) => PartAsync("drivers", Overview.Drivers);
+
+    public KnownView Last { get; set; } = KnownView.Nothing;
+    public Task<KnownView> GetLastAsync(CancellationToken ct = default) => Task.FromResult(Last);
 
     public FixOffer Fixes { get; set; } = new(true, true);
     public WifiReport? WifiCheck { get; set; } = new("needs-fix", false, ["files-missing", "device-error"], "");
@@ -103,7 +120,7 @@ public sealed class FakeBackend : IToolBackend
 
     public SshState? Ssh { get; set; } = new(true, true, true, 22, null);
 
-    public Task<SshState?> GetSshAsync(CancellationToken ct = default) => Task.FromResult(Ssh);
+    public Task<SshState?> GetSshAsync(CancellationToken ct = default) => PartAsync("ssh", Ssh);
 
     public Task<SshState?> ChangeSshAsync(SshChange change, string? key = null, CancellationToken ct = default)
     {
@@ -129,7 +146,7 @@ public sealed class FakeBackend : IToolBackend
     { Enter("update options set"); Options = options; return Task.CompletedTask; }
 
     public Task<UpdateOverview> GetUpdatesAsync(CheckMode mode, CancellationToken ct = default)
-    { Enter($"updates {mode}"); return Task.FromResult(Updates); }
+        => PartAsync($"updates {mode}", Updates);
 
     public Task<UpdatePreview> PreviewUpdatesAsync(IReadOnlyList<string> ids, CancellationToken ct = default)
     {

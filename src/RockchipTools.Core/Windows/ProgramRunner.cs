@@ -13,6 +13,9 @@ namespace RockchipTools.Core;
 [SupportedOSPlatform("windows")]
 public sealed class ProgramRunner(bool ownEnvironment = true) : IProgramRunner
 {
+    // For what the user did not ask for: the window and its pages go first.
+    public bool InBackground { get; init; }
+
     private static string Folder(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
 
     public async Task<int> RunAsync(string file, string arguments, string folder, Action<string> line, TimeSpan limit)
@@ -75,6 +78,8 @@ public sealed class ProgramRunner(bool ownEnvironment = true) : IProgramRunner
         {
             Work.Process();
             process.Start();
+            try { if (InBackground) process.PriorityClass = ProcessPriorityClass.BelowNormal; }
+            catch (Exception e) when (e is Win32Exception or InvalidOperationException) { }
         }
         catch (Win32Exception e)
         {

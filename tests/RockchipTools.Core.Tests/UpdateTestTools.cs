@@ -20,8 +20,16 @@ internal sealed class FakeNet : HttpMessageHandler
     // The next answers of a file end after so many bytes.
     public Queue<int> BreakAfter { get; } = new();
     public bool IgnoreRanges { get; set; }
+    // No answer until this is done.
+    public Task? Silence { get; set; }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        if (Silence is not null) await Silence.WaitAsync(ct);
+        return await AnswerAsync(request, ct);
+    }
+
+    private Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var url = request.RequestUri!.AbsoluteUri;

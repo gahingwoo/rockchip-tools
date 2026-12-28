@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 <Page
     x:Class="RockchipTools.App.Pages.OverviewPage"
+    NavigationCacheMode="Enabled"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:RockchipTools.App.Pages"
@@ -42,9 +43,16 @@
 
             <TextBlock x:Name="NotAvailable" x:Uid="/Overview/NotAvailable" Visibility="Collapsed" />
 
-            <ProgressBar x:Uid="/Overview/BusyBar" IsIndeterminate="True"
-                         Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                         ShowPaused="False" ShowError="False" />
+            <!-- Keeps its room, so that nothing moves when it is done. -->
+            <Grid MinHeight="24">
+                <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+                    <ProgressBar x:Uid="/Overview/BusyBar" IsIndeterminate="True"
+                                 ShowPaused="False" ShowError="False" />
+                    <TextBlock Text="{x:Bind ViewModel.WaitingText, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
 
             <InfoBar x:Uid="/Overview/ErrorBar" Severity="Error" IsClosable="False"
                      IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"

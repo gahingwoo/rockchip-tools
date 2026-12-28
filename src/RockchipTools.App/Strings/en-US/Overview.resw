@@ -71,4 +71,11 @@
     <value>Try again. If it stays, collect diagnostics on the Help page. ({0})</value>
   </data>
   <data name="NoticeLink.Content" xml:space="preserve"><value>Read more</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Reading: {0}</value></data>
+  <data name="Wait_and" xml:space="preserve"><value>, </value></data>
+  <data name="Wait_system" xml:space="preserve"><value>board and Windows</value></data>
+  <data name="Wait_disks" xml:space="preserve"><value>disks</value></data>
+  <data name="Wait_temperatures" xml:space="preserve"><value>temperatures</value></data>
+  <data name="Wait_drivers" xml:space="preserve"><value>drivers</value></data>
+  <data name="Wait_updates" xml:space="preserve"><value>updates</value></data>
 </root>

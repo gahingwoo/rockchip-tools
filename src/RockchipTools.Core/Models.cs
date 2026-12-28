@@ -15,6 +15,8 @@ public sealed record TemperatureReading(string Id, string Name, int? Millicelsiu
 
 public sealed record DiskInfo(string Name, long SizeBytes, long? FreeBytes, string? Bus);
 
+public sealed record SystemSummary(BoardInfo Board, FirmwareInfo Firmware, WindowsInfo Windows);
+
 public sealed record Overview(
     BoardInfo Board,
     FirmwareInfo Firmware,

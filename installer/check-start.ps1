@@ -75,8 +75,8 @@ function Get-Sign([string]$page, [string]$version) {
         'Ssh'      { New-Object System.Windows.Automation.AndCondition (Is $ui::IsTogglePatternAvailableProperty $true), (Is $ui::IsEnabledProperty $true) }
         'Help'     { Is $ui::ControlTypeProperty $type::Hyperlink }
         'About'    { Is $ui::ControlTypeProperty $type::ComboBox }
-        # the settings, or the sentence that there is no monitor
-        'Monitor'  { New-Object System.Windows.Automation.OrCondition (Is $ui::ControlTypeProperty $type::ComboBox), (Is $ui::AutomationIdProperty 'Missing') }
+        # Without the monitor on this computer the page has no settings: no values.
+        'Monitor'  { Is $ui::ControlTypeProperty $type::ComboBox }
     }
 }
 function Get-Middle($numbers) {
@@ -107,7 +107,7 @@ function Measure-Start([string]$file, [string]$page) {
     $r.window = [Math]::Round(((Get-Date) - $t0).TotalMilliseconds)
     $w = $ui::FromHandle($h)
     $quiet = 0
-    for ($end = (Get-Date).AddSeconds(90); (Get-Date) -lt $end -and $quiet -lt 3; Start-Sleep -Milliseconds 40) {
+    for ($end = (Get-Date).AddSeconds(90); (Get-Date) -lt $end -and $quiet -lt 3 -and ($page -ne 'Monitor' -or $r.values -or (Get-Date) -lt $t0.AddSeconds(20)); Start-Sleep -Milliseconds 40) {
         try {
             $now = [Math]::Round(((Get-Date) - $t0).TotalMilliseconds)
             if ($null -eq $r.values) { if ($w.FindFirst('Descendants', $sign)) { $r.values = $now } else { continue } }

@@ -148,7 +148,32 @@ public sealed record InstalledDriver(string Oem, string Inf, string StoreFolder,
 {
     // The name Device Manager shows, when a device uses it.
     public string? Name { get; init; }
+
+    // It is for a device that exists on Rockchip boards only. The signer is
+    // not looked at.
+    public bool IsForRockchip { get; init; }
 }
+
+// What was in an INF, so that the same file is read and hashed once only while
+// the program runs. For the window; the helper reads everything each time.
+public sealed class InfMemory
+{
+    private readonly Dictionary<string, (long Size, DateTime Written, DateTime Made, InfContent Content)> _files = new(StringComparer.OrdinalIgnoreCase);
+
+    // Two pages that ask at once: the second gets what the first has read.
+    internal object Gate { get; } = new();
+
+    internal InfContent? Get(FileInfo file, Func<string, InfContent?> read)
+    {
+        if (_files.TryGetValue(file.FullName, out var f) &&
+            (f.Size, f.Written, f.Made) == (file.Length, file.LastWriteTimeUtc, file.CreationTimeUtc)) return f.Content;
+        if (read(file.FullName) is not InfContent content) return null;
+        _files[file.FullName] = (file.Length, file.LastWriteTimeUtc, file.CreationTimeUtc, content);
+        return content;
+    }
+}
+
+public sealed record InfContent(string Sha, DriverVer? Ver, long Size, bool IsForRockchip);
 
 public static class InstalledDrivers
 {
@@ -158,7 +183,12 @@ public static class InstalledDrivers
     // Windows has, not what some installer once wrote down. Windows renames an
     // INF to oemNN.inf; its own name is that of its folder in the store,
     // "name.inf_arm64_0123456789abcdef", which holds the same file.
-    public static IReadOnlyList<InstalledDriver> Read(IRegistry registry, string infFolder, string storeFolder)
+    public static IReadOnlyList<InstalledDriver> Read(IRegistry registry, string infFolder, string storeFolder, InfMemory? memory = null)
+    {
+        lock (memory?.Gate ?? new object()) return ReadNow(registry, infFolder, storeFolder, memory ?? new InfMemory());
+    }
+
+    private static IReadOnlyList<InstalledDriver> ReadNow(IRegistry registry, string infFolder, string storeFolder, InfMemory memory)
     {
         var used = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var cls in registry.SubKeyNames(Classes))
@@ -170,12 +200,12 @@ public static class InstalledDrivers
                     used[inf] = registry.ReadString($@"{Classes}\{cls}\{n}", "DriverDesc");
             }
         }
-        var oems = new List<(string Oem, long Size, string Sha, DriverVer? Ver)>();
+        var oems = new List<(string Oem, InfContent Inf)>();
         foreach (var file in Files(infFolder, "oem*.inf"))
         {
-            if (Bytes(file) is byte[] data) oems.Add((Path.GetFileName(file), data.Length, Hash(data), DriverVer.FromInf(data)));
+            if (memory.Get(file, Content) is InfContent c) oems.Add((file.Name, c));
         }
-        var sizes = oems.Select(o => o.Size).ToHashSet();
+        var sizes = oems.Select(o => o.Inf.Size).ToHashSet();
         var names = new Dictionary<string, (string Inf, string Folder)>();
         foreach (var folder in oems.Count > 0 ? Folders(storeFolder) : [])
         {
@@ -185,14 +215,14 @@ public static class InstalledDrivers
             var inf = name[..(end + 4)];
             var file = new FileInfo(Path.Combine(folder, inf));
             // Hundreds of folders are Windows' own: the size tells most apart.
-            if (file.Exists && sizes.Contains(file.Length) && Bytes(file.FullName) is byte[] data) names[Hash(data)] = (inf, name);
+            if (file.Exists && sizes.Contains(file.Length) && memory.Get(file, Content) is InfContent c) names[c.Sha] = (inf, name);
         }
         var list = new List<InstalledDriver>();
         foreach (var o in oems)
         {
-            if (names.TryGetValue(o.Sha, out var n))
-                list.Add(new InstalledDriver(o.Oem, n.Inf, n.Folder, o.Sha, o.Ver, used.ContainsKey(o.Oem))
-                    { Name = used.GetValueOrDefault(o.Oem) });
+            if (names.TryGetValue(o.Inf.Sha, out var n))
+                list.Add(new InstalledDriver(o.Oem, n.Inf, n.Folder, o.Inf.Sha, o.Inf.Ver, used.ContainsKey(o.Oem))
+                    { Name = used.GetValueOrDefault(o.Oem), IsForRockchip = o.Inf.IsForRockchip });
         }
         return Storage(registry, list);
     }
@@ -222,6 +252,10 @@ public static class InstalledDrivers
     private static string Hash(byte[] data) =>
         Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).ToLowerInvariant();
 
+    private static InfContent? Content(string file) =>
+        Bytes(file) is byte[] data ? new InfContent(Hash(data), DriverVer.FromInf(data), data.Length,
+            new StreamReader(new MemoryStream(data), Encoding.Latin1, true).ReadToEnd().Contains(@"ACPI\RKCP", StringComparison.OrdinalIgnoreCase)) : null;
+
     private static byte[]? Bytes(string file)
     {
         try
@@ -233,8 +267,9 @@ public static class InstalledDrivers
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private static string[] Files(string folder, string pattern) =>
-        Directory.Exists(folder) ? Directory.GetFiles(folder, pattern) : [];
+    // With size and times, which the listing of a folder brings along.
+    private static FileInfo[] Files(string folder, string pattern) =>
+        Directory.Exists(folder) ? new DirectoryInfo(folder).GetFiles(pattern) : [];
 
     private static string[] Folders(string folder) =>
         Directory.Exists(folder) ? Directory.GetDirectories(folder) : [];

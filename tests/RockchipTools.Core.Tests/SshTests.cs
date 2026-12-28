@@ -74,4 +74,32 @@ public class SshTests
         Assert.False(vm.State!.Password);
         Assert.Equal([Key], vm.Keys);
     }
+
+    // As Get-Setting in scripts/ssh.ps1.
+    [Fact]
+    public void TheConfigurationOfTheServer()
+    {
+        string[] lines = ["#Port 23", "  port 2222", "Port 24", "PasswordAuthentication", "Match Group administrators", "PasswordAuthentication no"];
+        Assert.Equal("2222", SshConfig.Setting(lines, "Port", "22"));
+        Assert.Equal("yes", SshConfig.Setting(lines, "PasswordAuthentication", "yes"));
+        Assert.Equal("22", SshConfig.Setting([], "Port", "22"));
+        Assert.Equal([Key], SshConfig.Keys(["# mine", "", " " + Key + " "]));
+    }
+
+    [Fact]
+    public async Task TheLastStateIsThereWhileTheNewOneIsRead()
+    {
+        var slow = new TaskCompletionSource();
+        var backend = new FakeBackend { Ssh = new SshState(true, false, true, 22, null), Slow = { ["ssh"] = slow.Task } };
+        backend.Last = new KnownView(null, null, new SshState(true, true, true, 22, null));
+        var vm = new SshViewModel(backend, () => [], "me");
+        var on = new TaskCompletionSource();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsOn) && vm.IsOn) on.TrySetResult(); };
+        var load = vm.LoadAsync();
+        await on.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(vm.IsBusy);
+        slow.SetResult();
+        await load;
+        Assert.False(vm.IsOn);
+    }
 }

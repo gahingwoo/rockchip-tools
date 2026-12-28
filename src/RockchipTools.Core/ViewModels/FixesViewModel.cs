@@ -58,6 +58,10 @@ public sealed class FixesViewModel(IToolBackend backend, IUpdateTexts texts, str
 
     public bool RestartNeeded { get => _restart; private set => Set(ref _restart, value); }
 
+    // The buttons alone, which is quick.
+    public Task LoadOfferAsync(CancellationToken ct = default) =>
+        RunAsync(async () => Offer = await backend.GetFixesAsync(ct));
+
     // Looks at Wi-Fi once in the life of the program: it takes seconds.
     public Task LoadAsync(CancellationToken ct = default) => RunAsync(async () =>
     {

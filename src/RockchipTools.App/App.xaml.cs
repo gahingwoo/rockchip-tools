@@ -59,18 +59,17 @@ public partial class App : Application
             Path.Combine(system, "shutdown.exe"), "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });
     }
 
-    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    // The window first, empty but for its names on the left; then the page; then
+    // what nobody waits for. A board has little to give, and all of it goes to
+    // the one thing the user looks at.
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         try
         {
             Startup.Mark("launched");
-            _window = new MainWindow();
+            var window = new MainWindow();
+            _window = window;
             Startup.Mark("window_made");
-            // The starter waits for this mark after an update.
-            if (AppLayout.Of(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles))
-                    ?.ReadState() is AppState state && state.Current == AppVersion.Number &&
-                _window.Content is FrameworkElement content)
-                content.Loaded += (_, _) => new StartMarks(ErrorLog.Folder).Set(StartPlan.Started, state);
             // Requests that still run kept the program there for some ten
             // seconds after its window. The helper is a process of its own.
             _window.Closed += (_, _) => new Thread(() =>
@@ -79,21 +78,35 @@ public partial class App : Application
                 Environment.Exit(0);
             }) { IsBackground = true }.Start();
             Startup.MarkFrame("window");
-            _window.Activate();
+            var shown = Startup.NextFrameAsync();
+            window.Activate();
             Startup.Mark("activated");
+            await shown;
+            window.OpenFirstPage(() => Task.Run(MarkStarted));
         }
         catch (Exception e)
         {
             ErrorLog.Write(e);
             throw;
         }
+        await Startup.Quiet;
         // At most once a day, and only when the user left it on.
         _ = CheckForUpdatesAsync();
         _ = WatchControlAsync();
     }
 
+    // The starter waits for this mark after an update: a window with a page.
+    private static void MarkStarted()
+    {
+        if (AppLayout.Of(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles))
+                ?.ReadState() is AppState state && state.Current == AppVersion.Number)
+            new StartMarks(ErrorLog.Folder).Set(StartPlan.Started, state);
+    }
+
     // On the thread of the window.
     public static event Action? ControlChanged;
+    // The look for updates that begins by itself has ended.
+    public static event Action? UpdatesChecked;
 
     // cloud/control.json: now, and again while the window stays open.
     private static async Task WatchControlAsync()
@@ -108,7 +121,7 @@ public partial class App : Application
 
     private static async Task CheckForUpdatesAsync()
     {
-        try { await Backend.GetUpdatesAsync(CheckMode.IfDue); }
+        try { await Backend.GetUpdatesAsync(CheckMode.IfDue); UpdatesChecked?.Invoke(); }
         catch (Exception e) { ErrorLog.Write(e); }
     }
 }

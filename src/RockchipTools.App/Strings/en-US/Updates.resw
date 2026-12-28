@@ -31,9 +31,6 @@
   <data name="ColAvailable.Text" xml:space="preserve">
     <value>Newest</value>
   </data>
-  <data name="ReleaseLink.Content" xml:space="preserve">
-    <value>What is new</value>
-  </data>
   <data name="CancelButton.Content" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -291,4 +288,9 @@
   <data name="State_Withdrawn" xml:space="preserve"><value>The installed version was withdrawn</value></data>
   <data name="Withdrawn" xml:space="preserve"><value>Version {0} was withdrawn. {1}</value></data>
   <data name="Closed" xml:space="preserve"><value>Turned off for now. {0}</value></data>
+  <data name="LinkNew" xml:space="preserve"><value>What is new</value></data>
+  <data name="LinkNotes" xml:space="preserve"><value>Release notes</value></data>
+  <data name="WaitDrivers" xml:space="preserve"><value>Reading the installed drivers and programs</value></data>
+  <data name="WaitCheck" xml:space="preserve"><value>Looking for new versions</value></data>
+  <data name="WaitPreview" xml:space="preserve"><value>Looking at what would change</value></data>
 </root>
