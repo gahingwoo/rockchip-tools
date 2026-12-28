@@ -56,24 +56,22 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Bind ViewModel.CheckedText, Mode=OneWay}" TextWrapping="Wrap"
-                           VerticalAlignment="Center"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <!-- No higher than the buttons, so that nothing moves when the look is done. -->
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind ViewModel.CheckedText, Mode=OneWay}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Visibility="{x:Bind ShowBusy(ViewModel.IsBusy, ViewModel.IsInstalling), Mode=OneWay}">
+                        <TextBlock Text="{x:Bind ViewModel.WaitingText, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ProgressBar IsIndeterminate="True" />
+                    </StackPanel>
+                </StackPanel>
                 <Button Grid.Column="1" x:Uid="/Updates/CheckButton" MinHeight="40"
                         IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" Click="OnCheckClick" />
                 <Button Grid.Column="2" x:Uid="/Updates/InstallAllButton" MinHeight="40"
                         Style="{ThemeResource AccentButtonStyle}"
                         IsEnabled="{x:Bind ViewModel.CanInstallAll, Mode=OneWay}" Click="OnInstallAllClick" />
-            </Grid>
-
-            <!-- Keeps its room, so that nothing moves when it is done. -->
-            <Grid MinHeight="24">
-                <StackPanel Spacing="4" Visibility="{x:Bind ShowBusy(ViewModel.IsBusy, ViewModel.IsInstalling), Mode=OneWay}">
-                    <ProgressBar IsIndeterminate="True" />
-                    <TextBlock Text="{x:Bind ViewModel.WaitingText, Mode=OneWay}" TextTrimming="CharacterEllipsis"
-                               Style="{ThemeResource CaptionTextBlockStyle}"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
             </Grid>
 
             <Grid ColumnSpacing="12" RowSpacing="8" Visibility="{x:Bind ViewModel.IsInstalling, Mode=OneWay}">

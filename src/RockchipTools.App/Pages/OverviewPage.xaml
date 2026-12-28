@@ -44,7 +44,7 @@
             <TextBlock x:Name="NotAvailable" x:Uid="/Overview/NotAvailable" Visibility="Collapsed" />
 
             <!-- Keeps its room, so that nothing moves when it is done. -->
-            <Grid MinHeight="24">
+            <Grid MinHeight="24" Margin="0,-8,0,-8">
                 <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
                     <ProgressBar x:Uid="/Overview/BusyBar" IsIndeterminate="True"
                                  ShowPaused="False" ShowError="False" />
