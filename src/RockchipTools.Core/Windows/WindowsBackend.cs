@@ -155,7 +155,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         var o = await OverviewAsync(ct).ConfigureAwait(false);
         Section("System");
         report.Append($"Board: {o.Board.Name} ({o.Board.Soc})\nFirmware: {o.Firmware.Version}, {o.Firmware.Build}\n");
-        report.Append($"Windows: build {o.Windows.Build}, {o.Windows.Edition}\nUp for: {TimeSpan.FromMilliseconds(Environment.TickCount64):d\\.hh\\:mm}\n");
+        report.Append($"Windows: build {o.Windows.Build}, {o.Windows.Edition}\nMemory: {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20} MB\nUp for: {TimeSpan.FromMilliseconds(Environment.TickCount64):d\\.hh\\:mm}\n");
         foreach (var d in o.Disks) report.Append($"{d.Name} {d.FreeBytes >> 20} MB free of {d.SizeBytes >> 20} MB\n");
         Section("Temperatures");
         foreach (var t in o.Temperatures) report.Append($"{t.Name} {t.Place}: {t.Millicelsius / 1000.0:0.0} C\n");
@@ -163,6 +163,13 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         foreach (var d in o.Drivers) report.Append($"{d.Id} {d.Version} {d.Date} {d.Name}\n");
         var runner = new ProgramRunner(false);
         var system = Path.Combine(windows, "System32");
+        Section("Monitors");
+        var monitors = await DiagnosticFiles.MonitorsAsync(_machine.LocalMachine, runner, system, report).ConfigureAwait(false);
+        Section("Crash dumps");
+        var whole = DiagnosticFiles.Dumps(windows, report);
+        Section("System event log");
+        var events = Path.Combine(Path.GetTempPath(), $"rktools-{Guid.NewGuid():N}.evtx");
+        if (await DiagnosticFiles.EventsAsync(events, runner, system, report).ConfigureAwait(false)) whole.Add((events, "System.evtx"));
         foreach (var arguments in new[] { "/enum-devices /problem", "/enum-drivers" })
         {
             Section("pnputil " + arguments);
@@ -186,7 +193,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         if (!Directory.Exists(folder)) Directory.CreateDirectory(folder = _userFolder);
         var target = Path.Combine(folder, $"Rockchip-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
-        Diagnostics.Write(target, report.ToString(), logs);
+        try { Diagnostics.Write(target, report.ToString(), logs, whole, monitors); }
+        finally { DiagnosticFiles.Remove(events); }
         return target;
     }, ct);
 

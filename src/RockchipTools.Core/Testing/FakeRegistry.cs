@@ -42,6 +42,14 @@ public sealed class FakeRegistry : IRegistry
         return _keys.TryGetValue(key, out var k) && k.TryGetValue(name, out object? v) ? v as string : null;
     }
 
+    public byte[]? ReadBinary(string key, string name)
+    {
+        CheckRead();
+        return _keys.TryGetValue(key, out var k) && k.TryGetValue(name, out object? v) ? v as byte[] : null;
+    }
+
+    public void SetBinary(string key, string name, byte[] value) => Key(key)[name] = value;
+
     public void WriteDword(string key, string name, uint value)
     {
         CheckWrite();

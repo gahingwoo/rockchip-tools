@@ -9,6 +9,7 @@ public interface IRegistry
 {
     uint? ReadDword(string key, string name);
     string? ReadString(string key, string name);
+    byte[]? ReadBinary(string key, string name);
     void WriteDword(string key, string name, uint value);
     void DeleteValue(string key, string name);
     IReadOnlyList<string> ValueNames(string key);

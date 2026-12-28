@@ -37,10 +37,12 @@ public sealed class HelpViewModelTests : IDisposable
         File.WriteAllText(shortLog, "one");
         File.WriteAllText(longLog, new string('x', 9 << 20) + "end");
         var zip = Path.Combine(_folder, "d.zip");
-        Diagnostics.Write(zip, "Board: x\n", [(shortLog, "a.log"), (longLog, "b.log"), (Path.Combine(_folder, "none"), "none.log")]);
+        Diagnostics.Write(zip, "Board: x\n", [(shortLog, "a.log"), (longLog, "b.log"), (Path.Combine(_folder, "none"), "none.log")],
+            [(longLog, "whole.evtx")], [("edid/1-ABC1234.bin", new byte[] { 1, 2 })]);
         using var z = ZipFile.OpenRead(zip);
-        Assert.Equal(new[] { "a.log", "b.log", "report.txt" }, z.Entries.Select(e => e.FullName));
+        Assert.Equal(new[] { "a.log", "b.log", "whole.evtx", "edid/1-ABC1234.bin", "report.txt" }, z.Entries.Select(e => e.FullName));
         Assert.Equal(8 << 20, z.GetEntry("b.log")!.Length);
+        Assert.Equal((9 << 20) + 3, z.GetEntry("whole.evtx")!.Length);
         using var r = new StreamReader(z.GetEntry("report.txt")!.Open());
         Assert.StartsWith("Board: x\r\n", r.ReadToEnd());
     }

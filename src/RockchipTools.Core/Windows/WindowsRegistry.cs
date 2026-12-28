@@ -37,6 +37,12 @@ public sealed class WindowsRegistry : IRegistry
         return k?.GetValue(name) as string;
     }
 
+    public byte[]? ReadBinary(string key, string name)
+    {
+        using RegistryKey? k = Open(key);
+        return k?.GetValue(name) as byte[];
+    }
+
     public void WriteDword(string key, string name, uint value)
     {
         using RegistryKey k = _root.CreateSubKey(key, true);

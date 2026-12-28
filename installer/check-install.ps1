@@ -151,6 +151,11 @@ if ($Pictures) {
     }
     Set-Theme $true
 }
+# The DPI: the window is drawn for the scaling, starts and shrinks by it, and
+# follows a change while it runs. How far this screen goes up is up to Windows.
+. "$PSScriptRoot\check-scaling.ps1"
+Test-Scaling
+
 # What is really on this machine.
 foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
     $p = Start-Window @('--page', $page, '--lang', 'zh-Hans') 12
@@ -162,16 +167,41 @@ foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
 Set-Product $product
 
 Write-Host '--- diagnostics'
+$dumps = "$env:SystemRoot\Minidump"
+New-Item -ItemType Directory $dumps -Force | Out-Null
+'made up' | Set-Content "$dumps\010126-1-01.dmp"
 $r = & "$now\rktool.exe" diagnostics | ConvertFrom-Json
 if (-not $r.ok) { throw "diagnostics: $r" }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($r.data.file)
 $names = @($zip.Entries | ForEach-Object FullName)
 $text = (New-Object IO.StreamReader (($zip.Entries | Where-Object FullName -eq 'report.txt').Open())).ReadToEnd()
+$log14 = $zip.Entries | Where-Object FullName -eq 'System.evtx'
+if ($log14) {
+    [IO.Compression.ZipFileExtensions]::ExtractToFile($log14, "$PWD\System.evtx", $true)
+    Write-Host "$(@(Get-WinEvent -Path "$PWD\System.evtx" -MaxEvents 5).Count) events can be read"
+}
 $zip.Dispose()
 Write-Host ($text.Substring(0, [Math]::Min(1500, $text.Length)))
-if ('tools-setup.log' -notin $names -or $text -notmatch 'Windows: build \d{5}' -or $text -notmatch 'pnputil /enum-drivers') { throw "diagnostics: $names" }
-Remove-Item $r.data.file
+if ('tools-setup.log' -notin $names -or $text -notmatch 'Windows: build \d{5}' -or $text -notmatch 'pnputil /enum-drivers' -or
+    $text -notmatch 'Memory: \d{4,} MB' -or 'System.evtx' -notin $names -or 'minidump/010126-1-01.dmp' -notin $names) { throw "diagnostics: $names" }
+Remove-Item $r.data.file, "$dumps\010126-1-01.dmp", "$PWD\System.evtx"
+# As most people have it: a token without the rights of an administrator.
+Set-Content C:\Users\Public\basic.cmd "@`"$now\rktool.exe`" diagnostics > C:\Users\Public\basic.json" -Encoding ascii
+runas /trustlevel:0x20000 C:\Users\Public\basic.cmd | Out-Host
+for ($n = 0; $n -lt 90 -and -not (Get-Content C:\Users\Public\basic.json -ErrorAction SilentlyContinue); $n++) { Start-Sleep -Seconds 1 }
+$basic = Get-Content C:\Users\Public\basic.json -Raw -ErrorAction SilentlyContinue
+Write-Host "without administrator rights: $basic"
+if ($basic) {
+    $r = $basic | ConvertFrom-Json
+    if (-not $r.ok) { throw 'diagnostics without administrator rights' }
+    $zip = [IO.Compression.ZipFile]::OpenRead($r.data.file)
+    Write-Host "holds: $(($zip.Entries | ForEach-Object FullName) -join ', ')"
+    $text = (New-Object IO.StreamReader (($zip.Entries | Where-Object FullName -eq 'report.txt').Open())).ReadToEnd()
+    $zip.Dispose()
+    Write-Host (($text -split '===== ' | Where-Object { $_ -match '^(Monitors|Crash dumps|System event log)' }) -join '')
+    Remove-Item $r.data.file
+}
 
 Write-Host '--- repair: the same version again'
 Remove-Item "$now\rktool.exe", "$Dir\setup" -Recurse -Force

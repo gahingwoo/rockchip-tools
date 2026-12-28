@@ -88,13 +88,16 @@ Compare each file with the SHA-256 on the release page.
   that does not start, and puts it right. It needs a network (a cable) or a USB
   stick with the files when firmware files are missing.
 - **Self-test** is there when Maskrom Studio installed Windows.
-- **Collect diagnostics** saves one zip on the desktop. Nothing is sent. Look at
-  it before you publish it: it can hold device names and serial numbers.
+- **Collect diagnostics** saves one zip on the desktop. Nothing is sent. It
+  has the logs, the System event log of 14 days, the EDID of the monitors
+  without serial numbers, and small crash dumps (for those run
+  `rktool diagnostics` as administrator). It holds the computer's name and can
+  hold account names and parts of the memory: do not publish it.
 
 ## Monitor page
 
 It has the settings of the monitor: where the small view is, whether clicks go
-through it, headphones, start with Windows. The readings are in the monitor
+through it, how opaque its background is, headphones, start with Windows. The readings are in the monitor
 itself.
 
 ## Language
