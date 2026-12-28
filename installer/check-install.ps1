@@ -190,7 +190,9 @@ Write-Host ($all['events.txt'].Substring(0, [Math]::Min(3000, $all['events.txt']
 Write-Host $all['woa-wifi-fix.log']
 if ($names -match '\.(evtx|dmp)$' -or 'report.txt' -notin $names -or 'tools-setup.log' -notin $names) { throw "diagnostics: $names" }
 if ($all['report.txt'] -notmatch '010126-1-01\.dmp' -or $all['events.txt'] -notmatch '(?m)^20\d\d-\S+ \S+ \S+.* \d+ (critical|error|warning|information)') { throw 'diagnostics: no events or list of dumps' }
-if ($all['woa-wifi-fix.log'].Trim() -ne '<computer> C:\Users\<user1>\x <ip1> <mac1> driver 10.35.15.994') { throw 'diagnostics: not masked' }
+# What was taken for an address or a serial number, to see that it is one.
+foreach ($n in $names) { $all[$n] -split "`n" -match '<(mac|ip|serial|network|mail)\d+>' | Select-Object -Unique -First 15 | ForEach-Object { Write-Host "masked in ${n}: $_" } }
+if ($all['woa-wifi-fix.log'].Trim() -notmatch '^<computer> C:\\Users\\<user1>\\x <ip\d+> <mac\d+> driver 10\.35\.15\.994$') { throw 'diagnostics: not masked' }
 foreach ($n in $names) { if ($all[$n] -match [regex]::Escape($env:COMPUTERNAME)) { throw "diagnostics: the name of the computer is in $n" } }
 Remove-Item $r.data.file
 
