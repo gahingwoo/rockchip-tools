@@ -62,13 +62,15 @@ starts"), until the window is on the screen, medians:
 | | 0.1.0 | ReadyToRun | Native AOT |
 | --- | ---: | ---: | ---: |
 | methods compiled at the start | 2590 | 276 | 0 |
-| processor time, files not in memory | 1500 ms | 750 ms | 203 ms |
-| time, files in memory, beside 0.1.0 each time | | 442 to 220 ms | 270 to 78 ms |
+| processor time, files not in memory | 1500 ms | 750 ms | 200 to 430 ms |
+| time, files in memory, beside 0.1.0 each time | | 442 to 220 ms | 411 to 107 ms |
 | package (zip) | 78 MB | 90 MB | 37 MB |
 
 The Windows App SDK and the Windows projection come without machine code, so
 each start compiled them. ReadyToRun makes them larger: a first start, which
-has to read them all, got no faster. What to watch in a native program: a list
+has to read them all, got no faster. That one is mostly the disk and the virus
+scanner with the libraries of WinUI: in two runs the native program had its
+window after 2.0 instead of 3.2 seconds, and after 3.2 as before. What to watch in a native program: a list
 that XAML shows and a cast of what XAML made have to be named (`Native.cs`,
 `DynamicWindowsRuntimeCast`); the pictures of the CI run show when one is
 missing.
