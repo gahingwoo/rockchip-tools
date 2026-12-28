@@ -14,8 +14,9 @@
 #                    a public key (the line, as UTF-8 in base64) for the
 #                    administrators of this Windows
 #
-# Prints one line of JSON. Runs in the elevated helper, or in the window for
-# State. The helper checks the key before it gets here.
+# Prints one line of JSON. Runs in the elevated helper. The window reads State by
+# itself (SshReader.cs, the same rules) and asks here only when it cannot.
+# The helper checks the key before it gets here.
 #
 # Copyright (c) 2026 Ga Hing Woo
 # SPDX-License-Identifier: GPL-2.0-only

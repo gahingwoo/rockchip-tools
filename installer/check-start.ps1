@@ -63,6 +63,7 @@ public static class StartCheck {
     }
 }
 '@
+$began = Get-Date
 $ui = [System.Windows.Automation.AutomationElement]
 $type = [System.Windows.Automation.ControlType]
 function Is($property, $value) { New-Object System.Windows.Automation.PropertyCondition $property, $value }
@@ -93,8 +94,9 @@ function Start-App([string]$file, [string[]]$words) {
 function Stop-App($p) {
     if (-not $p.HasExited) { $p.Kill() }
     $p.WaitForExit()
-    # what it started: PowerShell for Wi-Fi and SSH
+    # what it started, such as the look at Wi-Fi, is not to slow down the next
     Start-Sleep -Seconds 2
+    for ($n = 0; $n -lt 60 -and (Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.StartTime -ge $began }); $n++) { Start-Sleep -Seconds 1 }
 }
 function Measure-Start([string]$file, [string]$page) {
     $version = Split-Path (Split-Path $file) -Leaf
@@ -146,7 +148,7 @@ if ($Tour) {
             Remove-Item $file -ErrorAction SilentlyContinue
             $p = Start-App $e @('--startup-times', "`"$file`"", '--tour')
             if (-not $p.WaitForExit(400000)) { Stop-App $p; throw 'the tour does not end' }
-            Start-Sleep -Seconds 2
+            Stop-App $p
             $seen = @{}
             $opened = 0
             foreach ($l in Get-Content $file) {

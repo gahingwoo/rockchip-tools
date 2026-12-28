@@ -26,7 +26,9 @@ Write-Host "$((Get-ChildItem "$env:SystemRoot\System32\DriverStore\FileRepositor
 Get-MpComputerStatus -ErrorAction SilentlyContinue | Select-Object RealTimeProtectionEnabled | Out-Host
 
 Write-Host '--- once each, so that both know what they keep'
-& $check -Exe $exe -Runs 1 -Pages Overview, Updates -Out "$Out\first"
+# In the PowerShell a board has.
+& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "& '$check' -Exe '$($exe -join "','")' -Runs 1 -Pages Overview, Updates -Tour -Out '$Out\first'"
+if ($LASTEXITCODE -ne 0) { throw 'check-start.ps1 in Windows PowerShell' }
 Write-Host '--- cold'
 & $check -Exe $exe -Runs 8 -Cold -Tour -Out $Out
 Write-Host '--- warm'

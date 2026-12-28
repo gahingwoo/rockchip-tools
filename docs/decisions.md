@@ -1,7 +1,7 @@
 # Decision: UI toolkit
 
 Chosen: **WinUI 3 with C# on .NET 10, unpackaged, Windows App SDK
-self-contained, .NET self-contained.** View models live in a plain
+self-contained, published as a native program (Native AOT).** View models live in a plain
 `net8.0` library without UI types; the elevated helper is a separate exe.
 
 ## Options against the criteria
@@ -10,7 +10,7 @@ self-contained, .NET self-contained.** View models live in a plain
 | --- | --- | --- | --- | --- |
 | Native look on 10 and 11 | Yes, same Fluent controls on both; the SDK runs from Windows 10 1809 [1] | Same | Fluent theme is "for Windows 11", default stays Aero2, setting it in code is experimental [3] | Old look, NavigationView would be hand made |
 | ARM64 native | Yes | Yes | Yes | Yes |
-| Start under 2 s on A72, 4 GB | Not measured; the risk of this choice | Likely best of the XAML options, not measured | Not measured | Fastest |
+| Start under 2 s on A72, 4 GB | Measured in CI, see below; on a board not yet | Likely best of the XAML options, not measured | Not measured | Fastest |
 | Works without GPU driver | Expected through the software rasteriser, not found stated in the docs, must be proven on a board with the basic display driver | Same | Has a documented software mode | Yes (GDI) |
 | Download size | Largest: SDK files and .NET runtime sit next to the exe [2] | SDK files only, hybrid CRT [2] | .NET runtime only | Smallest |
 | Build on GitHub Windows runners | msbuild, cross builds ARM64 on x64 | Same, slower | dotnet build | msbuild |
@@ -53,6 +53,25 @@ runtime files only.
 Not checked in the documentation yet: software rendering of WinUI 3
 without a GPU driver, WPF software mode details, download sizes in MB,
 start times. These rows above are expectations, not facts.
+
+## A native program (after 0.1.0)
+
+0.1.0 was slow to start. Measured in CI on Windows on ARM (job "How fast it
+starts"), until the window is on the screen, medians:
+
+| | 0.1.0 | ReadyToRun | Native AOT |
+| --- | ---: | ---: | ---: |
+| methods compiled at the start | 2590 | 276 | 0 |
+| processor time, files not in memory | 1500 ms | 750 ms | 203 ms |
+| time, files in memory, beside 0.1.0 each time | | 442 to 220 ms | 270 to 78 ms |
+| package (zip) | 78 MB | 90 MB | 37 MB |
+
+The Windows App SDK and the Windows projection come without machine code, so
+each start compiled them. ReadyToRun makes them larger: a first start, which
+has to read them all, got no faster. What to watch in a native program: a list
+that XAML shows and a cast of what XAML made have to be named (`Native.cs`,
+`DynamicWindowsRuntimeCast`); the pictures of the CI run show when one is
+missing.
 
 # Decision: one Rockchip Tools (0.1.0)
 
