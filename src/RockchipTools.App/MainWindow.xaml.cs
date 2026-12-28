@@ -21,9 +21,13 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
         // --page Updates: start on that page.
         string? page = App.Option("--page");
-        Nav.SelectedItem = Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>()
-            .FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
+        Nav.SelectedItem = Items().FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
+        _ = Startup.TourAsync(Items().Select(i => (string)i.Tag).ToList(),
+            tag => Nav.SelectedItem = Items().First(i => (string)i.Tag == tag), Close);
     }
+
+    private IEnumerable<NavigationViewItem> Items() =>
+        Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>();
 
     // Room for every page, and never larger than the screen without the taskbar.
     private void SetSize()
@@ -52,7 +56,9 @@ public sealed partial class MainWindow : Window
             "About" => typeof(AboutPage),
             _ => null,
         };
-        if (page is not null && ContentFrame.CurrentSourcePageType != page)
-            ContentFrame.Navigate(page);
+        if (page is null || ContentFrame.CurrentSourcePageType == page) return;
+        Startup.PageOpen((string)item.Tag);
+        ContentFrame.Navigate(page);
+        if (ContentFrame.Content is FrameworkElement made) Startup.PageMade(made);
     }
 }

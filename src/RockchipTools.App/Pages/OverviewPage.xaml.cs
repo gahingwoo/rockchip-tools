@@ -21,6 +21,10 @@ public sealed partial class OverviewPage : Page
         InitializeComponent();
         ViewModel.Placeholder = NotAvailable.Text;
         ViewModel.ZoneTexts = new PageTexts(Texts.Of("Zones"));
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ViewModel.Disks)) Startup.PageValues("Overview");
+        };
         Loaded += (_, _) =>
         {
             App.ControlChanged += ViewModel.ControlChanged;
@@ -33,6 +37,7 @@ public sealed partial class OverviewPage : Page
     {
         base.OnNavigatedTo(e);
         await ViewModel.LoadAsync();
+        Startup.PageReady("Overview");
     }
 
     private void OnNoticeClose(InfoBar sender, object args) => ViewModel.CloseNotice();

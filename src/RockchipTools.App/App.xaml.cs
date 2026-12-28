@@ -28,12 +28,14 @@ public partial class App : Application
 
     public App()
     {
+        Startup.Mark("app");
         UnhandledException += (_, e) => ErrorLog.Write(e.Exception);
         // --lang zh-Hans or en-US, or the choice of the user: another language
         // than the one of Windows.
         if ((Option("--lang") ?? new LanguageChoice(ErrorLog.Folder).Read()) is string language)
             Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = language;
         InitializeComponent();
+        Startup.Mark("app_made");
     }
 
     // The word after a command line option, or null.
@@ -61,7 +63,9 @@ public partial class App : Application
     {
         try
         {
+            Startup.Mark("launched");
             _window = new MainWindow();
+            Startup.Mark("window_made");
             // The starter waits for this mark after an update.
             if (AppLayout.Of(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles))
                     ?.ReadState() is AppState state && state.Current == AppVersion.Number &&
@@ -74,7 +78,9 @@ public partial class App : Application
                 Thread.Sleep(1000);
                 Environment.Exit(0);
             }) { IsBackground = true }.Start();
+            Startup.MarkFrame("window");
             _window.Activate();
+            Startup.Mark("activated");
         }
         catch (Exception e)
         {

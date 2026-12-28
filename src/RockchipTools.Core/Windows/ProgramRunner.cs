@@ -73,6 +73,7 @@ public sealed class ProgramRunner(bool ownEnvironment = true) : IProgramRunner
         process.ErrorDataReceived += Line;
         try
         {
+            Work.Process();
             process.Start();
         }
         catch (Win32Exception e)

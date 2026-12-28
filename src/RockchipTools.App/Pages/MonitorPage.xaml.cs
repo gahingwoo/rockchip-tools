@@ -38,6 +38,7 @@ public sealed partial class MonitorPage : Page
         _timer.Start();
         await ViewModel.LoadOptionsAsync();
         ShowOptions();
+        Startup.PageReady("Monitor");
     }
 
     private bool _showingOptions;

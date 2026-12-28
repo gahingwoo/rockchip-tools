@@ -88,6 +88,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         try
         {
             var text = File.ReadAllText(Path.Combine(_machine.InfFolder, d.Oem));
+            Work.File(text.Length);
             return text.Contains(@"ACPI\RKCP", StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }

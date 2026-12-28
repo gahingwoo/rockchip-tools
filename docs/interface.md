@@ -34,6 +34,14 @@ no script text. Updates and "Fix Wi-Fi" go through that pipe.
 `--page Overview`, `Updates`, `Monitor` or `Help`: the first page. `--lang en-US`
 or `zh-Hans`: the language. `--demo`: made-up data, development builds only.
 
+`--startup-times FILE`: writes when the window and the pages were there, one
+JSON object on a line, with the milliseconds since the start of the process and
+the work done until then (processor time, methods compiled, libraries, files,
+registry keys, programs started, network requests). `page_shown`: the page is on
+the screen; `page_values`: it has values; `page_ready`: all of them are of now.
+With `--tour` the window opens every page twice and closes.
+`installer/check-start.ps1` measures any version, also from outside.
+
 ## Fixes
 
 "Fix Wi-Fi" is `woa-wifi-fix.ps1` of woa-rockchip. It comes with the program,

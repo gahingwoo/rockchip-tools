@@ -351,6 +351,34 @@ jobs:
       - shell: pwsh
         run: installer\check-update.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName -Old old
 
+  # Beside the released 0.1.0, on the same machine and by turns. The numbers are
+  # in the summary of the run; a board is several times slower.
+  start:
+    name: How fast it starts
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-arm64
+          path: dist
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $old = "$PWD\rockchip-tools-0.1.0-windows-arm64.zip"
+          Invoke-WebRequest "https://github.com/gahingwoo/rockchip-tools/releases/download/0.1.0/$(Split-Path $old -Leaf)" -OutFile $old
+          if ((Get-FileHash $old).Hash -ne '78647d145b641aec52c47100fa46adf10a27df71c3f0b844ae8b538595bcbaa8') { throw 'another SHA-256' }
+          installer\check-start-ci.ps1 -Zip (Get-ChildItem dist\*.zip).FullName -Old $old -Out start
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: start-times
+          path: start/
+          retention-days: 30
+
   # Never for pull requests: only what is on main.
   publish:
     name: Rolling "ci" pre-release

@@ -30,7 +30,11 @@ public sealed partial class HelpPage : Page
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e) => await Fixes.LoadAsync();
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        await Fixes.LoadAsync();
+        Startup.PageReady("Help");
+    }
 
     private async void OnCollectClick(object sender, RoutedEventArgs e)
     {

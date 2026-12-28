@@ -224,7 +224,12 @@ public static class InstalledDrivers
 
     private static byte[]? Bytes(string file)
     {
-        try { return File.ReadAllBytes(file); }
+        try
+        {
+            var data = File.ReadAllBytes(file);
+            Work.File(data.Length);
+            return data;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 

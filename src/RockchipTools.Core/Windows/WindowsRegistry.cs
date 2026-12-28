@@ -13,9 +13,15 @@ public sealed class WindowsRegistry : IRegistry
     public WindowsRegistry(RegistryHive hive = RegistryHive.LocalMachine) =>
         _root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
 
+    private RegistryKey? Open(string key)
+    {
+        Work.Registry();
+        return _root.OpenSubKey(key);
+    }
+
     public uint? ReadDword(string key, string name)
     {
-        using RegistryKey? k = _root.OpenSubKey(key);
+        using RegistryKey? k = Open(key);
         object? v = k?.GetValue(name);
         if (v != null && v is not int)
         {
@@ -27,7 +33,7 @@ public sealed class WindowsRegistry : IRegistry
 
     public string? ReadString(string key, string name)
     {
-        using RegistryKey? k = _root.OpenSubKey(key);
+        using RegistryKey? k = Open(key);
         return k?.GetValue(name) as string;
     }
 
@@ -45,13 +51,13 @@ public sealed class WindowsRegistry : IRegistry
 
     public IReadOnlyList<string> ValueNames(string key)
     {
-        using RegistryKey? k = _root.OpenSubKey(key);
+        using RegistryKey? k = Open(key);
         return k == null ? Array.Empty<string>() : k.GetValueNames();
     }
 
     public IReadOnlyList<string> SubKeyNames(string key)
     {
-        using RegistryKey? k = _root.OpenSubKey(key);
+        using RegistryKey? k = Open(key);
         return k == null ? Array.Empty<string>() : k.GetSubKeyNames();
     }
 }

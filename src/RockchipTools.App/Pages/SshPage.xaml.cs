@@ -21,6 +21,7 @@ public sealed partial class SshPage : Page
         {
             App.ControlChanged += Show;
             await DoAsync(_model.LoadAsync);
+            Startup.PageReady("Ssh");
         };
         Unloaded += (_, _) => App.ControlChanged -= Show;
     }

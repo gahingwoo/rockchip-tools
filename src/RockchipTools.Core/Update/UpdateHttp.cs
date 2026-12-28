@@ -66,6 +66,7 @@ public sealed class UpdateHttp : IDisposable
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(AnswerTimeout);
             HttpResponseMessage response;
+            Work.Request();
             try
             {
                 response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token)

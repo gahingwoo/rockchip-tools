@@ -48,12 +48,14 @@ public sealed partial class UpdatesPage : Page
         ShowError();
         ShowOptions();
         if (!ViewModel.IsBusy) await ViewModel.LoadAsync();
+        Startup.PageReady("Updates");
     }
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ViewModel.ErrorCode)) ShowError();
         if (e.PropertyName == nameof(ViewModel.Options)) ShowOptions();
+        if (e.PropertyName == nameof(ViewModel.Rows)) Startup.PageValues("Updates");
     }
 
     private async void OnControlChanged() => await ViewModel.ControlChangedAsync();

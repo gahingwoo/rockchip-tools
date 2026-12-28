@@ -132,7 +132,9 @@ public sealed class UpdateStore(string folder)
     {
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
+            var data = File.ReadAllBytes(file);
+            Work.File(data.Length);
+            using var doc = JsonDocument.Parse(data);
             return doc.RootElement.ValueKind == JsonValueKind.Object ? doc.RootElement.Clone() : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }

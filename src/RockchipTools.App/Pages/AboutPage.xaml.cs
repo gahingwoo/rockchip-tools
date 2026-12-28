@@ -24,6 +24,7 @@ public sealed partial class AboutPage : Page
         _showing = false;
         VersionText.Text = string.Format(Texts.Of("About").GetString("VersionText"), AppVersion.Text);
         LicensesLink.Visibility = Directory.Exists(Licenses) ? Visibility.Visible : Visibility.Collapsed;
+        Loaded += (_, _) => Startup.PageReady("About");
     }
 
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
