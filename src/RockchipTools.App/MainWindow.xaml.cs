@@ -16,7 +16,7 @@ public sealed partial class MainWindow : Window
         if (Texts.IsChinese) Nav.Language = "zh-Hans";
         Title = Texts.Of("Shell").GetString(App.IsDemo ? "DemoTitle" : "AppTitle");
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "rockchip-tools.ico"));
-        SetSize();
+        WindowBounds.Set(AppWindow, WinRT.Interop.WindowNative.GetWindowHandle(this));
         // Dark with the rest of the window.
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
     }
@@ -40,20 +40,6 @@ public sealed partial class MainWindow : Window
     [WinRT.DynamicWindowsRuntimeCast(typeof(NavigationViewItem))]
     private IEnumerable<NavigationViewItem> Items() =>
         Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>();
-
-    // Room for every page, and never larger than the screen without the taskbar.
-    private void SetSize()
-    {
-        double scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
-        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
-            AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
-        int width = Math.Min((int)(1000 * scale), area.Width), height = Math.Min((int)(740 * scale), area.Height);
-        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
-            area.X + ((area.Width - width) / 2), area.Y + ((area.Height - height) / 2), width, height));
-    }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(nint window);
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(NavigationViewItem))]
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

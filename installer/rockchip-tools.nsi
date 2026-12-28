@@ -17,6 +17,8 @@
 Unicode true
 SetCompressor /SOLID lzma
 RequestExecutionLevel admin
+; Else its pages and messages are blurred on a screen with scaling.
+ManifestDPIAware true
 !include MUI2.nsh
 !include LogicLib.nsh
 !include WinVer.nsh

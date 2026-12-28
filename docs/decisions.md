@@ -75,6 +75,15 @@ that XAML shows and a cast of what XAML made have to be named (`Native.cs`,
 `DynamicWindowsRuntimeCast`); the pictures of the CI run show when one is
 missing.
 
+# Decision: the program says itself that it knows DPI
+
+0.1.0 had no manifest of its own. Its published exe had one made by the Windows
+App SDK with the classes of WinUI, and nothing about DPI, so Windows drew the
+window at 100 % and stretched it. `src/RockchipTools.App/app.manifest` says
+PerMonitorV2; the SDK merges it into its own. CI reads it back from the
+published exe (`tools/check_manifest.py`) and asks the open window, also at the
+scalings the runner's screen offers.
+
 # Decision: one Rockchip Tools (0.1.0)
 
 woa-rockchip released a bundle with the same name (monitor, NPU tools). This

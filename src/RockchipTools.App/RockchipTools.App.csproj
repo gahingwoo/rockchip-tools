@@ -19,6 +19,7 @@
          at the start, and there are some 100 MB less to read and to scan. -->
     <PublishAot>true</PublishAot>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\resources\icons\rockchip-tools.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
