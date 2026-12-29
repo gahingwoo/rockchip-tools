@@ -71,30 +71,34 @@ def once(pairs):
 
 
 def check(doc):
-    if not keys('-', doc, ('schema', 'withdrawn', 'closed', 'notice')):
+    if not keys('-', doc, ('schema', 'withdrawn', 'closed', 'notice'), ('open',)):
         return
     if doc['schema'] != 1 or isinstance(doc['schema'], bool):
         err('-', 'schema must be 1')
-    for name, field, words in (('withdrawn', 'product', known('KnownProducts')), ('closed', 'function', known('KnownFunctions'))):
+    for name, field, words in (('withdrawn', 'product', known('KnownProducts')), ('closed', 'function', known('KnownFunctions')),
+                               ('open', 'function', known('ClosedByDefault'))):
+        if name == 'open' and name not in doc:
+            continue
         if not isinstance(doc[name], list) or len(doc[name]) > 100:
             err(name, 'must be a list of up to 100')
             continue
         seen = set()
         for i, e in enumerate(doc[name], 1):
             where = f'{name} {i}'
-            need, may = (field, 'reason') + (('version',) if name == 'withdrawn' else ()), ('below',) if name == 'closed' else ()
+            need, may = {'withdrawn': ((field, 'version', 'reason'), ()), 'closed': ((field, 'reason'), ('below',)), 'open': ((field,), ('from',))}[name]
             if not keys(where, e, need, may):
                 continue
             if e[field] not in words:
                 err(where, f'no {field} {e[field]!r}, only {", ".join(words)}')
-            for k in ('version', 'below'):
+            for k in ('version', 'below', 'from'):
                 if k in e:
                     version(where, e[k])
             me = str((e[field], e.get('version')))
             if me in seen:
                 err(where, 'is there twice')
             seen.add(me)
-            text(where + ' reason', e['reason'])
+            if 'reason' in need:
+                text(where + ' reason', e['reason'])
     n = doc['notice']
     if n is not None and keys('notice', n, ('id', 'text'), ('url',)):
         if not isinstance(n['id'], str) or not re.fullmatch('[a-z0-9-]{1,40}', n['id']):

@@ -12,7 +12,7 @@ public sealed record AppState(string Current, string? Previous, string Id);
 //   RockchipTools.exe     the starter, a small native program
 //   app.json              AppState
 //   versions\<version>\   the window, the helper and what comes with them
-//   packages\, work\, logs\   the helper's own
+//   packages\, work\, logs\, state\   the helper's own
 // The monitor and the NPU tools lie there too (tools\setup\app-setup.ps1 puts
 // them there), under the paths other programs know: rk-monitor.exe, npu\, setup\.
 public sealed class AppLayout(string root)
@@ -29,6 +29,8 @@ public sealed class AppLayout(string root)
     public string Packages => Path.Combine(Root, "packages");
     public string Work => Path.Combine(Root, "work");
     public string Logs => Path.Combine(Root, "logs");
+    // What the helper and the graphics guard know (docs/drivers.md).
+    public string State => Path.Combine(Root, "state");
     public string StateFile => Path.Combine(Root, "app.json");
     public string Starter => Path.Combine(Root, WindowFile);
     public string VersionFolder(string version) => Path.Combine(Versions, version);

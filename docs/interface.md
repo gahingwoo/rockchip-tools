@@ -19,20 +19,30 @@ An unknown value is `null`, never a missing key.
 | `update check` | `error`, `updates[{id,status,installed,available,changes,note}]` |
 | `update install ID` | `installed`, `restart_windows`, `restart_app` |
 | `fix wifi`, `fix wifi check` | `status`, `problem`, `restart_needed`, `message` of `woa-wifi-fix.ps1` |
+| `drivers list` | `devices[{id,name,inf,version,state,problem,can_turn_off,can_reinstall,warning,restart_needed}]`, `graphics_off` |
+| `drivers reinstall [ID...]` | `devices`, `restart_windows`; without an ID all of them |
+| `drivers off ID`, `drivers on ID` | `device`, `restart_windows` |
+| `drivers guard` | what the graphics guard knows, and the events it would read now |
 | `diagnostics` | `file`: the zip it made on the desktop, with names, addresses and serial numbers masked |
 | `diagnostics --full` | the same with `System.evtx`, nothing masked; as administrator with the crash dumps |
+
+`drivers` also takes `--json`, which changes nothing: every answer is JSON.
+While its function is closed it answers `closed` ([drivers.md](drivers.md)).
 
 Settings are read only: `rktool` cannot change them.
 
 ## rktool-helper
 
-It takes one command: `update install --id SESSION`. SESSION is the pipe the
+The window has one command for it: `update install --id SESSION`. SESSION is the pipe the
 window waits at (docs/updates.md), `[a-z0-9_]`, up to 64 characters; no path and
-no script text. Updates and "Fix Wi-Fi" go through that pipe.
+no script text. Updates, "Fix Wi-Fi" and the changes of devices go through that pipe.
+
+Two more are for tasks that run as SYSTEM, and for nobody else: `devices apply`
+and `graphics guard` ([drivers.md](drivers.md)).
 
 ## Window options
 
-`--page Overview`, `Updates`, `Monitor` or `Help`: the first page. `--lang en-US`
+`--page Overview`, `Updates`, `Drivers`, `Monitor` or `Help`: the first page. `--lang en-US`
 or `zh-Hans`: the language. `--demo`: made-up data, development builds only.
 
 `--startup-times FILE`: writes when the window and the pages were there, one

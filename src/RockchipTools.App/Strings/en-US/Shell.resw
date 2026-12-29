@@ -7,6 +7,7 @@
   <data name="AppTitle" xml:space="preserve"><value>Rockchip Tools</value></data>
   <data name="NavOverview.Content" xml:space="preserve"><value>Overview</value></data>
   <data name="NavUpdates.Content" xml:space="preserve"><value>Updates</value></data>
+  <data name="NavDrivers.Content" xml:space="preserve"><value>Drivers</value></data>
   <data name="NavMonitor.Content" xml:space="preserve"><value>Monitor</value></data>
   <data name="NavSsh.Content" xml:space="preserve"><value>SSH</value></data>
   <data name="NavHelp.Content" xml:space="preserve"><value>Help</value></data>

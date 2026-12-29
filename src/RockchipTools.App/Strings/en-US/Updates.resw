@@ -293,4 +293,9 @@
   <data name="WaitDrivers" xml:space="preserve"><value>Reading the installed drivers and programs</value></data>
   <data name="WaitCheck" xml:space="preserve"><value>Looking for new versions</value></data>
   <data name="WaitPreview" xml:space="preserve"><value>Looking at what would change</value></data>
+  <data name="Error_no_package" xml:space="preserve"><value>There is no driver package on this disk, and none could be downloaded. Connect to a network and try again.</value></data>
+  <data name="Error_package_damaged" xml:space="preserve"><value>The driver package on this disk is damaged, and none could be downloaded. Connect to a network and try again.</value></data>
+  <data name="Error_bad_device" xml:space="preserve"><value>This device is not there any more. Nothing was changed.</value></data>
+  <data name="Error_not_allowed" xml:space="preserve"><value>Windows needs this device, so it cannot be changed here.</value></data>
+  <data name="Error_change_failed" xml:space="preserve"><value>Windows did not take the change. Collect diagnostics on the Help page.</value></data>
 </root>

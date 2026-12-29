@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
+using RockchipTools.Core.Devices;
 
 namespace RockchipTools.Core.Update;
 
@@ -9,12 +10,13 @@ namespace RockchipTools.Core.Update;
 // sends the bytes of the file. The helper finds the hash itself, in a signed
 // list or from GitHub, and nothing the window says can change it.
 //   window: list {manifest, signature} | install {id, version} | cancel | bye |
-//           end (of the file) | fix {id, language} | ssh {change, key}
+//           end (of the file) | fix {id, language} | ssh {change, key} |
+//           repair (the driver package on this disk) | devices {change, ids}
 //   helper: send | step {step, percent, cancel} | done {restart} |
 //           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
     Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys, WifiFix? wifi = null,
-    SshScript? ssh = null)
+    SshScript? ssh = null, DeviceChanger? devices = null)
 {
     private readonly HelperWire _wire = new(stream);
     private readonly Channel<(byte Kind, byte[] Content)> _in = Channel.CreateBounded<(byte, byte[])>(16);
@@ -37,6 +39,8 @@ public sealed class HelperServer(
             if (what == "bye") break;
             if (what == "list") ReadList(m);
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "").ConfigureAwait(false);
+            else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct)).ConfigureAwait(false);
+            else if (what == "devices") await DevicesAsync(m).ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
             else if (what is not ("cancel" or "end")) break;
@@ -53,6 +57,22 @@ public sealed class HelperServer(
         var report = ssh is not null && Enum.GetNames<SshChange>().Contains(change)
             ? await ssh.ChangeAsync(Enum.Parse<SshChange>(change), key).ConfigureAwait(false) : null;
         try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = report }).ConfigureAwait(false); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+    }
+
+    // Answers "ok" or a code. DeviceChanger decides what may be changed.
+    private async Task DevicesAsync(JsonElement m)
+    {
+        var ids = m.TryGetProperty("ids", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.String).Select(i => i.GetString()!).Take(200).ToList() : [];
+        string answer;
+        try { answer = devices is null ? "not_allowed" : await devices.ChangeAsync(Text(m, "change") ?? "", ids).ConfigureAwait(false) ?? "ok"; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            installer.Log("devices: " + e.Message);
+            answer = "change_failed";
+        }
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }
 
@@ -90,25 +110,29 @@ public sealed class HelperServer(
         }
     }
 
-    private async Task InstallAsync(string id, string version)
+    private Task InstallAsync(string id, string version) => RunAsync($"{id} {version}", async ct =>
+    {
+        var product = Products.Find(id, installer.Machine.Board, installer.Machine.Arch);
+        if (product is null || !product.NeedsRights) throw new UpdateException("bad_item", id);
+        var catalog = await CatalogAsync(product.Repo, ct).ConfigureAwait(false);
+        var offer = catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);
+        installer.Check(product, offer, catalog.Signed);
+        return await installer.InstallAsync(product, offer, file => ReceiveAsync(offer.Asset, file, ct), StepAsync, ct).ConfigureAwait(false);
+    });
+
+    // work: true when Windows has to restart.
+    private async Task RunAsync(string name, Func<CancellationToken, Task<bool>> work)
     {
         using var cancel = new CancellationTokenSource();
         _cancel = cancel;
         try
         {
-            var product = Products.Find(id, installer.Machine.Board, installer.Machine.Arch);
-            if (product is null || !product.NeedsRights) throw new UpdateException("bad_item", id);
-            var catalog = await CatalogAsync(product.Repo, cancel.Token).ConfigureAwait(false);
-            var offer = catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);
-            installer.Check(product, offer, catalog.Signed);
-            var restart = await installer.InstallAsync(
-                product, offer, file => ReceiveAsync(offer.Asset, file, cancel.Token),
-                (step, percent, mayCancel) => StepAsync(step, percent, mayCancel), cancel.Token).ConfigureAwait(false);
+            var restart = await work(cancel.Token).ConfigureAwait(false);
             await _wire.SendAsync(new JsonObject { ["say"] = "done", ["restart"] = restart }).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not ObjectDisposedException)
         {
-            installer.Log($"{id} {version}: {e}");
+            installer.Log($"{name}: {e}");
             var (code, undone) = e switch
             {
                 InstallFailedException f => (f.Code, f.Undone),

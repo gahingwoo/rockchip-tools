@@ -293,4 +293,9 @@
   <data name="WaitDrivers" xml:space="preserve"><value>正在读取已安装的驱动和程序</value></data>
   <data name="WaitCheck" xml:space="preserve"><value>正在检查新版本</value></data>
   <data name="WaitPreview" xml:space="preserve"><value>正在查看会有哪些改动</value></data>
+  <data name="Error_no_package" xml:space="preserve"><value>这个磁盘上没有驱动包，也无法下载。请连接网络后重试。</value></data>
+  <data name="Error_package_damaged" xml:space="preserve"><value>这个磁盘上的驱动包已损坏，也无法下载。请连接网络后重试。</value></data>
+  <data name="Error_bad_device" xml:space="preserve"><value>这个设备已经不在了。未做任何改动。</value></data>
+  <data name="Error_not_allowed" xml:space="preserve"><value>Windows 需要这个设备，不能在这里更改。</value></data>
+  <data name="Error_change_failed" xml:space="preserve"><value>Windows 没有接受更改。请在“帮助”页收集诊断信息。</value></data>
 </root>

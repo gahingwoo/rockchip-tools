@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using RockchipTools.Core.Update;
+
+namespace RockchipTools.Core.Devices;
+
+// GraphicsOff: why and since when, when the graphics adapter is off or goes
+// off with the next restart.
+public sealed record DeviceOverview(IReadOnlyList<DriverDevice> Devices, GraphicsOff? GraphicsOff)
+{
+    public static readonly DeviceOverview Empty = new([], null);
+}
+
+// Everything the Drivers page does, as the normal user.
+public sealed class DriverService(Machine machine, AppLayout? layout, IDeviceNodes nodes, IHelperStarter helper, UpdateService updates)
+{
+    // A package on the disk that is worth asking the helper for.
+    public string SetupPackage { get; init; } = LocalPackage.SetupFolder;
+
+    public DeviceOverview Get()
+    {
+        // On a computer that is no board of ours nothing is looked for.
+        if (machine.DriverBoard is null) return DeviceOverview.Empty;
+        var devices = DeviceList.Read(machine, nodes).Where(d => d.IsPresent).ToList();
+        if (devices.FirstOrDefault(d => d.IsGraphics) is not { IsOff: true } gpu) return new DeviceOverview(devices, null);
+        var known = layout is null ? null : new GuardStore(layout).Read().Off;
+        return new DeviceOverview(devices, known ?? new GraphicsOff("user", null, gpu.Version, default));
+    }
+
+    public async Task ChangeAsync(string id, bool on, CancellationToken ct)
+    {
+        await using var client = new HelperClient(await helper.StartAsync(ct).ConfigureAwait(false));
+        if (await client.DevicesAsync(on ? DeviceChanger.On : DeviceChanger.Off, [id]).ConfigureAwait(false) is string code)
+            throw new UpdateException(code, id);
+    }
+
+    // What "Reinstall all" takes. What the user turned off stays off; what the
+    // guard turned off gets its driver again and is tried again.
+    public static IReadOnlyList<string> AllOf(DeviceOverview o) => o.Devices
+        .Where(d => d.Rule.Reinstall && (!d.IsOff || (d.IsGraphics && o.GraphicsOff?.By == "guard"))).Select(d => d.Id).ToList();
+
+    // The package on this disk, or without one the released one; then the
+    // devices are marked, so that Windows installs them with the next restart.
+    public async Task ReinstallAsync(IReadOnlyList<string> ids, IProgress<UpdateProgress>? progress, CancellationToken ct)
+    {
+        if (machine.DriverBoard is not string board) throw new UpdateException("unknown_board");
+        if (!helper.IsAvailable) throw new UpdateException("needs_setup");
+        if (ids.Count == 0) throw new UpdateException("bad_device");
+        string? code = null;
+        async Task Mark(HelperClient client) => code = await client.DevicesAsync(DeviceChanger.Reinstall, ids).ConfigureAwait(false);
+
+        var folders = layout is null ? [SetupPackage] : new[] { Path.Combine(layout.Packages, Products.Drivers), SetupPackage };
+        string? local = "no_package";
+        if (folders.Any(f => LocalPackage.VersionOf(f, board) is not null))
+        {
+            progress?.Report(new UpdateProgress(Products.Drivers, "rights", null, false));
+            await using var client = new HelperClient(await helper.StartAsync(ct).ConfigureAwait(false));
+            var (outcome, _) = await client.RepairAsync(progress, ct).ConfigureAwait(false);
+            local = outcome.Error;
+            if (local is null) await Mark(client).ConfigureAwait(false);
+            // Any other failure would come again with the same files.
+            else if (local is not ("no_package" or "package_damaged")) throw new UpdateException(local);
+        }
+        if (local is not null)
+        {
+            var o = await updates.GetAsync(CheckMode.Now, ct).ConfigureAwait(false);
+            if (o.Items.FirstOrDefault(i => i.Id == Products.Drivers)?.Available is not string version)
+                throw new UpdateException(o.Error is null or "part_offline" or "offline" ? local : o.Error);
+            var r = await updates.InstallAsync(new Dictionary<string, string> { [Products.Drivers] = version }, progress, ct, Mark).ConfigureAwait(false);
+            if (r.Items.FirstOrDefault(i => i.Error is not null)?.Error is string e) throw new UpdateException(e == "offline" ? local : e);
+        }
+        if (code is not null) throw new UpdateException(code);
+    }
+}

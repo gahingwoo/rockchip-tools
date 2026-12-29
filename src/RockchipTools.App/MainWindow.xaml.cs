@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RockchipTools.App.Pages;
+using RockchipTools.Core.Update;
 
 namespace RockchipTools.App;
 
@@ -19,6 +20,17 @@ public sealed partial class MainWindow : Window
         WindowBounds.Set(AppWindow, WinRT.Interop.WindowNative.GetWindowHandle(this));
         // Dark with the rest of the window.
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
+        ShowDriversItem();
+        App.ControlChanged += ShowDriversItem;
+    }
+
+    // There only while the control file, or this computer, opens the page.
+    private void ShowDriversItem()
+    {
+        var control = App.Backend.Control;
+        var hidden = control.IsHidden(RemoteControl.DriverReinstall) && control.IsHidden(RemoteControl.DriverOff);
+        DriversItem.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
+        if (hidden && ReferenceEquals(Nav.SelectedItem, DriversItem)) Nav.SelectedItem = Nav.MenuItems[0];
     }
 
     // --page Updates: start on that page. loaded: the page is in the window.
@@ -39,7 +51,7 @@ public sealed partial class MainWindow : Window
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(NavigationViewItem))]
     private IEnumerable<NavigationViewItem> Items() =>
-        Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>();
+        Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>().Where(i => i.Visibility == Visibility.Visible);
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(NavigationViewItem))]
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -49,6 +61,7 @@ public sealed partial class MainWindow : Window
         {
             "Overview" => typeof(OverviewPage),
             "Updates" => typeof(UpdatesPage),
+            "Drivers" => typeof(DriversPage),
             "Monitor" => typeof(MonitorPage),
             "Ssh" => typeof(SshPage),
             "Help" => typeof(HelpPage),

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Header.Text" xml:space="preserve"><value>Drivers</value></data>
+  <data name="Title" xml:space="preserve"><value>Drivers</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>The devices of this board and their drivers. Every change here starts with the next restart of Windows.</value></data>
+  <data name="All.Content" xml:space="preserve"><value>Reinstall all</value></data>
+  <data name="Reinstall" xml:space="preserve"><value>Reinstall</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="TurnOn" xml:space="preserve"><value>Turn on</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Closed" xml:space="preserve"><value>Turned off for now. {0}</value></data>
+  <data name="State_Works" xml:space="preserve"><value>Works</value></data>
+  <data name="State_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="State_NoDriver" xml:space="preserve"><value>No driver</value></data>
+  <data name="State_Error" xml:space="preserve"><value>Error {0}</value></data>
+  <data name="State_Starting" xml:space="preserve"><value>Not started</value></data>
+  <data name="State_TurnsOff" xml:space="preserve"><value>Turns off with the next restart</value></data>
+  <data name="State_TurnsOn" xml:space="preserve"><value>Turns on with the next restart</value></data>
+  <data name="State_Reinstalls" xml:space="preserve"><value>Is reinstalled with the next restart</value></data>
+  <data name="State_NeedsRestart" xml:space="preserve"><value>Needs a restart</value></data>
+  <data name="AskAllTitle" xml:space="preserve"><value>Reinstall all drivers?</value></data>
+  <data name="AskReinstall" xml:space="preserve"><value>The drivers on this disk are used, or downloaded when there are none. Newer ones in that package are installed too. Windows asks for administrator rights. You choose when to restart.</value></data>
+  <data name="AskOff" xml:space="preserve"><value>The device does not work after the next restart, until you turn it on again.</value></data>
+  <data name="AskOff_graphics" xml:space="preserve"><value>After the next restart Windows shows a simple picture without the graphics driver: slower, and with one resolution. You can turn it on again here.</value></data>
+  <data name="AskOff_network" xml:space="preserve"><value>After the next restart this board has no network through this device. If you use it from another computer, you lose the connection.</value></data>
+  <data name="AskOff_bluetooth" xml:space="preserve"><value>After the next restart Bluetooth keyboards, mice and headphones do not work.</value></data>
+  <data name="OffTitle" xml:space="preserve"><value>The graphics driver is off</value></data>
+  <data name="OffReinstall" xml:space="preserve"><value>Reinstall the driver</value></data>
+  <data name="OffTurnOn" xml:space="preserve"><value>Turn on again</value></data>
+  <data name="OffSave" xml:space="preserve"><value>Save diagnostics</value></data>
+  <data name="Saved" xml:space="preserve"><value>Diagnostics saved</value></data>
+  <data name="Collecting" xml:space="preserve"><value>collecting diagnostics</value></data>
+  <data name="Why_dwm" xml:space="preserve"><value>The desktop ended again and again with this driver, so it was turned off.</value></data>
+  <data name="Why_boots" xml:space="preserve"><value>Windows did not get to a working desktop twice in a row, so it was turned off.</value></data>
+  <data name="Why_bugcheck" xml:space="preserve"><value>Windows crashed twice in a row because of this driver, so it was turned off.</value></data>
+  <data name="Why_user" xml:space="preserve"><value>It was turned off by hand.</value></data>
+  <data name="WhyPicture" xml:space="preserve"><value>Windows shows a simple picture until it is on again.</value></data>
+  <data name="WhyVersion" xml:space="preserve"><value>driver {0}</value></data>
+  <data name="RestartText" xml:space="preserve"><value>Restart Windows to finish. Until then do not turn devices off or on in Device Manager.</value></data>
+  <data name="RestartButton" xml:space="preserve"><value>Restart Windows</value></data>
+</root>

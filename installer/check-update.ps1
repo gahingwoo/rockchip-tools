@@ -47,6 +47,56 @@ Assert-Installed (Split-Path (Split-Path $rktool) -Leaf) $false $false
 $r = Invoke-Tool update, install, firmware
 if ($r.ok) { throw 'firmware was written' }
 
+Write-Host '--- devices: closed until opened, then for the next restart only'
+foreach ($w in @('drivers', 'list'), @('drivers', 'reinstall'), @('drivers', 'off', 'ACPI\RKCP7402\0')) {
+    if ((Invoke-Tool $w).error.code -ne 'closed') { throw 'open without being opened' }
+}
+Open-Feature 'driver-reinstall', 'driver-off'
+# Two devices as the firmware of the board would have them, with the drivers just installed.
+$enum = 'HKLM\SYSTEM\CurrentControlSet\Enum\ACPI'
+$class = 'HKLM\SYSTEM\CurrentControlSet\Control\Class'
+$lines = foreach ($d in @('RKCP7402', 'maliwddm', '{4d36e968-e325-11ce-bfc1-08002be10318}'), @('RKCP0D40', 'dwcsdhc', '{4d36e97b-e325-11ce-bfc1-08002be10318}')) {
+    $oem = (Select-String -Path "$env:SystemRoot\INF\oem*.inf" -Pattern "ACPI\\$($d[0])\b" -List | Select-Object -First 1).Filename
+    if (-not $oem) { throw "no driver for $($d[0])" }
+    "reg add `"$class\$($d[2])\9990`" /v InfPath /d $oem /f || exit /b 1"
+    "reg add `"$enum\$($d[0])\0`" /v Driver /d `"$($d[2])\9990`" /f || exit /b 1"
+    "reg add `"$enum\$($d[0])\0`" /v ClassGUID /d `"$($d[2])`" /f || exit /b 1"
+    "reg add `"$enum\$($d[0])\0`" /v ConfigFlags /t REG_DWORD /d 0 /f || exit /b 1"
+}
+Invoke-AsSystem $lines
+function Get-Flags([string]$Id) { (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Enum\ACPI\$Id\0").ConfigFlags }
+$gpu = 'ACPI\RKCP7402\0'
+$r = Invoke-Tool drivers, off, $gpu
+if (-not $r.ok -or (Get-Flags RKCP7402) -ne 1) { Get-Content $log -Tail 20; throw 'the graphics adapter was not turned off' }
+if ((Invoke-Tool drivers, guard).data.off.by -ne 'user') { throw 'not noted as turned off by hand' }
+$r = Invoke-Tool drivers, off, 'ACPI\RKCP0D40\0'
+if ($r.error.code -ne 'not_allowed' -or (Get-Flags RKCP0D40) -ne 0) { throw 'the host of the disk can be turned off' }
+$r = Invoke-Tool drivers, on, $gpu
+if (-not $r.ok -or (Get-Flags RKCP7402) -ne 0) { throw 'the graphics adapter was not turned on' }
+$r = Invoke-Tool drivers, reinstall, $gpu
+if (-not $r.ok -or (Get-Flags RKCP7402) -ne 0x20) { Get-Content $log -Tail 40; throw 'not marked for a reinstall' }
+if (-not (Select-String -LiteralPath $log -Pattern 'again, from .*\\packages\\drivers' -Quiet)) { throw 'the package on the disk was not used' }
+if (Get-ScheduledTask -TaskName rockchip-tools-devices -ErrorAction SilentlyContinue) { throw 'the task of the devices is left' }
+
+Write-Host '--- the graphics guard reads the events of a desktop that ends'
+if ((Invoke-Tool drivers, guard).data.dwm_burst) { throw 'a burst on a healthy machine' }
+if (-not [Diagnostics.EventLog]::SourceExists('Dwminit')) { [Diagnostics.EventLog]::CreateEventSource('Dwminit', 'Application') }
+foreach ($n in 1..5) { [Diagnostics.EventLog]::WriteEntry('Dwminit', "The Desktop Window Manager process has exited. (Process exit code: 0xc00001ad, Restart count: $n, Primary display device ID: made up)", 'Warning', 0) }
+$g = (Invoke-Tool drivers, guard).data
+if (-not $g.dwm_burst -or $g.open) { throw "guard: $g" }
+# Really run, by the setup's own task: this machine has no such adapter, so it only looks.
+Open-Feature 'graphics-guard'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(Split-Path $rktool)\tools\setup\app-setup.ps1" -Do Apply -KeepClosed | Out-Host
+$guardLog = "$dir\logs\graphics-guard.log"
+for ($n = 0; $n -lt 60 -and -not (Test-Path $guardLog); $n++) { Start-Sleep -Seconds 1 }
+Get-Content $guardLog
+if (-not (Select-String -LiteralPath $guardLog -Pattern 'start: driver none' -Quiet)) { throw 'the guard did not run' }
+if ((Get-ScheduledTask -TaskPath '\Rockchip Tools\' -TaskName 'Graphics guard').Triggers.Count -ne 2) { throw 'the guard has not two triggers' }
+# Below, an older version comes, which knows nothing of all this.
+Stop-ScheduledTask -TaskPath '\Rockchip Tools\' -TaskName 'Graphics guard'
+Unregister-ScheduledTask -TaskPath '\Rockchip Tools\' -TaskName 'Graphics guard' -Confirm:$false
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
+
 Write-Host '--- the Wi-Fi fix, on a machine without a Wi-Fi chip'
 foreach ($w in @('fix', 'wifi', 'check'), @('fix', 'wifi')) {
     $r = Invoke-Tool $w

@@ -10,6 +10,9 @@ public sealed record HelperCommand(string Name, IReadOnlyList<string> Arguments)
 public static class HelperCommands
 {
     public const string UpdateInstall = "update install";
+    // Run by tasks as SYSTEM: what DeviceChanger wrote down, and the graphics guard.
+    public const string DevicesApply = "devices apply";
+    public const string GraphicsGuard = "graphics guard";
 
     public const int MaxNameLength = 64;
 
@@ -17,6 +20,8 @@ public static class HelperCommands
     private static readonly (string Name, string[] Options)[] Table =
     {
         (UpdateInstall, new[] { "--id" }),
+        (DevicesApply, Array.Empty<string>()),
+        (GraphicsGuard, Array.Empty<string>()),
     };
 
     public static IReadOnlyList<string> Names { get; } =

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using RockchipTools.Core.Devices;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
@@ -25,6 +26,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly SshScript _ssh;
     private readonly HelperStarter _helper;
     private readonly LastView _last;
+    private readonly DriverService _devices;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -40,9 +42,10 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         var store = new UpdateStore(userFolder);
         _last = new LastView(userFolder, () => $"{appVersion}|{_machine.Product}|{_machine.FirmwareText}|{_machine.WindowsBuild}");
-        _control = new RemoteControlSource(_http, store, appVersion);
+        _control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(_machine.LocalMachine));
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
+        _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
     public static Machine ReadMachine(string appVersion) => new()
@@ -162,6 +165,14 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         foreach (var t in o.Temperatures) report.Append($"{t.Name} {t.Place}: {t.Millicelsius / 1000.0:0.0} C\n");
         Section("Drivers in use");
         foreach (var d in o.Drivers) report.Append($"{d.Id} {d.Version} {d.Date} {d.Name}\n");
+        Section("Devices with these drivers");
+        foreach (var d in _devices.Get().Devices)
+            report.Append($"{d.Id} {d.State} {(d.Node?.Problem is > 0 and var p ? $"problem {p} " : "")}flags {d.Flags:x} {d.Inf} {d.Version} {d.Name}\n");
+        Section("Graphics guard");
+        var g = GetGuard();
+        report.Append($"open {g.Open}, good {g.State.Good}, acted {g.State.Acted}, off {g.State.Off}, fails {g.State.Fails}, crashes {g.State.Crashes}\n");
+        report.Append($"The last end of Windows: {(g.End.Unclean ? "not clean" : "clean")}, crash {g.End.Code:x}\ndwm.exe ended {g.DwmEnds.Count} times, the last ones (UTC):\n");
+        foreach (var e in g.DwmEnds.Take(20)) report.Append($"{e.Time:s} {e.Source}\n");
         var runner = new ProgramRunner(false);
         var system = Path.Combine(windows, "System32");
         Section("Monitors");
@@ -192,7 +203,12 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         };
         foreach (var name in new[] { "setup.log", "firstboot.log", "counters.log" })
             logs.Add((Path.Combine(data, "Rockchip Tools", name), "tools-" + name));
-        if (_layout is not null) logs.Add((Path.Combine(_layout.Logs, "update.log"), "update.log"));
+        if (_layout is not null)
+        {
+            logs.Add((Path.Combine(_layout.Logs, "update.log"), "update.log"));
+            logs.Add((Path.Combine(_layout.Logs, "graphics-guard.log"), "graphics-guard.log"));
+            logs.Add((new GuardStore(_layout).File, "graphics-guard.json"));
+        }
 
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         if (!Directory.Exists(folder)) Directory.CreateDirectory(folder = _userFolder);
@@ -305,6 +321,20 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<UpdateResult> InstallUpdatesAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Task.Run(() => _updates.InstallAsync(versions, progress, ct));
+
+    public Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default) => Task.Run(_devices.Get, ct);
+
+    public Task TurnDeviceAsync(string id, bool on, CancellationToken ct = default) => Task.Run(() => _devices.ChangeAsync(id, on, ct), ct);
+
+    public Task ReinstallDevicesAsync(IReadOnlyList<string> ids, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        Task.Run(() => _devices.ReinstallAsync(ids, progress, ct));
+
+    // What the graphics guard knows and would see, for the report and rktool.
+    public (GuardState State, LastEnd End, IReadOnlyList<DwmEnd> DwmEnds, bool Open) GetGuard() => (
+        _layout is null ? new GuardState() : new GuardStore(_layout).Read(),
+        GuardEvents.End(EventLogText.Newest("System", GuardEvents.StartQuery, 20)),
+        EventLogText.Newest("Application", GuardEvents.DwmQuery, 200).Select(GuardEvents.Dwm).OfType<DwmEnd>().ToList(),
+        Control.IsOpen(RemoteControl.GraphicsGuard));
 
     public void Dispose()
     {

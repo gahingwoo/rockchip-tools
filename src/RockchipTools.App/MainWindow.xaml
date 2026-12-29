@@ -20,6 +20,9 @@
             <NavigationViewItem x:Uid="/Shell/NavUpdates" Tag="Updates">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem x:Name="DriversItem" x:Uid="/Shell/NavDrivers" Tag="Drivers" Visibility="Collapsed">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE950;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem x:Uid="/Shell/NavMonitor" Tag="Monitor">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
             </NavigationViewItem>

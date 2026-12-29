@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Header.Text" xml:space="preserve"><value>驱动</value></data>
+  <data name="Title" xml:space="preserve"><value>驱动</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>这块开发板的设备和驱动。这里的更改都在下次重启 Windows 后生效。</value></data>
+  <data name="All.Content" xml:space="preserve"><value>全部重新安装</value></data>
+  <data name="Reinstall" xml:space="preserve"><value>重新安装</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="TurnOn" xml:space="preserve"><value>打开</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Closed" xml:space="preserve"><value>暂时停用。{0}</value></data>
+  <data name="State_Works" xml:space="preserve"><value>正常</value></data>
+  <data name="State_Off" xml:space="preserve"><value>已关闭</value></data>
+  <data name="State_NoDriver" xml:space="preserve"><value>没有驱动</value></data>
+  <data name="State_Error" xml:space="preserve"><value>错误 {0}</value></data>
+  <data name="State_Starting" xml:space="preserve"><value>未启动</value></data>
+  <data name="State_TurnsOff" xml:space="preserve"><value>重启后关闭</value></data>
+  <data name="State_TurnsOn" xml:space="preserve"><value>重启后打开</value></data>
+  <data name="State_Reinstalls" xml:space="preserve"><value>重启后重新安装</value></data>
+  <data name="State_NeedsRestart" xml:space="preserve"><value>需要重启</value></data>
+  <data name="AskAllTitle" xml:space="preserve"><value>重新安装所有驱动？</value></data>
+  <data name="AskReinstall" xml:space="preserve"><value>使用这个磁盘上的驱动包，没有时会下载。其中较新的驱动也会一起安装。Windows 会要求管理员权限。何时重启由你决定。</value></data>
+  <data name="AskOff" xml:space="preserve"><value>下次重启后，这个设备将不能使用，直到重新打开。</value></data>
+  <data name="AskOff_graphics" xml:space="preserve"><value>下次重启后，Windows 不使用显卡驱动，只显示基本画面：较慢，分辨率固定。可以在这里重新打开。</value></data>
+  <data name="AskOff_network" xml:space="preserve"><value>下次重启后，这块开发板不能再通过这个设备上网。如果你正从其他电脑连接，连接会断开。</value></data>
+  <data name="AskOff_bluetooth" xml:space="preserve"><value>下次重启后，蓝牙键盘、鼠标和耳机都不能使用。</value></data>
+  <data name="OffTitle" xml:space="preserve"><value>显卡驱动已关闭</value></data>
+  <data name="OffReinstall" xml:space="preserve"><value>重新安装驱动</value></data>
+  <data name="OffTurnOn" xml:space="preserve"><value>重新打开</value></data>
+  <data name="OffSave" xml:space="preserve"><value>保存诊断信息</value></data>
+  <data name="Saved" xml:space="preserve"><value>诊断信息已保存</value></data>
+  <data name="Collecting" xml:space="preserve"><value>正在收集诊断信息</value></data>
+  <data name="Why_dwm" xml:space="preserve"><value>使用这个驱动时桌面反复退出，所以已将它关闭。</value></data>
+  <data name="Why_boots" xml:space="preserve"><value>Windows 连续两次没能进入正常的桌面，所以已将它关闭。</value></data>
+  <data name="Why_bugcheck" xml:space="preserve"><value>这个驱动让 Windows 连续两次崩溃，所以已将它关闭。</value></data>
+  <data name="Why_user" xml:space="preserve"><value>它是手动关闭的。</value></data>
+  <data name="WhyPicture" xml:space="preserve"><value>在重新打开之前，Windows 只显示基本画面。</value></data>
+  <data name="WhyVersion" xml:space="preserve"><value>驱动 {0}</value></data>
+  <data name="RestartText" xml:space="preserve"><value>重启 Windows 后完成。在此之前，请不要在设备管理器里停用或启用设备。</value></data>
+  <data name="RestartButton" xml:space="preserve"><value>重启 Windows</value></data>
+</root>

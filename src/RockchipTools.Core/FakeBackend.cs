@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using RockchipTools.Core.Devices;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
@@ -187,6 +188,45 @@ public sealed class FakeBackend : IToolBackend
         return InstallResult ?? new UpdateResult(
             versions.Keys.Select(id => new UpdateOutcome(id, ct.IsCancellationRequested ? "cancelled" : null, false)).ToList(),
             versions.ContainsKey("drivers") && !ct.IsCancellationRequested, false);
+    }
+
+    private static DriverDevice Device(string id, string name, string? inf, string? version, uint flags = 0, uint problem = 0) =>
+        new(id, name, inf, version, null, DeviceRules.Of(inf, null, id), flags, new DeviceNode(problem == 0, problem));
+
+    public DeviceOverview Devices { get; set; } = new(
+    [
+        Device(@"ACPI\RKCP7402\0", "Mali-G52 graphics", "maliwddm.inf", "3.13.27.110", ConfigFlags.Disabled, 22),
+        Device(@"ACPI\RKCP6543\0", "Ethernet (GMAC)", "dwc_eqos.inf", "1.0.12.23"),
+        Device(@"ACPI\RKCP0D40\0", "eMMC host", "dwcsdhc.inf", "22.44.52.232"),
+        Device(@"ACPI\RKCP3576\0", "Rockchip NPU", "rknpu.inf", "0.4.2.0", problem: 10),
+        Device(@"ACPI\RKCP9271\0", "Touch screen", "gt9271.inf", "1.0.12.20", ConfigFlags.Reinstall),
+    ], new GraphicsOff("guard", "dwm", "3.13.27.110", new DateTimeOffset(2026, 12, 29, 9, 30, 0, TimeSpan.Zero)));
+
+    // The next change of a device ends with this.
+    public string? DeviceError { get; set; }
+
+    public Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default) => PartAsync("devices", Devices);
+
+    public Task TurnDeviceAsync(string id, bool on, CancellationToken ct = default)
+    {
+        Enter($"turn {(on ? "on" : "off")} {id}");
+        if (DeviceError is not null) throw new UpdateException(DeviceError);
+        Devices = new DeviceOverview(Devices.Devices.Select(d => d.Id == id
+            ? d with { Flags = on ? d.Flags & ~ConfigFlags.Disabled : d.Flags | ConfigFlags.Disabled } : d).ToList(), null);
+        return Task.CompletedTask;
+    }
+
+    public async Task ReinstallDevicesAsync(IReadOnlyList<string> ids, IProgress<UpdateProgress>? progress, CancellationToken ct = default)
+    {
+        Enter("reinstall " + string.Join(' ', ids));
+        for (var p = 0; p <= 100 && StepDelay > TimeSpan.Zero; p += 10)
+        {
+            progress?.Report(new UpdateProgress(Products.Drivers, "install", p, false));
+            await Task.Delay(StepDelay, ct);
+        }
+        if (DeviceError is not null) throw new UpdateException(DeviceError);
+        Devices = new DeviceOverview(Devices.Devices.Select(d => ids.Contains(d.Id)
+            ? d with { Flags = (d.Flags & ~ConfigFlags.Disabled) | ConfigFlags.Reinstall } : d).ToList(), null);
     }
 
     // For --demo, so that the progress can be seen.

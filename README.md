@@ -30,7 +30,7 @@ The files are not signed, so Windows SmartScreen warns when you open them.
 - `src/RockchipTools.Cli`: `rktool`, the same on a console
 - `installer/`: setup program, offline install, and the tests CI runs on Windows
 - `docs/`: [scope of 0.1.0](docs/0.1.0.md), [interface](docs/interface.md),
-  [updates](docs/updates.md), [offline install](docs/offline-install.md),
+  [updates](docs/updates.md), [devices and the graphics guard](docs/drivers.md), [offline install](docs/offline-install.md),
   [decisions](docs/decisions.md)
 
 Every push is built and tested in `.github/workflows/ci.yml`. The newest build

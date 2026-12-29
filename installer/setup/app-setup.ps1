@@ -39,6 +39,7 @@ $Setup = $PSScriptRoot
 $AppArp    = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RockchipTools'
 $StartMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
 $PublicDesktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
+$GuardTask = 'Graphics guard'
 # What a bundle has in its folder, besides setup.
 $BundleFiles = 'rk-monitor.exe', 'VERSION.txt', 'README.md', 'BROWSER-GPU.md', 'LICENSE.txt', 'LICENSES.txt', 'THIRD_PARTY.md', 'npu', 'browser-gpu'
 
@@ -149,6 +150,35 @@ function Set-AppShortcuts([bool]$Monitor, [bool]$Npu) {
     Say 'Start menu: Rockchip Tools'
 }
 
+# docs/drivers.md: at the start of Windows, and when dwm.exe has ended. It is
+# gone after two minutes, and does nothing while the function is closed.
+function Set-GuardTask([string]$Helper) {
+    $a = New-ScheduledTaskAction -Execute $Helper -Argument 'graphics guard'
+    $e = New-CimInstance -ClientOnly -CimClass (Get-CimClass -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ClassName MSFT_TaskEventTrigger)
+    $e.Enabled = $true
+    $e.Subscription = "<QueryList><Query Id=`"0`" Path=`"Application`"><Select Path=`"Application`">*[System[Provider[@Name='Dwminit']]]</Select>" +
+        "<Select Path=`"Application`">*[System[Provider[@Name='Application Error'] and EventID=1000]] and *[EventData[Data='dwm.exe']]</Select></Query></QueryList>"
+    $p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+    Register-ScheduledTask -TaskPath $TaskPath -TaskName $GuardTask -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup), $e -Principal $p `
+        -Settings $s -Description 'Turns the graphics driver off when Windows has no working desktop with it.' -Force | Out-Null
+    Say "task: $TaskPath$GuardTask"
+    # Now too: at the first boot this is the only start before the first setup goes on.
+    Start-ScheduledTask -TaskPath $TaskPath -TaskName $GuardTask
+    Start-Sleep -Seconds 2
+    if ((Get-ScheduledTaskInfo -TaskPath $TaskPath -TaskName $GuardTask).LastTaskResult -eq 0x41303 -and (Test-System)) {
+        Say '  the task has not started, so the guard is started without it'
+        Start-Process -FilePath $Helper -ArgumentList 'graphics', 'guard' -WindowStyle Hidden
+    }
+}
+
+function Remove-GuardTask {
+    Stop-ScheduledTask -TaskPath $TaskPath -TaskName $GuardTask -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskPath $TaskPath -TaskName $GuardTask -Confirm:$false -ErrorAction SilentlyContinue
+    Get-CimInstance Win32_Process -Filter "Name='rktool-helper.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*graphics guard*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
 # %LOCALAPPDATA%\<name> of every user.
 function Remove-UserFolders([string]$Name) {
     $plist = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList'
@@ -223,6 +253,7 @@ switch ($Do) {
             Step 'browser switch' { Invoke-BrowserGpu 'Install' }
             Step 'old names' { Clear-OldNames }
         }
+        if ($board) { Step 'graphics guard' { Set-GuardTask (Join-Path $folder 'rktool-helper.exe') } } else { Step 'graphics guard' { Remove-GuardTask } }
         Step 'shortcuts' { Set-AppShortcuts $monitor $npu }
         Step 'development build' { Remove-OldApp }
         try { Set-AppEntry $version } catch { Say "entry: $($_.Exception.Message)"; exit 1 }
@@ -232,6 +263,7 @@ switch ($Do) {
     }
     'Remove' {
         Stop-Bundle
+        Step 'graphics guard' { Remove-GuardTask }
         Step 'NPU access' { Remove-NpuAccess }
         Step 'Path' { Remove-NpuPath }
         Step 'counters' { Invoke-Counters @('-Remove') }
@@ -246,7 +278,7 @@ switch ($Do) {
             if ($PublicDesktop) { Remove-Item -LiteralPath (Join-Path $PublicDesktop 'Rockchip Tools.lnk') -Force -ErrorAction SilentlyContinue }
         }
         foreach ($n in $RunName, $OldRunName) { Remove-HklmValue $RunKey $n }
-        foreach ($k in $Base, $Arp, $AppArp, 'SOFTWARE\WOW6432Node\RK3576', 'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\RK3576Tools') { Remove-HklmKey $k }
+        foreach ($k in $Base, $Arp, $AppArp, 'SOFTWARE\Rockchip Tools', 'SOFTWARE\WOW6432Node\RK3576', 'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\RK3576Tools') { Remove-HklmKey $k }
         Step 'user settings' { Remove-UserState; Remove-UserFolders 'Rockchip Tools' }
         Step 'old folder' { Remove-Tree $OldDir; Remove-Tree "$OldDir.old" }
         Say 'removed'

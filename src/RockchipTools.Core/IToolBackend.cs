@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using RockchipTools.Core.Devices;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
@@ -58,4 +59,10 @@ public interface IToolBackend
     // versions: id and version, as the preview showed them.
     Task<UpdateResult> InstallUpdatesAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
+
+    // The devices with our drivers. What is changed starts with the next restart.
+    // An UpdateException says why something was not done.
+    Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default);
+    Task TurnDeviceAsync(string id, bool on, CancellationToken ct = default);
+    Task ReinstallDevicesAsync(IReadOnlyList<string> ids, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
 }

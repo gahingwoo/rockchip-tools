@@ -73,7 +73,7 @@ public class HelperCommandsShapeTests
     public void NamesListIsTheFixedOne()
     {
         Assert.Equal(
-            new[] { "update install" },
+            new[] { "update install", "devices apply", "graphics guard" },
             HelperCommands.Names);
     }
 }

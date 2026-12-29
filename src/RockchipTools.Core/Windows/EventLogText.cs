@@ -44,6 +44,35 @@ internal static class EventLogText
         }.Select(w => $"<Select Path=\"System\">*[System[{w} and {time}]]</Select>")) + "</Query></QueryList>";
     }
 
+    // The newest events of a log that fit an XPath query, the newest first.
+    // Empty when it cannot be read.
+    public static List<EventEntry> Newest(string log, string query, int most)
+    {
+        var list = new List<EventEntry>();
+        var results = EvtQuery(0, log, query, 0x1 | 0x200);
+        if (results == 0) return list;
+        var buffer = new char[Buffer];
+        var items = new nint[16];
+        try
+        {
+            while (list.Count < most && EvtNext(results, items.Length, items, 5000, 0, out var count))
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    try
+                    {
+                        if (list.Count < most && EvtRender(0, items[i], 1, buffer.Length * 2, buffer, out var used, out _))
+                            list.Add(EventEntry.Parse(new string(buffer, 0, used / 2).TrimEnd('\0')));
+                    }
+                    catch (XmlException) { }
+                    finally { EvtClose(items[i]); }
+                }
+            }
+        }
+        finally { EvtClose(results); }
+        return list;
+    }
+
     // Null when the log cannot be read; the report has the reason.
     public static string? Read(int days, StringBuilder report)
     {

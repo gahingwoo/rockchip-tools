@@ -98,7 +98,7 @@ internal sealed class FakeHelperStarter(Rig rig) : IHelperStarter
         var window = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var helper = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         await Task.WhenAll(window.WaitForConnectionAsync(ct), helper.ConnectAsync(ct));
-        Server = new HelperServer(helper, rig.Installer, new CatalogLoader(new UpdateHttp(rig.HelperNet), []), rig.Keys, rig.Wifi).RunAsync();
+        Server = new HelperServer(helper, rig.Installer, new CatalogLoader(new UpdateHttp(rig.HelperNet), []), rig.Keys, rig.Wifi, null, rig.Devices).RunAsync();
         return window;
     }
 }
@@ -126,6 +126,8 @@ internal sealed class Rig : IDisposable
     public FakeUserInstaller UserInstaller { get; } = new();
     public List<string> Keys { get; } = [];
     public WifiFix? Wifi { get; set; }
+    public Devices.DeviceChanger? Devices { get; set; }
+    public Func<string, bool> Admins { get; set; } = _ => true;
     public AppLayout Layout { get; }
     public Machine Machine { get; }
     public UpdateInstaller Installer { get; }
@@ -155,6 +157,7 @@ internal sealed class Rig : IDisposable
         Installer = new UpdateInstaller(Machine, Layout, Runner, Path.Combine(Root, "Windows"))
         {
             FirmwareTool = tool, FollowUpFile = Path.Combine(Root, "expected.json"),
+            SetupPackage = Path.Combine(Root, "ProgramData", "drivers"), IsAdmins = f => Admins(f),
         };
         Helper = new FakeHelperStarter(this);
         foreach (var repo in Products.Repos(Machine.Board, true)) Publish(repo);

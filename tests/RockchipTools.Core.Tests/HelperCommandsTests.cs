@@ -23,6 +23,17 @@ public class HelperCommandsTests
     }
 
     [Theory]
+    [InlineData("devices", "apply")]
+    [InlineData("graphics", "guard")]
+    public void TheCommandsOfTasksTakeNothing(string first, string second)
+    {
+        Assert.True(HelperCommands.TryParse(new[] { first, second }, out HelperCommand cmd, out _));
+        Assert.Equal(first + " " + second, cmd.Name);
+        AssertRejected(first, second, "--id", "a");
+        AssertRejected(first, second, "x");
+    }
+
+    [Theory]
     [InlineData()]
     [InlineData("overview")]
     [InlineData("settings")]

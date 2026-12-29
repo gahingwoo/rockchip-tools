@@ -37,6 +37,24 @@ function Get-Entries {
 function Get-MachinePath { (Get-Item 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
 function Get-Tasks { @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -in '\Rockchip Tools\', '\RK3576\' }) }
 
+# Runs lines of a .cmd as SYSTEM, which alone may write below Enum.
+function Invoke-AsSystem([string[]]$Lines) {
+    $f = 'C:\Users\Public\as-system.cmd'
+    @('@echo off') + $Lines | Set-Content $f -Encoding ascii
+    $a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/d /c $f"
+    Register-ScheduledTask -TaskName rktools-as-system -Action $a -Principal (New-ScheduledTaskPrincipal -UserId SYSTEM -LogonType ServiceAccount -RunLevel Highest) -Force | Out-Null
+    Start-ScheduledTask -TaskName rktools-as-system
+    do { Start-Sleep -Milliseconds 500 } while ((Get-ScheduledTaskInfo -TaskName rktools-as-system).LastTaskResult -in 0x41301, 0x41303)
+    $r = (Get-ScheduledTaskInfo -TaskName rktools-as-system).LastTaskResult
+    Unregister-ScheduledTask -TaskName rktools-as-system -Confirm:$false
+    Remove-Item $f
+    if ($r -ne 0) { throw "as SYSTEM: $r" }
+}
+function Open-Feature([string[]]$Names) {
+    New-Item 'HKLM:\SOFTWARE\Rockchip Tools\Features' -Force | Out-Null
+    foreach ($n in $Names) { Set-ItemProperty 'HKLM:\SOFTWARE\Rockchip Tools\Features' $n 1 -Type DWord }
+}
+
 # Everything a user can see is there once, and what is not for this board is not.
 function Assert-Installed([string]$Version, [bool]$Monitor, [bool]$Npu) {
     $bad = @()
@@ -53,7 +71,9 @@ function Assert-Installed([string]$Version, [bool]$Monitor, [bool]$Npu) {
     if ("$links" -ne "$want") { $bad += "Start menu: $links" }
     if (@(Get-ChildItem $Desk -Directory | Where-Object Name -match '^(Rockchip|RK35\d\d) ').Count) { $bad += 'a folder of that name on the desktop' }
     $tasks = @(Get-Tasks | ForEach-Object { $_.TaskPath + $_.TaskName } | Sort-Object)
-    $want = @(if ($Monitor) { '\Rockchip Tools\Performance counters', '\Rockchip Tools\Rockchip Monitor' })
+    # The update test also installs a released version, which may be from before the guard.
+    $guard = $Monitor -and (Select-String -LiteralPath "$Dir\setup\app-setup.ps1" -Pattern 'Graphics guard' -Quiet)
+    $want = @(if ($guard) { '\Rockchip Tools\Graphics guard' }; if ($Monitor) { '\Rockchip Tools\Performance counters', '\Rockchip Tools\Rockchip Monitor' })
     if ("$tasks" -ne "$want") { $bad += "tasks: $tasks" }
     if ((Test-Path "$Dir\rk-monitor.exe") -ne $Monitor) { $bad += "rk-monitor.exe: not $Monitor" }
     if ((Test-Path "$Dir\npu\bin\charsiu.cmd") -ne $Npu) { $bad += "npu: not $Npu" }
@@ -70,7 +90,7 @@ function Assert-Installed([string]$Version, [bool]$Monitor, [bool]$Npu) {
 function Assert-Gone {
     $left = @()
     foreach ($f in $Dir, $OldDir, "$OldDir.old", "$env:ProgramW6432\Rockchip Tools App", $User, "$env:ProgramData\Rockchip Tools", "$env:ProgramData\RK3576",
-                   "$Desk\Rockchip Tools.lnk", 'HKLM:\SOFTWARE\RK3576', 'HKCU:\Software\RK3576') {
+                   "$Desk\Rockchip Tools.lnk", 'HKLM:\SOFTWARE\RK3576', 'HKLM:\SOFTWARE\Rockchip Tools', 'HKCU:\Software\RK3576') {
         if (Test-Path -LiteralPath $f) { $left += $f }
     }
     $left += @(Get-ChildItem $Menu -Recurse | Where-Object { $_.FullName -match 'Rockchip|RK3576|Charsiu chat' } | ForEach-Object FullName)

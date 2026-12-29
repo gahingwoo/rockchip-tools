@@ -9,3 +9,5 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(DisplayRow[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<UpdateRow>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(UpdateRow[]))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<DeviceRow>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(DeviceRow[]))]

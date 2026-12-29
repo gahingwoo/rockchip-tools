@@ -72,6 +72,12 @@ LangString Partly ${LANG_ENGLISH} "Rockchip Tools is installed, but the monitor 
 LangString Partly ${LANG_SIMPCHINESE} "Rockchip Tools 已安装，但监视器没有设置成功。请重启 Windows 后再运行一次。日志：${LOG}"
 
 !macro CloseApp
+  ; The graphics guard runs in the first minutes after a start.
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /end /tn "\Rockchip Tools\Graphics guard"'
+  Pop $0
+  ${If} $0 == 0
+    Sleep 1000
+  ${EndIf}
   nsExec::Exec '"$SYSDIR\taskkill.exe" /im RockchipTools.exe'
   Pop $0
   ${If} $0 == 0

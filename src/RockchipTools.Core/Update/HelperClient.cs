@@ -33,21 +33,29 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
     }
 
     // Returns what needs a restart of Windows and how it went.
-    public async Task<(UpdateOutcome Outcome, bool Restart)> InstallAsync(
-        string id, string version, string file, IProgress<UpdateProgress>? progress, CancellationToken ct)
+    public Task<(UpdateOutcome Outcome, bool Restart)> InstallAsync(
+        string id, string version, string file, IProgress<UpdateProgress>? progress, CancellationToken ct) =>
+        RunAsync(new JsonObject { ["do"] = "install", ["id"] = id, ["version"] = version }, id, file, progress, ct);
+
+    // The driver package that is on this disk already.
+    public Task<(UpdateOutcome Outcome, bool Restart)> RepairAsync(IProgress<UpdateProgress>? progress, CancellationToken ct) =>
+        RunAsync(new JsonObject { ["do"] = "repair" }, Products.Drivers, null, progress, ct);
+
+    private async Task<(UpdateOutcome Outcome, bool Restart)> RunAsync(
+        JsonObject question, string id, string? file, IProgress<UpdateProgress>? progress, CancellationToken ct)
     {
         // One cancel at most. What cannot be stopped goes on to its end.
         using var hook = ct.Register(() => _ = TrySendAsync("cancel"));
         try
         {
-            await _wire.SendAsync(new JsonObject { ["do"] = "install", ["id"] = id, ["version"] = version }).ConfigureAwait(false);
+            await _wire.SendAsync(question).ConfigureAwait(false);
             while (await _wire.ReceiveAsync().ConfigureAwait(false) is (byte Kind, byte[] Content) frame)
             {
                 if (frame.Kind != HelperWire.Json) continue;
                 var m = HelperWire.ReadJson(frame.Content);
                 switch (Text(m, "say"))
                 {
-                    case "send":
+                    case "send" when file is not null:
                         await SendFileAsync(id, file, progress, ct).ConfigureAwait(false);
                         break;
                     case "step":
@@ -74,6 +82,15 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
 
     public Task<string?> SshAsync(SshChange change, string? key) =>
         AskAsync(new JsonObject { ["do"] = "ssh", ["change"] = change.ToString(), ["key"] = key });
+
+    // Null when it was done, else a code. change: a constant of DeviceChanger.
+    public async Task<string?> DevicesAsync(string change, IReadOnlyList<string> ids)
+    {
+        var list = new JsonArray();
+        foreach (var id in ids) list.Add((JsonNode)JsonValue.Create(id)!);
+        var answer = await AskAsync(new JsonObject { ["do"] = "devices", ["change"] = change, ["ids"] = list }).ConfigureAwait(false);
+        return answer switch { "ok" => null, null => "helper_gone", _ => answer };
+    }
 
     private async Task<string?> AskAsync(JsonObject question)
     {

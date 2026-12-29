@@ -47,6 +47,21 @@ entries, the desktop shortcut "Rockchip Tools", the tasks, and on boards with
 an NPU driver the Path entry of `charsiu` and the access of normal users to the
 NPU. Logs: `%ProgramData%\Rockchip Tools\setup.log` and `firstboot.log`.
 
+## The driver package
+
+"Reinstall" on the Drivers page needs the driver package. An installer that has
+it can leave it on the new Windows, so that this works without a network: the
+whole unpacked package (`install.cmd`, `manifest.json`, `SHA256SUMS.txt`,
+`boards\`, `drivers\` and the rest) in
+
+    W:\ProgramData\Rockchip Tools\drivers
+
+It is used only when the system or administrators own all of its files, as it
+is when WinPE copies them. Else the package is downloaded.
+
+The graphics guard also watches the first setup of Windows when it is open there
+([drivers.md](drivers.md#open-it-on-one-computer)).
+
 ## What not to do beside it
 
 - Do not install `rockchip-tools-arm64-*.zip` or `rk3576-tools-arm64-*.zip` of

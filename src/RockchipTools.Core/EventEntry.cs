@@ -11,6 +11,9 @@ public sealed record EventEntry(string Time, string Provider, string Id, string 
 {
     private const int MaxValue = 2000;
 
+    // Its number in the log.
+    public long Record { get; init; }
+
     public static EventEntry Parse(string xml)
     {
         using var reader = XmlReader.Create(new StringReader(xml), new XmlReaderSettings { CheckCharacters = false });
@@ -27,7 +30,10 @@ public sealed record EventEntry(string Time, string Provider, string Id, string 
             // EventData or UserData. What is binary can hide a name, so it stays out.
             e.Elements().Where(x => x.Name.LocalName is "EventData" or "UserData").Descendants()
                 .Where(x => !x.HasElements && x.Name.LocalName != "Binary" && x.Value.Trim().Length > 0)
-                .Select(x => (x.Attribute("Name")?.Value ?? x.Name.LocalName, x.Value.Trim())).ToList());
+                .Select(x => (x.Attribute("Name")?.Value ?? x.Name.LocalName, x.Value.Trim())).ToList())
+        {
+            Record = long.TryParse(system?.Element(ns + "EventRecordID")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0,
+        };
     }
 
     // Both the message and the data: the message is in the language of Windows,

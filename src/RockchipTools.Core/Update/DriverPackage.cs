@@ -131,7 +131,7 @@ public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> 
         return set;
     }
 
-    private static Dictionary<string, string> Sums(string text)
+    internal static Dictionary<string, string> Sums(string text)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in text.Split('\n'))

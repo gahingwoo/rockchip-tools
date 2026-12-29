@@ -144,7 +144,7 @@ if ($Pictures) {
         if ($demo) { Test-UpdatesPage $lang }
         foreach ($light in $true, $false) {
             Set-Theme $light
-            foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
+            foreach ($page in 'Overview', 'Updates', 'Drivers', 'Monitor', 'Ssh', 'Help', 'About') {
                 $p = Start-Window ($demo + '--page', $page, '--lang', $lang) 6
                 foreach ($s in 100, 125, 150, 175, 200) {
                     Save-Picture $p "$page-$lang-$(if ($light) { 'light' } else { 'dark' })-$s" (1280 * 100 / $s) (800 * 100 / $s)
@@ -162,6 +162,18 @@ foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
     Save-Picture $p "$page-real"
     Stop-Window $p
 }
+
+
+Write-Host '--- the Drivers page: hidden until it is opened'
+foreach ($open in $false, $true) {
+    if ($open) { Open-Feature 'driver-reinstall', 'driver-off' }
+    $p = Start-Window @('--page', 'Drivers', '--lang', 'en-US') 8
+    $item = Find-Ui $p $UI::AutomationIdProperty 'DriversItem'
+    if ([bool]$item -ne $open) { throw "the Drivers page: there $([bool]$item), open $open" }
+    Save-Picture $p "Drivers-real-$open"
+    Stop-Window $p
+}
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
 
 # No board again: below, the monitor and the NPU tools must not come.
 Set-Product $product

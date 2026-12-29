@@ -68,6 +68,7 @@
                 </InfoBar.ActionButton>
             </InfoBar>
 
+            <local:GraphicsBar />
             <local:WifiBar />
 
             <TextBlock x:Uid="/Overview/BoardHeader" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource SubtitleTextBlockStyle}" />

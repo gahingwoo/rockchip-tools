@@ -53,13 +53,15 @@ It can
   Updates page says why,
 - close a function (`update-app`, `update-drivers`, `update-charsiu`, `ssh`,
   `wifi-fix`): its button is off, with the reason beside it,
+- open a function that the program has built in and keeps closed and out of
+  sight: `driver-reinstall`, `driver-off`, `graphics-guard`
+  ([drivers.md](drivers.md)). `closed` goes before `open`,
 - show one notice on the overview, which the user can close for good.
 
-It cannot offer a file, change an address or a checksum, run anything, or open
-what the program keeps closed. Its texts are shown as one plain line of up to
+It cannot offer a file, change an address or a checksum, or run anything. Its texts are shown as one plain line of up to
 200 characters, and its only link goes to `https://github.com/gahingwoo/`.
 Reading it is a plain download: nothing about the user or the board is sent.
-The helper does not know the file.
+The helper does not know the file; only the graphics guard reads a copy of its own.
 
 ```json
 {
@@ -69,6 +71,9 @@ The helper does not know the file.
   ],
   "closed": [
     { "function": "wifi-fix", "below": "0.2.0", "reason": { "en": "Update Rockchip Tools first.", "zh-Hans": "请先更新 Rockchip Tools。" } }
+  ],
+  "open": [
+    { "function": "driver-reinstall", "from": "0.1.2" }
   ],
   "notice": {
     "id": "drivers-084",
@@ -80,7 +85,8 @@ The helper does not know the file.
 
 `product` is `app`, `drivers`, `charsiu` or `firmware`. `below` closes a function
 only for versions of the program before that one; a development build such as
-0.2.0-ci.7 is before 0.2.0. A new notice needs a new `id`. Leave the release of
+0.2.0-ci.7 is before 0.2.0. `from` opens one only for that version and later ones;
+`open` may be left out. A new notice needs a new `id`. Leave the release of
 withdrawn drivers on GitHub: the window compares the installed drivers with it.
 
 ## The helper

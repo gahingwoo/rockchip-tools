@@ -111,6 +111,66 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         await step("unpack", null, true).ConfigureAwait(false);
         var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
         File.Delete(file);
+        await RunDriversAsync(package, board, offer.Version.ToString(), step, ct).ConfigureAwait(false);
+        // Kept: its scripts fetch radio firmware later when there was no network,
+        // and it can be installed again without one.
+        Keep(package, "drivers");
+        return true;
+    }
+
+    // Where a program that sets up Windows can leave the unpacked package.
+    public string SetupPackage { get; init; } = LocalPackage.SetupFolder;
+
+    // Does only an administrator write this file? Asked for SetupPackage.
+    public Func<string, bool> IsAdmins { get; init; } = _ => false;
+
+    // The package that is on this disk already, once more. No network.
+    public async Task<bool> RepairDriversAsync(StepReport step, CancellationToken ct)
+    {
+        var board = Machine.DriverBoard ?? throw new UpdateException("unknown_board");
+        await step("verify", null, true).ConfigureAwait(false);
+        var kept = Path.Combine(layout.Packages, "drivers");
+        var found = new[] { kept, SetupPackage }.Where(f => LocalPackage.VersionOf(f, board) is not null)
+            .OrderByDescending(f => LocalPackage.VersionOf(f, board)).ToList();
+        if (found.Count == 0) throw new UpdateException("no_package");
+        ClearFolder(layout.Work);
+        try
+        {
+            foreach (var folder in found)
+            {
+                ct.ThrowIfCancellationRequested();
+                var version = LocalPackage.VersionOf(folder, board)!;
+                var package = folder;
+                if (folder != kept)
+                {
+                    // Users may write beside it, so it is copied first and looked at then.
+                    package = Path.Combine(layout.Work, "local", "p");
+                    if (!await Task.Run(() => LocalPackage.CopyFromSetup(folder, package, IsAdmins), ct).ConfigureAwait(false))
+                    {
+                        Log($"{folder}: not only administrators could write it, or files are missing");
+                        continue;
+                    }
+                }
+                if (!await Task.Run(() => LocalPackage.IsWhole(package), ct).ConfigureAwait(false))
+                {
+                    Log($"{folder}: files are missing or damaged");
+                    continue;
+                }
+                Log($"drivers {version} again, from {folder}");
+                await RunDriversAsync(package, board, version.ToString(), step, ct).ConfigureAwait(false);
+                if (folder != kept) Keep(package, "drivers");
+                return true;
+            }
+            throw new UpdateException("package_damaged");
+        }
+        finally
+        {
+            ClearFolder(layout.Work);
+        }
+    }
+
+    private async Task RunDriversAsync(string package, string board, string version, StepReport step, CancellationToken ct)
+    {
         var script = Path.Combine(package, "install.cmd");
         var list = Path.Combine(package, "boards", board + ".txt");
         if (!File.Exists(script)) throw new UpdateException("bad_package", "no install.cmd");
@@ -134,12 +194,9 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         if (code != 0)
         {
             await step("undo", null, false).ConfigureAwait(false);
-            var undone = await UndoDriversAsync(before, hashes, offer.Version.ToString()).ConfigureAwait(false);
+            var undone = await UndoDriversAsync(before, hashes, version).ConfigureAwait(false);
             throw new InstallFailedException("install_failed", $"install.cmd: exit {code}", undone);
         }
-        // Kept: its scripts fetch radio firmware later when there was no network.
-        Keep(package, "drivers");
-        return true;
     }
 
     // Takes out again what a failed install put into the driver store. The

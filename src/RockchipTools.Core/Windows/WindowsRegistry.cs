@@ -47,6 +47,7 @@ public sealed class WindowsRegistry : IRegistry
     {
         using RegistryKey k = _root.CreateSubKey(key, true);
         k.SetValue(name, unchecked((int)value), RegistryValueKind.DWord);
+        k.Flush();
     }
 
     public void DeleteValue(string key, string name)

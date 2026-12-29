@@ -330,8 +330,10 @@ public sealed class UpdateService(
     // Downloads everything first, as the user; then asks for rights once.
     // versions: what the user agreed to. A cancel stops before the change of
     // the running item begins; items already installed stay installed.
+    // then: more for the helper once everything went well, without asking again.
     public async Task<UpdateResult> InstallAsync(
-        IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct)
+        IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct,
+        Func<HelperClient, Task>? then = null)
     {
         await _one.WaitAsync(ct).ConfigureAwait(false);
         var outcomes = new List<UpdateOutcome>();
@@ -399,6 +401,7 @@ public sealed class UpdateService(
                     restartWindows |= restart;
                     restartApp |= w.Product.Id == Products.App;
                 }
+                if (then is not null && outcomes.All(o => o.Error is null)) await then(client).ConfigureAwait(false);
             }
             // Files that were installed need not be downloaded again.
             downloader.Clean(work.Where(w => outcomes.Any(o => o.Id == w.Product.Id && o.Error is not null)).Select(w => w.Offer.Asset));
