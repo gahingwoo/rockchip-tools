@@ -223,13 +223,16 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Setup", "Scripts",
         $"woa-{id}.ps1");
 
-    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right.
+    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right, and of
+    // a board we do not know the chip is not known.
+    private bool HasWifiFix => _machine.Board?.Id is not (null or "rock4d");
+
     public Task<FixOffer> GetFixesAsync(CancellationToken ct = default) => Task.Run(() => new FixOffer(
-        _machine.DriverBoard is not (null or "rock4d") && _wifi.IsThere && _helper.IsAvailable,
+        HasWifiFix && _wifi.IsThere && _helper.IsAvailable,
         File.Exists(SetupScript("selftest"))), ct);
 
     public async Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default) =>
-        await Task.Run(() => _machine.DriverBoard is null or "rock4d" ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
+        await Task.Run(() => !HasWifiFix ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
             .ConfigureAwait(false) is string json ? WifiReport.Parse(json) : null;
 
     public Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default) => Task.Run(async () =>

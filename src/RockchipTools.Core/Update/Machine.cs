@@ -29,13 +29,17 @@ public sealed class Machine
         int.TryParse(Text(RegistryPaths.CurrentVersion, "CurrentBuildNumber"), NumberStyles.None,
             CultureInfo.InvariantCulture, out var b) ? b : 0;
 
-    public Board? Board => IsArm64 ? Boards.Find(Product) : null;
+    // A name alone is not enough: with the graphics device of another chip it is
+    // some other board with a similar name.
+    public Board? Board => IsArm64 && Boards.Find(Product) is Board b && !(HasRk3588Graphics && b.Soc != "RK3588") ? b : null;
+
+    private bool HasRk3588Graphics => LocalMachine.SubKeyNames(RegistryPaths.Enum + @"\ACPI").Any(k =>
+        k.Equals("RKCP7410", StringComparison.OrdinalIgnoreCase));
 
     // The board name the driver package knows. Other RK3588 boards are known
     // by the graphics device their firmware describes.
     public string? DriverBoard =>
-        Board?.Id ?? (IsArm64 && LocalMachine.SubKeyNames(RegistryPaths.Enum + @"\ACPI").Any(k =>
-            k.Equals("RKCP7410", StringComparison.OrdinalIgnoreCase)) ? Boards.OtherRk3588 : null);
+        Board?.Id ?? (IsArm64 && HasRk3588Graphics ? Boards.OtherRk3588 : null);
 
     // RK3566, RK3576 or RK3588; null when this is no Rockchip board.
     public string? Soc => Board?.Soc ?? (DriverBoard is not null ? "RK3588" : null);

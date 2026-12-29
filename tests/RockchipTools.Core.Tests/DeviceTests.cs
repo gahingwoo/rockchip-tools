@@ -434,6 +434,37 @@ public sealed class DeviceTests : IDisposable
         Assert.False(vm.RestartNeeded);
     }
 
+    [Fact]
+    public void OnAnotherRk3588BoardOnlyOurDriversAreKnown()
+    {
+        const string gpu = @"ACPI\RKCP7410\0";
+        _rig.Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Some other board");
+        _rig.Add(gpu, "maliwddm.inf", "ACPI\\RKCP7410");
+        _rig.Add(@"ACPI\RKCP3588\0", "rknpumcdm.inf", "ACPI\\RKCP3588");
+        Assert.Equal("rk3588", _rig.Rig.Machine.DriverBoard);
+        _rig.Nodes.All.Remove(DeviceRig.Gpu);
+        // Not the drivers of others: the disk, the bus, the network, a device without any.
+        Assert.Equal([gpu, @"ACPI\RKCP3588\0"], _rig.Service().Get().Devices.Select(d => d.Id));
+        Assert.DoesNotContain(_rig.List(), d => d.Id == DeviceRig.Net || d.Id == DeviceRig.Disk || d.Id == DeviceRig.Bus || d.Id == DeviceRig.Bare);
+    }
+
+    [Fact]
+    public void ASimilarNameOnAnotherChipIsNoBoardOfOurs()
+    {
+        Assert.Equal("tspi3m", _rig.Rig.Machine.DriverBoard);
+        _rig.Add(@"ACPI\RKCP7410\0", "maliwddm.inf", "ACPI\\RKCP7410");
+        Assert.Null(_rig.Rig.Machine.Board);
+        Assert.Equal("rk3588", _rig.Rig.Machine.DriverBoard);
+    }
+
+    [Fact]
+    public void OnAnyOtherComputerNothingIsKnownOrDone()
+    {
+        _rig.Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Some laptop");
+        Assert.Null(_rig.Rig.Machine.DriverBoard);
+        Assert.Empty(_rig.Service().Get().Devices);
+    }
+
     // ---- the switch -----------------------------------------------------------
 
     private static RemoteControl Parse(string json, string app = "0.1.2") => RemoteControl.Parse(Encoding.UTF8.GetBytes(json), app)!;
