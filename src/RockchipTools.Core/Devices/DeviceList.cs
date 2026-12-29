@@ -94,8 +94,15 @@ public static class DeviceList
         var key = $@"{RegistryPaths.Enum}\{d.Id}";
         return machine.LocalMachine.ReadString(key, "Driver") is string driver &&
             machine.LocalMachine.ReadString($@"{InstalledDrivers.Classes}\{driver}", "DriverVersion") == d.Version
-            ? d with { Flags = machine.LocalMachine.ReadDword(key, ConfigFlags.Value) ?? 0, Node = nodes.Find(d.Id) } : null;
+            ? d with { Flags = machine.LocalMachine.ReadDword(key, ConfigFlags.Value) ?? 0, Node = NodeOf(machine.LocalMachine, nodes, d.Id) } : null;
     }
+
+    // A device with a driver that has no service, such as one the firmware looks
+    // after, is never started by Windows. Without a problem it is as it should be.
+    private static DeviceNode? NodeOf(IRegistry registry, IDeviceNodes nodes, string id) =>
+        nodes.Find(id) is not { } node ? null
+        : node is { Started: false, Problem: 0 } && registry.ReadString($@"{RegistryPaths.Enum}\{id}", "Service") is null or "" ? node with { Started = true }
+        : node;
 
     private static DriverDevice? One(IRegistry registry, Dictionary<string, InstalledDriver> drivers, string id, bool rockchip, IDeviceNodes nodes)
     {
@@ -117,6 +124,6 @@ public static class DeviceList
         // "@oem12.inf,%name%;Mali-G52" is the name after the semicolon.
         string? Plain(string value) => registry.ReadString(key, value) is { Length: > 0 } s ? s[(s.LastIndexOf(';') + 1)..] : null;
         return new DriverDevice(id, Plain("FriendlyName") ?? Plain("DeviceDesc") ?? name ?? id, inf, version, date,
-            DeviceRules.Of(inf, registry.ReadString(key, "ClassGUID"), id), registry.ReadDword(key, ConfigFlags.Value) ?? 0, nodes.Find(id));
+            DeviceRules.Of(inf, registry.ReadString(key, "ClassGUID"), id), registry.ReadDword(key, ConfigFlags.Value) ?? 0, NodeOf(registry, nodes, id));
     }
 }

@@ -100,6 +100,15 @@ public sealed class DeviceTests : IDisposable
         Assert.Equal("9.9.9.9", _rig.One(DeviceRig.Gpu).Version);
     }
 
+    [Fact]
+    public void ADriverWithoutAServiceIsNeverStarted()
+    {
+        _rig.Nodes.All[DeviceRig.Bus] = new DeviceNode(false, 0);
+        Assert.Equal(DeviceState.Works, _rig.One(DeviceRig.Bus).State);
+        _rig.Rig.Registry.SetString($@"{RegistryPaths.Enum}\{DeviceRig.Bus}", "Service", "rk3xi2c");
+        Assert.Equal(DeviceState.Starting, _rig.One(DeviceRig.Bus).State);
+    }
+
     [Theory]
     [InlineData("maliwddm.inf", true, true)]
     [InlineData("dwc_eqos.inf", true, true)]
