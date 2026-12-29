@@ -39,7 +39,7 @@
   <data name="Why_boots" xml:space="preserve"><value>Windows did not get to a working desktop twice in a row, so it was turned off.</value></data>
   <data name="Why_bugcheck" xml:space="preserve"><value>Windows crashed twice in a row because of this driver, so it was turned off.</value></data>
   <data name="Why_user" xml:space="preserve"><value>It was turned off by hand in Windows.</value></data>
-  <data name="Why_firmware" xml:space="preserve"><value>It was turned off in the firmware settings, so Windows shows a simple picture now. To turn it on: restart into the firmware settings, set "Windows graphics driver" to "On" under "RK3576 Platform Configuration", "ACPI / Device Tree", save and restart. After "Off, next start only" a restart is enough.</value></data>
+  <data name="Why_firmware" xml:space="preserve"><value>It was turned off in the firmware settings, so Windows shows a simple picture now. To turn it on: restart into the firmware settings, set "Windows graphics driver" to "On" under "Platform Configuration" (named after the board), "ACPI / Device Tree", save and restart. After "Off, next start only" a restart is enough.</value></data>
   <data name="WhyPicture" xml:space="preserve"><value>Windows shows a simple picture now. Turning it on again takes a restart of Windows.</value></data>
   <data name="WhyVersion" xml:space="preserve"><value>driver {0}</value></data>
   <data name="RestartText" xml:space="preserve"><value>Restart Windows to finish. Until then do not turn devices off or on in Device Manager.</value></data>
