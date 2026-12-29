@@ -65,7 +65,7 @@ public static class DeviceRules
     // The devices of the graphics chips, also when they have no driver.
     private static readonly string[] GraphicsIds = [@"ACPI\RKCP7402\", @"ACPI\RKCP6402\", @"ACPI\RKCP7410\"];
 
-    // What the firmware menu of the RK3576 boards can hide from Windows.
+    // What the firmware menu of the RK3576 boards and the TaishanPi 4M can hide from Windows.
     private static readonly string[] InFirmwareMenu = ["maliwddm", "rknpu", "rknpumcdm", "vdpu383", "rkvenc"];
 
     public static bool HasFirmwareSwitch(string? inf) =>

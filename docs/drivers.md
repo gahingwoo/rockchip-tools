@@ -51,8 +51,8 @@ of ours are known at all.
 
 ## Off in the firmware
 
-The firmware menu of the RK3576 boards can hide the GPU, the NPU and the video
-decoder and encoder from Windows. Windows then keeps the device in its registry
+The firmware menu of the RK3576 boards and the TaishanPi 4M can hide the GPU, the
+NPU and the video decoder and encoder from Windows. Windows then keeps the device in its registry
 and does not see it. The page lists such a device as "Off in the firmware
 settings", without buttons, and the bar on the overview says where in the menu
 the graphics driver is turned on (`graphics_off.by` is `firmware`).
