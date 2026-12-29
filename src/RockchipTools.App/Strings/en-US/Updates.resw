@@ -100,6 +100,9 @@
   <data name="Note_unknown_board" xml:space="preserve">
     <value>This board is not supported.</value>
   </data>
+  <data name="Note_no_board_in_package" xml:space="preserve">
+    <value>This driver package has nothing for this board; a newer one is needed.</value>
+  </data>
   <data name="Update" xml:space="preserve">
     <value>Update</value>
   </data>
@@ -242,7 +245,7 @@
     <value>This board is not supported.</value>
   </data>
   <data name="Error_no_board_in_package" xml:space="preserve">
-    <value>The driver package has nothing for this board.</value>
+    <value>This driver package has nothing for this board; a newer one is needed.</value>
   </data>
   <data name="Error_bad_package" xml:space="preserve">
     <value>The package is not complete. It was not installed.</value>

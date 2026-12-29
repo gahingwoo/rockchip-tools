@@ -25,6 +25,9 @@ public static class Boards
 
     // Any other RK3588 board: the SoC's own drivers, no firmware of ours.
     public const string OtherRk3588 = "rk3588";
+    // Any other RK3576 board whose firmware is built from edk2-rk3576: the
+    // same, with the drivers it boots from.
+    public const string OtherRk3576 = "rk3576";
 
     public static readonly IReadOnlyList<Board> All =
     [

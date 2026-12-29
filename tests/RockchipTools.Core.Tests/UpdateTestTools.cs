@@ -130,6 +130,8 @@ internal sealed class Rig : IDisposable
     public Func<string, bool> Admins { get; set; } = _ => true;
     public AppLayout Layout { get; }
     public Machine Machine { get; }
+    // Has the control file opened "other-rk3576"?
+    public bool AnyRk3576 { get; set; }
     public UpdateInstaller Installer { get; }
     public FakeHelperStarter Helper { get; }
     public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
@@ -146,15 +148,18 @@ internal sealed class Rig : IDisposable
         Registry.SetString(RegistryPaths.Bios, "SystemProductName", product);
         Registry.SetString(RegistryPaths.Bios, "BIOSVersion", firmware);
         Registry.SetString(RegistryPaths.CurrentVersion, "CurrentBuildNumber", "22631");
-        Machine = new Machine
+        Machine Read(Func<bool> other) => new()
         {
+            TakesOtherRk3576 = other,
             LocalMachine = Registry, CurrentUser = User, InfFolder = Path.Combine(Root, "INF"),
             DriverStore = Path.Combine(Root, "store"),
             ProgramFiles = programFiles, Arch = "arm64", AppVersion = "0.1.0",
         };
+        Machine = Read(() => AnyRk3576);
         var tool = Path.Combine(Root, "rockchip-firmware-update.exe");
         File.WriteAllText(tool, "");
-        Installer = new UpdateInstaller(Machine, Layout, Runner, Path.Combine(Root, "Windows"))
+        // As the elevated helper reads it.
+        Installer = new UpdateInstaller(Read(() => true), Layout, Runner, Path.Combine(Root, "Windows"))
         {
             FirmwareTool = tool, FollowUpFile = Path.Combine(Root, "expected.json"),
             SetupPackage = Path.Combine(Root, "ProgramData", "drivers"), IsAdmins = f => Admins(f),
@@ -200,13 +205,15 @@ internal sealed class Rig : IDisposable
         Encoding.ASCII.GetBytes($"; {name}\r\n[Version]\r\nDriverVer = {date},{version} ; made up\r\n");
 
     // A driver package zip like the real one.
-    public static byte[] DriverZip(string version, params (string Dir, byte[] Inf)[] drivers)
+    public static byte[] DriverZip(string version, params (string Dir, byte[] Inf)[] drivers) => DriverZipFor("tspi3m", version, drivers);
+
+    public static byte[] DriverZipFor(string board, string version, params (string Dir, byte[] Inf)[] drivers)
     {
         var files = new List<(string, byte[])>
         {
             ("install.cmd", "x"u8.ToArray()),
-            ("boards/tspi3m.txt", Encoding.ASCII.GetBytes(string.Join('\n', drivers.Select(d => d.Dir)))),
-            ("boards/tspi3m-builds.txt", Encoding.ASCII.GetBytes(string.Join('\n', drivers.Select(d => d.Dir + "\t0\t99999").Append("old10\t0\t21999")))),
+            ($"boards/{board}.txt", Encoding.ASCII.GetBytes(string.Join('\n', drivers.Select(d => d.Dir)))),
+            ($"boards/{board}-builds.txt", Encoding.ASCII.GetBytes(string.Join('\n', drivers.Select(d => d.Dir + "\t0\t99999").Append("old10\t0\t21999")))),
             ("manifest.json", Encoding.ASCII.GetBytes($"{{\"version\":\"{version}\",\"drivers\":[" + string.Join(',',
                 drivers.Select(d => $"{{\"dir\":\"{d.Dir}\",\"what\":\"What {d.Dir}\",\"infs\":[\"{d.Dir}.inf\"]}}")) + "]}")),
         };

@@ -25,6 +25,24 @@ if (Get-Item2 $r firmware) { throw 'firmware for an unknown board' }
 $r = Invoke-Tool update, install, drivers
 if ($r.ok) { throw 'installed drivers on an unknown board' }
 
+Write-Host '--- an RK3576 board that is none of ours: closed until opened'
+Invoke-AsSystem 'reg add HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\RKCP7402\0 /v DeviceDesc /d x /f || exit /b 1'
+Set-Product 'Some Board'
+if ((Get-Item2 (Invoke-Tool update, check) drivers).note -ne 'unknown_board') { throw 'drivers for a board of others while that is closed' }
+if ((Invoke-Tool update, install, drivers).error.code -ne 'unknown_board') { throw 'not refused as an unknown board' }
+if ((Invoke-Tool status).data.chip -ne 'unknown') { throw 'another chip than before while it is closed' }
+Open-Feature 'other-rk3576'
+$r = Invoke-Tool update, check
+if (Get-Item2 $r firmware) { throw 'firmware for a board of others' }
+if ((Get-Item2 $r drivers).note -eq 'no_board_in_package') {
+    # The released package is from before the list of rk3576.
+    if ((Get-Item2 $r drivers).available -or (Invoke-Tool update, install, drivers).error.code -ne 'no_board_in_package') { throw 'offered a package without this board' }
+}
+elseif ((Get-Item2 $r drivers).status -ne 'Available') { throw 'no drivers for a board of others' }
+if ((Invoke-Tool status).data.chip -ne 'rk3576') { throw 'the chip of a board of others' }
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
+Invoke-AsSystem 'reg delete HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\RKCP7402 /f || exit /b 1'
+
 Write-Host '--- as a TaishanPi 3M'
 Set-Product 'JLCLab (LCKFB) TaishanPi 3M'
 Set-ItemProperty $Bios BIOSVersion 'rk3576-TaishanPi3M-0.6.3'

@@ -81,7 +81,9 @@ public sealed class DriverService(Machine machine, AppLayout? layout, IDeviceNod
         if (local is not null)
         {
             var o = await updates.GetAsync(CheckMode.Now, ct).ConfigureAwait(false);
-            if (o.Items.FirstOrDefault(i => i.Id == Products.Drivers)?.Available is not string version)
+            var item = o.Items.FirstOrDefault(i => i.Id == Products.Drivers);
+            if (item is { Note: "no_board_in_package" }) throw new UpdateException("no_board_in_package");
+            if (item?.Available is not string version)
                 throw new UpdateException(o.Error is null or "part_offline" or "offline" ? local : o.Error);
             var r = await updates.InstallAsync(new Dictionary<string, string> { [Products.Drivers] = version }, progress, ct, Mark).ConfigureAwait(false);
             if (r.Items.FirstOrDefault(i => i.Error is not null)?.Error is string e) throw new UpdateException(e == "offline" ? local : e);

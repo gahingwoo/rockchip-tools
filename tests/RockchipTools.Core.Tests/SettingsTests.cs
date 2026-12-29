@@ -246,6 +246,9 @@ public class SettingsTests
         Assert.True(info.GetDriver("maliwddm").Present);
         Assert.False(info.GetDriver("other").Present);
         Assert.Equal("unknown", new RegistrySystemInfo(new FakeRegistry()).Chip);
+        // Only where the name says nothing.
+        Assert.Equal("rk3576", new RegistrySystemInfo(new FakeRegistry(), "rk3576").Chip);
+        Assert.Equal(info.Chip, new RegistrySystemInfo(reg, "rk3566").Chip);
     }
 
     [Theory]

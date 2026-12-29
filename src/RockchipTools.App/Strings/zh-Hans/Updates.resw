@@ -100,6 +100,9 @@
   <data name="Note_unknown_board" xml:space="preserve">
     <value>不支持这块板子。</value>
   </data>
+  <data name="Note_no_board_in_package" xml:space="preserve">
+    <value>这个驱动包里没有这块板子的驱动，需要更新版本的驱动包。</value>
+  </data>
   <data name="Update" xml:space="preserve">
     <value>更新</value>
   </data>
@@ -242,7 +245,7 @@
     <value>不支持这块板子。</value>
   </data>
   <data name="Error_no_board_in_package" xml:space="preserve">
-    <value>驱动包里没有这块板子的驱动。</value>
+    <value>这个驱动包里没有这块板子的驱动，需要更新版本的驱动包。</value>
   </data>
   <data name="Error_bad_package" xml:space="preserve">
     <value>安装包不完整，没有安装。</value>

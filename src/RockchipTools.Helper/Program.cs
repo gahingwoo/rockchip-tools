@@ -126,7 +126,8 @@ internal static class Program
         }
 
         using var http = new UpdateHttp(UpdateHttp.NewMachineTrustHandler());
-        var machine = WindowsBackend.ReadMachine(AppVersion());
+        // The window asks for a board of others only where that is open.
+        var machine = WindowsBackend.ReadMachine(AppVersion(), () => true);
         var runner = new ProgramRunner();
         var installer = new UpdateInstaller(machine, layout, runner, Windows) { IsAdmins = FileOwner.IsAdmins };
         var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest,

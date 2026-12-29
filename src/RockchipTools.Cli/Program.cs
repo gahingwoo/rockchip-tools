@@ -28,7 +28,8 @@ public static class Program
             r = Commands.RunCli(args, () =>
             {
                 IRegistry reg = new WindowsRegistry();
-                ISystemInfo info = new RegistrySystemInfo(reg);
+                using var backend = Open();
+                ISystemInfo info = new RegistrySystemInfo(reg, backend.OtherChip);
                 return new Backend(new SettingsService(
                     SettingsFile.LoadEmbedded(), reg, new RegistryDeviceLocator(reg), info), info);
             });
@@ -38,15 +39,21 @@ public static class Program
     }
 
     [SupportedOSPlatform("windows")]
-    private static async Task<CommandResult> UpdateAsync(string[] args)
+    private static WindowsBackend Open()
     {
         var version = typeof(Program).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
         var user = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppLayout.FolderName);
+        return new WindowsBackend(AppContext.BaseDirectory, version, user);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static async Task<CommandResult> UpdateAsync(string[] args)
+    {
         // The answer is JSON in any case.
         if (args[0] == "drivers") args = args.Where(a => a != "--json").ToArray();
-        using var backend = new WindowsBackend(AppContext.BaseDirectory, version, user);
+        using var backend = Open();
         try
         {
             switch (args)

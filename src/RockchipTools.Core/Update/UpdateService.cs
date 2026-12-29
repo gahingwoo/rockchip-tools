@@ -205,7 +205,9 @@ public sealed class UpdateService(
         if (offer is not null && note is null)
         {
             var package = await PackageAsync(offer, installed, mayAsk, ct).ConfigureAwait(false);
-            if (package is not null) diff = DriverComparison.Compare(package, installed);
+            // Older than the board's list: there is nothing to offer.
+            if (package == NothingForBoard) (note, offer) = ("no_board_in_package", null);
+            else if (package is not null) diff = DriverComparison.Compare(package, installed);
         }
         // The offered package, all of it, is what is installed: nothing to say.
         var withdrawn = note is not null || (diff is { Count: > 0 } && diff.All(d => d.State == DriverChange.Same))
@@ -271,6 +273,19 @@ public sealed class UpdateService(
     private bool IsChange(DriverDifference d) =>
         d.State == DriverChange.Newer || (d.State == DriverChange.Missing && machine.DriverBoard != Boards.OtherRk3588);
 
+    // Packages from before the list of OtherRk3576 are still the released ones.
+    private static readonly DriverPackage NothingForBoard = new("", []);
+
+    // Nothing is downloaded for a board the package does not know.
+    private async Task CheckBoardAsync(Offer offer, CancellationToken ct)
+    {
+        if (machine.DriverBoard is null) throw new UpdateException("unknown_board");
+        if (machine.DriverBoard != Boards.OtherRk3576) return;
+        var package = await PackageAsync(offer, machine.Drivers(), true, ct).ConfigureAwait(false);
+        if (package == NothingForBoard) throw new UpdateException("no_board_in_package", offer.Version.ToString());
+        if (package is null) throw new UpdateException("offline");
+    }
+
     // The list of drivers in the package, read from the zip on the server.
     private async Task<DriverPackage?> PackageAsync(
         Offer offer, IReadOnlyList<InstalledDriver> installed, bool mayAsk, CancellationToken ct)
@@ -278,6 +293,7 @@ public sealed class UpdateService(
         var board = machine.DriverBoard!;
         var key = $"{offer.Asset.Sha256[..16]}-{board}-{machine.WindowsBuild}";
         var have = installed.Select(i => i.Sha256).ToHashSet();
+        if (store.ReadPackage(key) is { Drivers.Count: 0 } && board == Boards.OtherRk3576) return NothingForBoard;
         if (store.ReadPackage(key) is DriverPackage known && known.Drivers.All(d => d.Ver is not null || have.Contains(d.Sha256)))
             return known;
         if (!mayAsk) return null;
@@ -292,7 +308,12 @@ public sealed class UpdateService(
                 store.WritePackage(key, package);
                 return package;
             }
-            catch (UpdateException e) when (e.Code == "no_board_in_package") { return null; }
+            catch (UpdateException e) when (e.Code == "no_board_in_package")
+            {
+                if (board != Boards.OtherRk3576) return null;
+                store.WritePackage(key, NothingForBoard);
+                return NothingForBoard;
+            }
             catch (UpdateException) { }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
         }
@@ -312,6 +333,7 @@ public sealed class UpdateService(
             var drivers = new List<DriverRow>();
             if (id == Products.Drivers)
             {
+                if (machine.DriverBoard == Boards.OtherRk3576) await CheckBoardAsync(offer, ct).ConfigureAwait(false);
                 var installed = machine.Drivers();
                 var package = await PackageAsync(offer, installed, true, ct).ConfigureAwait(false);
                 if (package is not null)
@@ -355,6 +377,7 @@ public sealed class UpdateService(
                     if (id == Products.Firmware && !list.Catalog.Signed) throw new UpdateException("firmware_not_signed");
                     if (product.NeedsRights && !helper.IsAvailable) throw new UpdateException("needs_setup");
                     var offer = (list.Catalog with { Withdrawn = Control().Withdrawn }).Exact(product, version) ?? throw new UpdateException("not_in_list", version);
+                    if (id == Products.Drivers) await CheckBoardAsync(offer, ct).ConfigureAwait(false);
                     progress?.Report(new UpdateProgress(id, "download", 0, true));
                     var file = await downloader.GetAsync(offer.Asset, Bases,
                         new Relay<int>(p => progress?.Report(new UpdateProgress(id, "download", p, true))), ct).ConfigureAwait(false);

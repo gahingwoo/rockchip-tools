@@ -23,6 +23,9 @@ reads it at the next start of Windows.
     reg add "HKLM\SOFTWARE\Rockchip Tools\Features" /v driver-off /t REG_DWORD /d 1 /f
     reg add "HKLM\SOFTWARE\Rockchip Tools\Features" /v graphics-guard /t REG_DWORD /d 1 /f
 
+`other-rk3576`, drivers for other RK3576 boards ([updates.md](updates.md#what-is-updated-and-from-where)),
+is opened the same way. This page's functions work there too once it is open.
+
 In a Windows that is not running, from WinPE, after `offline-install.cmd`:
 
     reg load HKLM\W W:\Windows\System32\config\SOFTWARE

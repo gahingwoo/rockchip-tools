@@ -31,25 +31,28 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
     {
-        _machine = ReadMachine(appVersion);
+        var store = new UpdateStore(userFolder);
+        var registry = new WindowsRegistry();
+        _http = new UpdateHttp();
+        _control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(registry));
+        _machine = ReadMachine(appVersion, () => _control.Current.IsOpen(RemoteControl.AnyRk3576));
         _layout = AppLayout.Of(programFolder, _machine.ProgramFiles);
         _userFolder = userFolder;
-        _http = new UpdateHttp();
         _helper = new HelperStarter(_layout, programFolder);
         _wifi = new WifiFix(new ProgramRunner(false) { InBackground = true }, Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _ssh = new SshScript(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-        var store = new UpdateStore(userFolder);
         _last = new LastView(userFolder, () => $"{appVersion}|{_machine.Product}|{_machine.FirmwareText}|{_machine.WindowsBuild}");
-        _control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(_machine.LocalMachine));
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
-    public static Machine ReadMachine(string appVersion) => new()
+    // Without takesOtherRk3576 such a board is none of ours.
+    public static Machine ReadMachine(string appVersion, Func<bool>? takesOtherRk3576 = null) => new()
     {
+        TakesOtherRk3576 = takesOtherRk3576 ?? (() => false),
         LocalMachine = new WindowsRegistry(),
         CurrentUser = new WindowsRegistry(RegistryHive.CurrentUser),
         InfFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF"),
@@ -60,6 +63,9 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         AppVersion = appVersion,
         Memory = new InfMemory(),
     };
+
+    // The chip of a board whose name does not say it (rktool status, settings).
+    public string? OtherChip => _machine.DriverBoard == Boards.OtherRk3576 ? Boards.OtherRk3576 : null;
 
     // Starts the program anew, in the version that is current now.
     public bool RestartApp()
@@ -223,13 +229,12 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Setup", "Scripts",
         $"woa-{id}.ps1");
 
-    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right.
     public Task<FixOffer> GetFixesAsync(CancellationToken ct = default) => Task.Run(() => new FixOffer(
-        _machine.DriverBoard is not (null or "rock4d") && _wifi.IsThere && _helper.IsAvailable,
+        _machine.HasWifiFix && _wifi.IsThere && _helper.IsAvailable,
         File.Exists(SetupScript("selftest"))), ct);
 
     public async Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default) =>
-        await Task.Run(() => _machine.DriverBoard is null or "rock4d" ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
+        await Task.Run(() => _machine.HasWifiFix ? _wifi.CheckAsync(language) : Task.FromResult<string?>(null), ct)
             .ConfigureAwait(false) is string json ? WifiReport.Parse(json) : null;
 
     public Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default) => Task.Run(async () =>

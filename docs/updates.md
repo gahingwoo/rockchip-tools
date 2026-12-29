@@ -10,6 +10,20 @@
 | Charsiu Desktop | charsiu-desktop | its setup program, as the user |
 | Firmware | edk2-rk3576, edk2-rk3588, quartz64_uefi | shown only; see below |
 
+The program knows its five boards by the product name the firmware gives. Any
+other board is known by the graphics device in `HKLM\SYSTEM\CurrentControlSet\Enum\ACPI`,
+and gets the drivers of the chip, without firmware:
+
+| Device | Board id of the driver package | |
+| --- | --- | --- |
+| `RKCP7410` | `rk3588` | |
+| `RKCP7402` | `rk3576`, for firmware built from edk2-rk3576 | closed until `other-rk3576` is [opened](#the-control-file) |
+
+While `other-rk3576` is closed such a board is "not supported". Once open, a driver package
+without `boards\rk3576.txt` is neither offered nor installed there; the page
+says that a newer one is needed. "Fix Wi-Fi" is not shown on such a board: the package has no
+Wi-Fi driver for it.
+
 Installed versions are read from Windows each time: the driver store and the
 devices' drivers, the files of the tools, the running firmware. A driver
 counts as the same when its INF has the SHA-256 the package lists. For that
@@ -55,13 +69,15 @@ It can
   `wifi-fix`): its button is off, with the reason beside it,
 - open a function that the program has built in and keeps closed and out of
   sight: `driver-reinstall`, `driver-off`, `graphics-guard`
-  ([drivers.md](drivers.md)). `closed` goes before `open`,
+  ([drivers.md](drivers.md)) and `other-rk3576` ([above](#what-is-updated-and-from-where)).
+  `closed` goes before `open`,
 - show one notice on the overview, which the user can close for good.
 
 It cannot offer a file, change an address or a checksum, or run anything. Its texts are shown as one plain line of up to
 200 characters, and its only link goes to `https://github.com/gahingwoo/`.
 Reading it is a plain download: nothing about the user or the board is sent.
-The helper does not know the file; only the graphics guard reads a copy of its own.
+The helper does not know the file, so it installs drivers on an `rk3576` board when a
+window asks; the window asks only where that is open. Only the graphics guard reads a copy of its own.
 
 ```json
 {
