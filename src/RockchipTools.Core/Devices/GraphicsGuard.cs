@@ -94,7 +94,7 @@ public sealed class GraphicsGuard(IGuardSystem system, GuardStore store)
             {
                 // A crash without a dump until now was not the graphics driver's.
                 if (crash is not null) s = GuardLogic.Crash(s, false);
-                store.Write(s with { Boot = s.Boot with { Reached = true, Setup = system.IsSetup() } });
+                store.Write(s with { Boot = s.Boot! with { Reached = true, Setup = system.IsSetup() } });
                 return null;
             }
             if (system.Clock - began >= Longest) return null;

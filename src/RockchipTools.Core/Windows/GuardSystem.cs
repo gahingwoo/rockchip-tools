@@ -28,13 +28,29 @@ public sealed class GuardSystem(Machine machine, IDeviceNodes nodes, DeviceChang
         return true;
     }
 
-    public LastEnd LastEnd() => GuardEvents.End(EventLogText.Newest("System", GuardEvents.StartQuery, 20));
+    public LastEnd LastEnd()
+    {
+        LastEnd Read() => GuardEvents.End(EventLogText.Newest("System", GuardEvents.StartQuery, 20));
+        var end = Read();
+        // Right after the start the log may not have it yet.
+        if (!end.Unclean && Environment.TickCount64 < 120_000)
+        {
+            Thread.Sleep(5000);
+            end = Read();
+        }
+        return end;
+    }
 
-    public DriverDevice? Adapter() => DeviceList.Read(machine, nodes).FirstOrDefault(d => d.IsGraphics && d.IsPresent);
+    private DriverDevice? _adapter;
+
+    // The whole list only when something is new: this is asked again and again.
+    public DriverDevice? Adapter() => _adapter =
+        (_adapter is null ? null : DeviceList.Again(machine, nodes, _adapter) is { IsPresent: true } same ? same : null)
+        ?? DeviceList.Read(machine, nodes).FirstOrDefault(d => d.IsGraphics && d.IsPresent);
 
     public long NewestRecord() => EventLogText.Newest("Application", "*", 1).FirstOrDefault()?.Record ?? 0;
 
-    public IReadOnlyList<DwmEnd> DwmEnds(long since) => EventLogText.Newest("Application", GuardEvents.DwmQuery, 200)
+    public IReadOnlyList<DwmEnd> DwmEnds(long since) => EventLogText.Newest("Application", GuardEvents.DwmQuery(since), 200)
         .Where(e => e.Record > since).Select(GuardEvents.Dwm).OfType<DwmEnd>().ToList();
 
     public int? DwmProcess()

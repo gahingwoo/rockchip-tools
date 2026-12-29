@@ -333,7 +333,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public (GuardState State, LastEnd End, IReadOnlyList<DwmEnd> DwmEnds, bool Open) GetGuard() => (
         _layout is null ? new GuardState() : new GuardStore(_layout).Read(),
         GuardEvents.End(EventLogText.Newest("System", GuardEvents.StartQuery, 20)),
-        EventLogText.Newest("Application", GuardEvents.DwmQuery, 200).Select(GuardEvents.Dwm).OfType<DwmEnd>().ToList(),
+        EventLogText.Newest("Application", GuardEvents.DwmQuery(0), 200).Select(GuardEvents.Dwm).OfType<DwmEnd>().ToList(),
         Control.IsOpen(RemoteControl.GraphicsGuard));
 
     public void Dispose()

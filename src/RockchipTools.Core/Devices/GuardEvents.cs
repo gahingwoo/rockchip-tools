@@ -7,7 +7,8 @@ namespace RockchipTools.Core.Devices;
 // The events of Windows the graphics guard reads.
 public static partial class GuardEvents
 {
-    public const string DwmQuery = "*[System[Provider[@Name='Dwminit'] or (Provider[@Name='Application Error'] and EventID=1000)]]";
+    public static string DwmQuery(long since) =>
+        $"*[System[EventRecordID > {since} and (Provider[@Name='Dwminit'] or (Provider[@Name='Application Error'] and EventID=1000))]]";
     public const string StartQuery =
         "*[System[(Provider[@Name='Microsoft-Windows-Kernel-General'] and EventID=12) or (Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41)]]";
 

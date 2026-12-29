@@ -34,7 +34,7 @@
   <data name="OffSave" xml:space="preserve"><value>Save diagnostics</value></data>
   <data name="Saved" xml:space="preserve"><value>Diagnostics saved</value></data>
   <data name="Collecting" xml:space="preserve"><value>collecting diagnostics</value></data>
-  <data name="Why_dwm" xml:space="preserve"><value>The desktop ended again and again with this driver, so it was turned off.</value></data>
+  <data name="Why_dwm" xml:space="preserve"><value>The desktop kept crashing with this driver, so it was turned off.</value></data>
   <data name="Why_boots" xml:space="preserve"><value>Windows did not get to a working desktop twice in a row, so it was turned off.</value></data>
   <data name="Why_bugcheck" xml:space="preserve"><value>Windows crashed twice in a row because of this driver, so it was turned off.</value></data>
   <data name="Why_user" xml:space="preserve"><value>It was turned off by hand.</value></data>

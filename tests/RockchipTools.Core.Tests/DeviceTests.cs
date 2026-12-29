@@ -89,6 +89,17 @@ public sealed class DeviceTests : IDisposable
         Assert.Equal(DeviceState.NoDriver, _rig.One(DeviceRig.Bare).State);
     }
 
+    [Fact]
+    public void ADeviceIsReadAgainUntilItsDriverIsAnother()
+    {
+        var d = _rig.One(DeviceRig.Gpu);
+        _rig.Rig.Registry.SetDword($@"{RegistryPaths.Enum}\{DeviceRig.Gpu}", "ConfigFlags", 1);
+        Assert.True(DeviceList.Again(_rig.Rig.Machine, _rig.Nodes, d)!.IsOff);
+        _rig.Rig.Registry.SetString($@"{InstalledDrivers.Classes}\{{c}}\0020", "DriverVersion", "9.9.9.9");
+        Assert.Null(DeviceList.Again(_rig.Rig.Machine, _rig.Nodes, d));
+        Assert.Equal("9.9.9.9", _rig.One(DeviceRig.Gpu).Version);
+    }
+
     [Theory]
     [InlineData("maliwddm.inf", true, true)]
     [InlineData("dwc_eqos.inf", true, true)]

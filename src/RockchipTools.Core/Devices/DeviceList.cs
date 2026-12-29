@@ -87,6 +87,16 @@ public static class DeviceList
         return list.OrderBy(d => d.IsGraphics ? 0 : 1).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    // The same device a moment later, without looking at any other. Null when it
+    // has another driver now.
+    public static DriverDevice? Again(Machine machine, IDeviceNodes nodes, DriverDevice d)
+    {
+        var key = $@"{RegistryPaths.Enum}\{d.Id}";
+        return machine.LocalMachine.ReadString(key, "Driver") is string driver &&
+            machine.LocalMachine.ReadString($@"{InstalledDrivers.Classes}\{driver}", "DriverVersion") == d.Version
+            ? d with { Flags = machine.LocalMachine.ReadDword(key, ConfigFlags.Value) ?? 0, Node = nodes.Find(d.Id) } : null;
+    }
+
     private static DriverDevice? One(IRegistry registry, Dictionary<string, InstalledDriver> drivers, string id, bool rockchip, IDeviceNodes nodes)
     {
         var key = $@"{RegistryPaths.Enum}\{id}";

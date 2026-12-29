@@ -34,7 +34,7 @@
   <data name="OffSave" xml:space="preserve"><value>保存诊断信息</value></data>
   <data name="Saved" xml:space="preserve"><value>诊断信息已保存</value></data>
   <data name="Collecting" xml:space="preserve"><value>正在收集诊断信息</value></data>
-  <data name="Why_dwm" xml:space="preserve"><value>使用这个驱动时桌面反复退出，所以已将它关闭。</value></data>
+  <data name="Why_dwm" xml:space="preserve"><value>使用这个驱动时桌面反复崩溃，所以已将它关闭。</value></data>
   <data name="Why_boots" xml:space="preserve"><value>Windows 连续两次没能进入正常的桌面，所以已将它关闭。</value></data>
   <data name="Why_bugcheck" xml:space="preserve"><value>这个驱动让 Windows 连续两次崩溃，所以已将它关闭。</value></data>
   <data name="Why_user" xml:space="preserve"><value>它是手动关闭的。</value></data>
