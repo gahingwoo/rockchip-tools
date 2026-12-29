@@ -48,6 +48,10 @@ public sealed class DriversViewModel(IToolBackend backend, IUpdateTexts texts, I
 
     // The graphics driver is off, or will be with the next restart.
     public bool IsGraphicsOff => !IsHidden && _overview.GraphicsOff is not null;
+    // Windows can not turn on what the firmware hides.
+    public bool HasGraphicsReinstall => HasReinstall && !IsOffInFirmware;
+    public bool HasGraphicsSwitch => HasSwitch && !IsOffInFirmware;
+    private bool IsOffInFirmware => _overview.GraphicsOff?.By == "firmware";
     public string GraphicsText { get => _graphicsText; private set => Set(ref _graphicsText, value); }
 
     public bool IsWorking
@@ -139,6 +143,7 @@ public sealed class DriversViewModel(IToolBackend backend, IUpdateTexts texts, I
     // Why, which driver, and when.
     private string Why(GraphicsOff g)
     {
+        if (g.By == "firmware") return texts.Get("Why_firmware");
         var why = texts.Get(g.By == "guard" ? "Why_" + g.Reason : "Why_user");
         var facts = string.Join(", ", new[]
         {
@@ -155,14 +160,15 @@ public sealed class DriversViewModel(IToolBackend backend, IUpdateTexts texts, I
         foreach (var name in new[]
         {
             nameof(HasReinstall), nameof(HasSwitch), nameof(CanReinstall), nameof(CanReinstallAll), nameof(CanSwitch), nameof(ClosedText),
-            nameof(IsClosed), nameof(RestartNeeded), nameof(IsGraphicsOff),
+            nameof(IsClosed), nameof(RestartNeeded), nameof(IsGraphicsOff), nameof(HasGraphicsReinstall),
+            nameof(HasGraphicsSwitch),
         }) Raise(name);
     }
 
     private DeviceRow Row(DriverDevice d) => new(d.Id, d.Name,
         d.Inf is null ? "-" : $"{Path.GetFileNameWithoutExtension(d.Inf)} {d.Version}".Trim(),
         d.State == DeviceState.Error ? string.Format(texts.Get("State_Error"), d.Node?.Problem ?? 0) : texts.Get("State_" + d.State),
-        HasReinstall && d.Rule.Reinstall, HasSwitch && (d.Rule.TurnOff || d.IsOff), texts.Get(d.IsOff ? "TurnOn" : "TurnOff"))
+        HasReinstall && d.Rule.Reinstall && !d.IsHiddenByFirmware, HasSwitch && (d.Rule.TurnOff || d.IsOff) && !d.IsHiddenByFirmware, texts.Get(d.IsOff ? "TurnOn" : "TurnOff"))
     {
         IsOff = d.IsOff, Warn = d.Rule.Warn, ReinstallOpen = CanReinstall, SwitchOpen = CanSwitch, ReinstallText = texts.Get("Reinstall"),
     };

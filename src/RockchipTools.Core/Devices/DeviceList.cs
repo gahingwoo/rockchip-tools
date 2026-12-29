@@ -8,6 +8,8 @@ public enum DeviceState
     Works, Off, NoDriver, Error, Starting,
     // They wait for a restart.
     TurnsOff, TurnsOn, Reinstalls, NeedsRestart,
+    // The firmware hides it from Windows.
+    FirmwareOff,
 }
 
 // What Plug and Play says now. Problem: a CM_PROB number, 0 for none.
@@ -35,7 +37,10 @@ public sealed record DriverDevice(
     // Off now, or with the next restart.
     public bool IsOff => (Flags & ConfigFlags.Disabled) != 0;
 
-    public DeviceState State => StateOf(Flags, Node);
+    // Set by DriverService only.
+    public bool IsHiddenByFirmware { get; init; }
+
+    public DeviceState State => IsHiddenByFirmware ? DeviceState.FirmwareOff : StateOf(Flags, Node);
 
     private const uint ProblemRestart = 14, ProblemReinstall = 18, ProblemDisabled = 22, ProblemNoDriver = 28;
 

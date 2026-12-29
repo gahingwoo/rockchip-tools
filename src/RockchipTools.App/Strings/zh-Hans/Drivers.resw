@@ -22,6 +22,7 @@
   <data name="State_TurnsOn" xml:space="preserve"><value>重启后打开</value></data>
   <data name="State_Reinstalls" xml:space="preserve"><value>重启后重新安装</value></data>
   <data name="State_NeedsRestart" xml:space="preserve"><value>需要重启</value></data>
+  <data name="State_FirmwareOff" xml:space="preserve"><value>已在固件设置中关闭</value></data>
   <data name="AskAllTitle" xml:space="preserve"><value>重新安装所有驱动？</value></data>
   <data name="AskReinstall" xml:space="preserve"><value>使用这个磁盘上的驱动包，没有时会下载。其中较新的驱动也会一起安装。Windows 会要求管理员权限。何时重启由你决定。</value></data>
   <data name="AskOff" xml:space="preserve"><value>下次重启后，这个设备将不能使用，直到重新打开。</value></data>
@@ -38,6 +39,7 @@
   <data name="Why_boots" xml:space="preserve"><value>Windows 连续两次没能进入正常的桌面，所以已将它关闭。</value></data>
   <data name="Why_bugcheck" xml:space="preserve"><value>这个驱动让 Windows 连续两次崩溃，所以已将它关闭。</value></data>
   <data name="Why_user" xml:space="preserve"><value>它是在 Windows 里手动关闭的。</value></data>
+  <data name="Why_firmware" xml:space="preserve"><value>它是在固件设置里关闭的，现在只显示基本画面。要打开：重启并进入固件设置，在“RK3576 平台配置”的“ACPI / 设备树”里，把“Windows 使用显卡驱动”改为“开启”，保存后重启。如果选的是“仅下次启动关闭”，直接重启就会恢复。</value></data>
   <data name="WhyPicture" xml:space="preserve"><value>现在只显示基本画面。重新打开后，需要重启 Windows 才生效。</value></data>
   <data name="WhyVersion" xml:space="preserve"><value>驱动 {0}</value></data>
   <data name="RestartText" xml:space="preserve"><value>重启 Windows 后完成。在此之前，请不要在设备管理器里停用或启用设备。</value></data>

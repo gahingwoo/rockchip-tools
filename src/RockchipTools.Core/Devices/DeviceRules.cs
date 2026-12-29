@@ -65,6 +65,12 @@ public static class DeviceRules
     // The devices of the graphics chips, also when they have no driver.
     private static readonly string[] GraphicsIds = [@"ACPI\RKCP7402\", @"ACPI\RKCP6402\", @"ACPI\RKCP7410\"];
 
+    // What the firmware menu of the RK3576 boards can hide from Windows.
+    private static readonly string[] InFirmwareMenu = ["maliwddm", "rknpu", "rknpumcdm", "vdpu383", "rkvenc"];
+
+    public static bool HasFirmwareSwitch(string? inf) =>
+        Path.GetFileNameWithoutExtension(inf) is string name && InFirmwareMenu.Contains(name, StringComparer.OrdinalIgnoreCase);
+
     public static bool Knows(string inf) => All.ContainsKey(Path.GetFileNameWithoutExtension(inf));
 
     // inf: null for a device without a driver, which can only get one.

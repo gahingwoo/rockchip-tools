@@ -12,10 +12,10 @@
             <InfoBar.Content>
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,12">
                     <Button x:Name="ReinstallButton" Click="OnReinstallClick"
-                            Visibility="{x:Bind ViewModel.HasReinstall, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.HasGraphicsReinstall, Mode=OneWay}"
                             IsEnabled="{x:Bind ViewModel.CanReinstall, Mode=OneWay}" />
                     <Button x:Name="OnButton" Click="OnOnClick"
-                            Visibility="{x:Bind ViewModel.HasSwitch, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.HasGraphicsSwitch, Mode=OneWay}"
                             IsEnabled="{x:Bind ViewModel.CanSwitch, Mode=OneWay}" />
                     <Button x:Name="SaveButton" Click="OnSaveClick" IsEnabled="{x:Bind Not(ViewModel.IsWorking), Mode=OneWay}" />
                 </StackPanel>

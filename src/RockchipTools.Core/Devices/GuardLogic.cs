@@ -11,6 +11,7 @@ public sealed record DwmEnd(long Record, DateTime Time, string Source);
 public sealed record GuardBoot(string? Version, bool Reached, bool Setup);
 
 // By: "guard" or "user". Reason: "dwm", "boots" or "bugcheck".
+// By: guard, user (in Windows) or firmware (its menu).
 public sealed record GraphicsOff(string By, string? Reason, string? Version, DateTimeOffset When);
 
 public sealed record GuardState

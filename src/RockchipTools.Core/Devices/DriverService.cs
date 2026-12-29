@@ -20,10 +20,28 @@ public sealed class DriverService(Machine machine, AppLayout? layout, IDeviceNod
     {
         // On a computer that is no board of ours nothing is looked for.
         if (machine.DriverBoard is null) return DeviceOverview.Empty;
-        var devices = DeviceList.Read(machine, nodes).Where(d => d.IsPresent).ToList();
-        if (devices.FirstOrDefault(d => d.IsGraphics) is not { IsOff: true } gpu) return new DeviceOverview(devices, null);
+        var devices = WithHidden(DeviceList.Read(machine, nodes));
+        var gpu = devices.FirstOrDefault(d => d.IsGraphics);
+        if (gpu is { IsHiddenByFirmware: true }) return new DeviceOverview(devices, new GraphicsOff("firmware", null, gpu.Version, default));
+        if (gpu is not { IsOff: true }) return new DeviceOverview(devices, null);
         var known = layout is null ? null : new GuardStore(layout).Read().Off;
         return new DeviceOverview(devices, known ?? new GraphicsOff("user", null, gpu.Version, default));
+    }
+
+    // The devices that are there, and those the firmware menu has switched off:
+    // they are soldered on, Windows had them once and does not see them now. One
+    // that has another number since a firmware update is still there as its kind.
+    private List<DriverDevice> WithHidden(IReadOnlyList<DriverDevice> all)
+    {
+        var there = all.Where(d => d.IsPresent).ToList();
+        if (machine.Soc != "RK3576") return there;
+        var hidden = all.Where(d => !d.IsPresent && d.Id.StartsWith(@"ACPI\RKCP", StringComparison.OrdinalIgnoreCase) &&
+                DeviceRules.HasFirmwareSwitch(d.Inf) && !there.Any(t => IsSame(t, d)))
+            .DistinctBy(d => d.Inf, StringComparer.OrdinalIgnoreCase).Select(d => d with { IsHiddenByFirmware = true }).ToList();
+        return all.Select(d => d.IsPresent ? d : hidden.FirstOrDefault(h => h.Id == d.Id)).OfType<DriverDevice>().ToList();
+
+        static bool IsSame(DriverDevice a, DriverDevice b) => a.Rule.Kind == b.Rule.Kind &&
+            (a.Rule.Kind != "video" || string.Equals(a.Inf, b.Inf, StringComparison.OrdinalIgnoreCase));
     }
 
     public async Task ChangeAsync(string id, bool on, CancellationToken ct)
@@ -36,7 +54,7 @@ public sealed class DriverService(Machine machine, AppLayout? layout, IDeviceNod
     // What "Reinstall all" takes. What the user turned off stays off; what the
     // guard turned off gets its driver again and is tried again.
     public static IReadOnlyList<string> AllOf(DeviceOverview o) => o.Devices
-        .Where(d => d.Rule.Reinstall && (!d.IsOff || (d.IsGraphics && o.GraphicsOff?.By == "guard"))).Select(d => d.Id).ToList();
+        .Where(d => d.Rule.Reinstall && !d.IsHiddenByFirmware && (!d.IsOff || (d.IsGraphics && o.GraphicsOff?.By == "guard"))).Select(d => d.Id).ToList();
 
     // The package on this disk, or without one the released one; then the
     // devices are marked, so that Windows installs them with the next restart.

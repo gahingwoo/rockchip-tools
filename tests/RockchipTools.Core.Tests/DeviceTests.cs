@@ -397,6 +397,43 @@ public sealed class DeviceTests : IDisposable
         Assert.True(vm.Rows[0].ReinstallOpen);
     }
 
+    [Fact]
+    public void WhatTheFirmwareHidesIsListedAndSaid()
+    {
+        _rig.Add(@"ACPI\RKCP3576\0", "rknpu.inf", "ACPI\\RKCP3576");
+        _rig.Nodes.All.Remove(DeviceRig.Gpu);
+        _rig.Nodes.All.Remove(DeviceRig.Net);
+        var o = _rig.Service().Get();
+        Assert.Equal("firmware", o.GraphicsOff?.By);
+        Assert.Equal(DeviceState.FirmwareOff, o.Devices[0].State);
+        // Nothing else that is not there: the menu has no switch for it.
+        Assert.DoesNotContain(o.Devices, d => d.Id == DeviceRig.Net);
+        Assert.DoesNotContain(DeviceRig.Gpu, DriverService.AllOf(o));
+        // Off in Windows as well: the firmware comes first.
+        _rig.Rig.Registry.SetDword($@"{RegistryPaths.Enum}\{DeviceRig.Gpu}", "ConfigFlags", 1);
+        Assert.Equal("firmware", _rig.Service().Get().GraphicsOff?.By);
+        // The same chip under another number is no device that was turned off.
+        _rig.Add(@"ACPI\RKCP7402\1", "maliwddm.inf", "ACPI\\RKCP7402");
+        o = _rig.Service().Get();
+        Assert.Null(o.GraphicsOff);
+        Assert.Single(o.Devices, d => d.IsGraphics);
+    }
+
+    [Fact]
+    public async Task WhatTheFirmwareHidesHasNoButtons()
+    {
+        var b = new FakeBackend { Control = Open };
+        var gpu = b.Devices.Devices[0] with { Node = null, IsHiddenByFirmware = true };
+        b.Devices = new DeviceOverview([gpu], new GraphicsOff("firmware", null, gpu.Version, default));
+        var vm = new DriversViewModel(b, new Keys(), new Keys(), "en");
+        await vm.LoadAsync();
+        Assert.True(vm.IsGraphicsOff);
+        Assert.Equal("Why_firmware", vm.GraphicsText);
+        Assert.Equal((false, false), (vm.HasGraphicsReinstall, vm.HasGraphicsSwitch));
+        Assert.Equal(("State_FirmwareOff", false, false), (vm.Rows[0].State, vm.Rows[0].CanReinstall, vm.Rows[0].CanSwitch));
+        Assert.False(vm.RestartNeeded);
+    }
+
     // ---- the switch -----------------------------------------------------------
 
     private static RemoteControl Parse(string json, string app = "0.1.2") => RemoteControl.Parse(Encoding.UTF8.GetBytes(json), app)!;
