@@ -37,8 +37,8 @@
   <data name="Why_dwm" xml:space="preserve"><value>The desktop kept crashing with this driver, so it was turned off.</value></data>
   <data name="Why_boots" xml:space="preserve"><value>Windows did not get to a working desktop twice in a row, so it was turned off.</value></data>
   <data name="Why_bugcheck" xml:space="preserve"><value>Windows crashed twice in a row because of this driver, so it was turned off.</value></data>
-  <data name="Why_user" xml:space="preserve"><value>It was turned off by hand.</value></data>
-  <data name="WhyPicture" xml:space="preserve"><value>Windows shows a simple picture until it is on again.</value></data>
+  <data name="Why_user" xml:space="preserve"><value>It was turned off by hand in Windows.</value></data>
+  <data name="WhyPicture" xml:space="preserve"><value>Windows shows a simple picture now. Turning it on again takes a restart of Windows.</value></data>
   <data name="WhyVersion" xml:space="preserve"><value>driver {0}</value></data>
   <data name="RestartText" xml:space="preserve"><value>Restart Windows to finish. Until then do not turn devices off or on in Device Manager.</value></data>
   <data name="RestartButton" xml:space="preserve"><value>Restart Windows</value></data>
