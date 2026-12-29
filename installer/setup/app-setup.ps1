@@ -106,6 +106,14 @@ function Test-OldShortcut([string]$File) {
     return $t -match 'Setup\\Scripts\\woa-(selftest|diag|ssh-fix|wifi-fix)\.ps1' -or $t -match 'rk-monitor\.exe'
 }
 
+# A virus scanner or the desktop can hold a shortcut open for a moment, both
+# for reading and for removing it.
+function Wait-Locked([scriptblock]$Do) {
+    for ($i = 1; ; $i++) {
+        try { return & $Do } catch { if ($i -ge 20) { throw }; Start-Sleep -Milliseconds 500 }
+    }
+}
+
 # Maskrom Studio's folder of shortcuts on the public desktop has the name of
 # this program, in English or Chinese. The window has all of it, so one
 # shortcut to the window takes its place. Files somebody else put there stay.
@@ -118,7 +126,9 @@ function Merge-DesktopFolder {
     foreach ($d in @(Get-ChildItem -LiteralPath $PublicDesktop -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^(RK35\d\d|Rockchip) (Tools|$ZhTools)$" })) {
         $want = $true
         foreach ($f in @(Get-ChildItem -LiteralPath $d.FullName -File -Force)) {
-            if ($f.Name -eq 'desktop.ini' -or ($f.Extension -in '.lnk', '.url' -and (Test-OldShortcut $f.FullName))) { Remove-Item -LiteralPath $f.FullName -Force }
+            Wait-Locked {
+                if ($f.Name -eq 'desktop.ini' -or ($f.Extension -in '.lnk', '.url' -and (Test-OldShortcut $f.FullName))) { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop }
+            }
         }
         if (Get-ChildItem -LiteralPath $d.FullName -Force) { Say "desktop: other files stay in $($d.Name)" }
         else { Remove-Item -LiteralPath $d.FullName -Force; Say "desktop: the folder $($d.Name) is gone" }
