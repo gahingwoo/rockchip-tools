@@ -34,7 +34,8 @@ public sealed class DriverService(Machine machine, AppLayout? layout, IDeviceNod
     private List<DriverDevice> WithHidden(IReadOnlyList<DriverDevice> all)
     {
         var there = all.Where(d => d.IsPresent).ToList();
-        if (machine.Soc != "RK3576") return there;
+        // Another RK3588 board may run a firmware without such a menu.
+        if (machine.Soc != "RK3576" && machine.Board?.Soc != "RK3588") return there;
         var hidden = all.Where(d => !d.IsPresent && d.Id.StartsWith(@"ACPI\RKCP", StringComparison.OrdinalIgnoreCase) &&
                 DeviceRules.HasFirmwareSwitch(d.Inf) && !there.Any(t => IsSame(t, d)))
             .DistinctBy(d => d.Inf, StringComparer.OrdinalIgnoreCase).Select(d => d with { IsHiddenByFirmware = true }).ToList();
