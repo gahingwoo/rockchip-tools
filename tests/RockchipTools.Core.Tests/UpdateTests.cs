@@ -394,6 +394,19 @@ public sealed class UpdateServiceTests : IDisposable
             _rig.Runner.Calls.Skip(1));
     }
 
+    // install.cmd exits 3 when the chip is another one, or test signing is off.
+    [Fact]
+    public async Task ARefusedInstallHasNothingToTakeBack()
+    {
+        PublishDrivers();
+        _rig.Runner.OnRun = (_, _, _) => 3;
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Equal(new UpdateOutcome("drivers", "package_refused", false), Assert.Single(r.Items));
+        Assert.False(r.RestartWindows);
+        Assert.Single(_rig.Runner.Calls);
+        Assert.False(Directory.Exists(Path.Combine(_rig.Layout.Packages, "drivers")));
+    }
+
     [Fact]
     public async Task AFailedInstallLeavesADriverThatAServiceAlreadyUses()
     {

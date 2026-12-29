@@ -29,7 +29,7 @@ internal sealed class DeviceRig : IDisposable
     public DeviceRig()
     {
         Guard = new GuardStore(Rig.Layout);
-        Changer = new DeviceChanger(Rig.Machine, Nodes, Rig.Layout, Rig.Runner, Path.Combine(Rig.Root, "Windows"), @"C:\x\rktool-helper.exe", Guard, _ => { })
+        Changer = new DeviceChanger(Rig.HelperMachine, Nodes, Rig.Layout, Rig.Runner, Path.Combine(Rig.Root, "Windows"), @"C:\x\rktool-helper.exe", Guard, _ => { })
         {
             Patience = TimeSpan.FromMilliseconds(60), Pause = TimeSpan.FromMilliseconds(10),
         };
@@ -432,6 +432,37 @@ public sealed class DeviceTests : IDisposable
         Assert.Equal((false, false), (vm.HasGraphicsReinstall, vm.HasGraphicsSwitch));
         Assert.Equal(("State_FirmwareOff", false, false), (vm.Rows[0].State, vm.Rows[0].CanReinstall, vm.Rows[0].CanSwitch));
         Assert.False(vm.RestartNeeded);
+    }
+
+    [Fact]
+    public void OnAnotherRk3588BoardOnlyOurDriversAreKnown()
+    {
+        const string gpu = @"ACPI\RKCP7410\0";
+        _rig.Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Some other board");
+        _rig.Add(gpu, "maliwddm.inf", "ACPI\\RKCP7410");
+        _rig.Add(@"ACPI\RKCP3588\0", "rknpumcdm.inf", "ACPI\\RKCP3588");
+        Assert.Equal("rk3588", _rig.Rig.Machine.DriverBoard);
+        _rig.Nodes.All.Remove(DeviceRig.Gpu);
+        // Not the drivers of others: the disk, the bus, the network, a device without any.
+        Assert.Equal([gpu, @"ACPI\RKCP3588\0"], _rig.Service().Get().Devices.Select(d => d.Id));
+        Assert.DoesNotContain(_rig.List(), d => d.Id == DeviceRig.Net || d.Id == DeviceRig.Disk || d.Id == DeviceRig.Bus || d.Id == DeviceRig.Bare);
+    }
+
+    [Fact]
+    public void ASimilarNameOnAnotherChipIsNoBoardOfOurs()
+    {
+        Assert.Equal("tspi3m", _rig.Rig.Machine.DriverBoard);
+        _rig.Add(@"ACPI\RKCP7410\0", "maliwddm.inf", "ACPI\\RKCP7410");
+        Assert.Null(_rig.Rig.Machine.Board);
+        Assert.Equal("rk3588", _rig.Rig.Machine.DriverBoard);
+    }
+
+    [Fact]
+    public void OnAnyOtherComputerNothingIsKnownOrDone()
+    {
+        _rig.Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Some laptop");
+        Assert.Null(_rig.Rig.Machine.DriverBoard);
+        Assert.Empty(_rig.Service().Get().Devices);
     }
 
     // ---- the switch -----------------------------------------------------------

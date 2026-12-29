@@ -33,18 +33,30 @@ public sealed class Machine
         int.TryParse(Text(RegistryPaths.CurrentVersion, "CurrentBuildNumber"), NumberStyles.None,
             CultureInfo.InvariantCulture, out var b) ? b : 0;
 
-    public Board? Board => IsArm64 ? Boards.Find(Product) : null;
+    // A name alone is not enough: with the graphics device of another chip it is
+    // some other board with a similar name.
+    public Board? Board => IsArm64 && Boards.Find(Product) is Board b && !HasOtherGraphics(b.Soc) ? b : null;
 
-    // The board name the driver package knows. Other boards are known by the
-    // graphics device their firmware describes.
-    public string? DriverBoard => Board?.Id ?? (IsArm64 ? OtherBoard() : null);
+    private bool HasRk3588Graphics => Describes("RKCP7410");
+    private bool HasRk3576Graphics => Describes("RKCP7402");
 
-    private string? OtherBoard()
-    {
-        var acpi = LocalMachine.SubKeyNames(RegistryPaths.Enum + @"\ACPI").ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return acpi.Contains("RKCP7410") ? Boards.OtherRk3588
-            : acpi.Contains("RKCP7402") && TakesOtherRk3576() ? Boards.OtherRk3576 : null;
-    }
+    // Windows also remembers the devices of a board its disk was in before, so
+    // the one of the board's own chip counts more.
+    private bool HasOtherGraphics(string soc) => soc != "RK3588" ? HasRk3588Graphics || (soc != "RK3576" && HasRk3576Graphics && !Describes("RKCP6402"))
+        : HasRk3576Graphics && !HasRk3588Graphics;
+
+    private bool Describes(string hardware) => LocalMachine.SubKeyNames(RegistryPaths.Enum + @"\ACPI").Any(k =>
+        k.Equals(hardware, StringComparison.OrdinalIgnoreCase));
+
+    // The board name the driver package knows; null where it installs nothing.
+    public string? DriverBoard => KnownAs is Boards.OtherRk3576 && !TakesOtherRk3576() ? null : KnownAs;
+
+    // The same without asking whether that is open: the control file has the
+    // answer below this name. Other boards are known by the graphics device
+    // their firmware describes.
+    public string? KnownAs => Board?.Id ?? (!IsArm64 ? null
+        : HasRk3588Graphics ? Boards.OtherRk3588
+        : HasRk3576Graphics ? Boards.OtherRk3576 : null);
 
     // RK3566, RK3576 or RK3588; null when this is no Rockchip board.
     public string? Soc => Board?.Soc ?? DriverBoard switch
@@ -54,9 +66,9 @@ public sealed class Machine
         _ => null,
     };
 
-    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right, and
-    // the package has none for the module of an RK3576 board we do not know.
-    public bool HasWifiFix => DriverBoard is not (null or "rock4d" or Boards.OtherRk3576);
+    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right, and of
+    // a board we do not know the chip is not known.
+    public bool HasWifiFix => Board?.Id is not (null or "rock4d");
 
     // The RK3566 has an NPU, but there is no driver for it.
     public bool HasNpu => Soc is "RK3576" or "RK3588";

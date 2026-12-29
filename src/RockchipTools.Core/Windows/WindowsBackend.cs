@@ -32,10 +32,11 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
     {
         var store = new UpdateStore(userFolder);
-        var registry = new WindowsRegistry();
         _http = new UpdateHttp();
-        _control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(registry));
-        _machine = ReadMachine(appVersion, () => _control.Current.IsOpen(RemoteControl.AnyRk3576));
+        RemoteControlSource? control = null;
+        var machine = ReadMachine(appVersion, () => control?.Current.IsOpen(RemoteControl.AnyRk3576) ?? false);
+        _control = control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(machine.LocalMachine), () => machine.KnownAs);
+        _machine = machine;
         _layout = AppLayout.Of(programFolder, _machine.ProgramFiles);
         _userFolder = userFolder;
         _helper = new HelperStarter(_layout, programFolder);
@@ -239,6 +240,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
 
     public Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default) => Task.Run(async () =>
     {
+        if (!_machine.HasWifiFix) return null;
         await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
         return WifiReport.Parse(await client.FixAsync("wifi", language).ConfigureAwait(false));
     }, ct);

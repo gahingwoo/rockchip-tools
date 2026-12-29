@@ -71,6 +71,14 @@ public static class DeviceRules
     public static bool HasFirmwareSwitch(string? inf) =>
         Path.GetFileNameWithoutExtension(inf) is string name && InFirmwareMenu.Contains(name, StringComparer.OrdinalIgnoreCase);
 
+    // What our package installs on another RK3588 board (its boards\rk3588.txt).
+    // The rest there comes from somebody else and is never touched, although
+    // some of those INFs have the same names as ours.
+    private static readonly string[] OnOtherRk3588 = ["maliwddm", "vdpu383", "rknpu", "rknpumcdm", "rkcp0d20-ehci", "rkohci"];
+
+    public static bool IsOursOnOtherRk3588(string? inf) =>
+        Path.GetFileNameWithoutExtension(inf) is string name && OnOtherRk3588.Contains(name, StringComparer.OrdinalIgnoreCase);
+
     public static bool Knows(string inf) => All.ContainsKey(Path.GetFileNameWithoutExtension(inf));
 
     // inf: null for a device without a driver, which can only get one.

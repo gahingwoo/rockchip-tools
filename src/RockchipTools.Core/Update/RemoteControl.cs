@@ -18,7 +18,8 @@ public sealed record ControlNotice(string Id, ControlText Text, Uri? Link);
 // cloud/control.json: what was withdrawn, closed or has to be said after a
 // release (docs/updates.md). There is no way here to offer a file or to name
 // another source. It opens only what this program has built in and keeps closed
-// by itself (ClosedByDefault).
+// by itself (ClosedByDefault). What it says for one kind of board is in Boards
+// and counts after For.
 public sealed partial record RemoteControl(
     IReadOnlyList<Withdrawn> Withdrawn, IReadOnlyDictionary<string, ControlText> Closed, ControlNotice? Notice)
 {
@@ -41,6 +42,20 @@ public sealed partial record RemoteControl(
 
     // Of ClosedByDefault, what "open" names.
     public IReadOnlyList<string> Opened { get; init; } = [];
+
+    // By the board's name, as Machine.KnownAs has it.
+    private IReadOnlyDictionary<string, Lists> OnBoard { get; init; } = new Dictionary<string, Lists>();
+
+    // Open may name any function here: it lifts what is closed for everybody.
+    private sealed record Lists(IReadOnlyList<Withdrawn> Withdrawn, IReadOnlyDictionary<string, ControlText> Closed, IReadOnlyList<string> Opened);
+
+    // What counts on this board: its own entries go before those for everybody.
+    public RemoteControl For(string? board) => board is null || !OnBoard.TryGetValue(board, out var own) ? this : this with
+    {
+        Withdrawn = [.. own.Withdrawn, .. Withdrawn],
+        Closed = own.Closed.Concat(Closed.Where(c => !own.Closed.ContainsKey(c.Key) && !own.Opened.Contains(c.Key))).ToDictionary(c => c.Key, c => c.Value),
+        Opened = Opened.Union(own.Opened.Where(f => ClosedByDefault.Contains(f))).ToList(),
+    };
 
     // Nothing of it is shown.
     public bool IsHidden(string function) => ClosedByDefault.Contains(function) && !Opened.Contains(function);
@@ -68,41 +83,57 @@ public sealed partial record RemoteControl(
             var root = doc.RootElement;
             if (root.GetProperty("schema").GetInt32() != 1) return null;
 
-            var withdrawn = new List<Withdrawn>();
-            foreach (var e in Entries(root, "withdrawn"))
+            var all = ReadLists(root, appVersion, ClosedByDefault);
+            var boards = new Dictionary<string, Lists>();
+            if (root.TryGetProperty("boards", out var b) && b.ValueKind == JsonValueKind.Object)
             {
-                if (Text(e, "product") is string p && KnownProducts.Contains(p) && ReleaseVersion.Parse(Text(e, "version")) is ReleaseVersion v)
-                    withdrawn.Add(new Withdrawn(p, v, Texts(e, "reason")));
-            }
-
-            var closed = new Dictionary<string, ControlText>();
-            foreach (var e in Entries(root, "closed"))
-            {
-                if (Text(e, "function") is not string f || !KnownFunctions.Contains(f)) continue;
-                if (e.TryGetProperty("below", out _) &&
-                    (ReleaseVersion.Parse(Text(e, "below")) is not ReleaseVersion below || ReleaseVersion.Parse(appVersion)?.CompareTo(below) >= 0)) continue;
-                closed.TryAdd(f, Texts(e, "reason"));
-            }
-
-            var opened = new List<string>();
-            foreach (var e in Entries(root, "open"))
-            {
-                if (Text(e, "function") is not string f || !ClosedByDefault.Contains(f) || opened.Contains(f)) continue;
-                if (e.TryGetProperty("from", out _) &&
-                    (ReleaseVersion.Parse(Text(e, "from")) is not ReleaseVersion from || !(ReleaseVersion.Parse(appVersion)?.CompareTo(from) >= 0))) continue;
-                opened.Add(f);
+                foreach (var one in b.EnumerateObject().Take(MaxEntries))
+                {
+                    if (one.Value.ValueKind == JsonValueKind.Object && Boards.Ids.Contains(one.Name))
+                        boards.TryAdd(one.Name, ReadLists(one.Value, appVersion, KnownFunctions));
+                }
             }
 
             ControlNotice? notice = null;
             if (root.TryGetProperty("notice", out var n) && n.ValueKind == JsonValueKind.Object &&
                 Text(n, "id") is string id && NoticeId().IsMatch(id) && Texts(n, "text") is { En.Length: > 0 } text)
                 notice = new ControlNotice(id, text, Text(n, "url") is string url && OurPage().IsMatch(url) && !url.Contains("..") ? new Uri(url) : null);
-            return new RemoteControl(withdrawn, closed, notice) { Opened = opened };
+            return new RemoteControl(all.Withdrawn, all.Closed, notice) { Opened = all.Opened, OnBoard = boards };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
         {
             return null;
         }
+    }
+
+    // canOpen: the functions its "open" may name.
+    private static Lists ReadLists(JsonElement o, string appVersion, string[] canOpen)
+    {
+        var withdrawn = new List<Withdrawn>();
+        foreach (var e in Entries(o, "withdrawn"))
+        {
+            if (Text(e, "product") is string p && KnownProducts.Contains(p) && ReleaseVersion.Parse(Text(e, "version")) is ReleaseVersion v)
+                withdrawn.Add(new Withdrawn(p, v, Texts(e, "reason")));
+        }
+
+        var closed = new Dictionary<string, ControlText>();
+        foreach (var e in Entries(o, "closed"))
+        {
+            if (Text(e, "function") is not string f || !KnownFunctions.Contains(f)) continue;
+            if (e.TryGetProperty("below", out _) &&
+                (ReleaseVersion.Parse(Text(e, "below")) is not ReleaseVersion below || ReleaseVersion.Parse(appVersion)?.CompareTo(below) >= 0)) continue;
+            closed.TryAdd(f, Texts(e, "reason"));
+        }
+
+        var opened = new List<string>();
+        foreach (var e in Entries(o, "open"))
+        {
+            if (Text(e, "function") is not string f || !canOpen.Contains(f) || opened.Contains(f)) continue;
+            if (e.TryGetProperty("from", out _) &&
+                (ReleaseVersion.Parse(Text(e, "from")) is not ReleaseVersion from || !(ReleaseVersion.Parse(appVersion)?.CompareTo(from) >= 0))) continue;
+            opened.Add(f);
+        }
+        return new Lists(withdrawn, closed, opened);
     }
 
     private static IEnumerable<JsonElement> Entries(JsonElement root, string name) =>
@@ -169,11 +200,14 @@ public sealed class RemoteControlSource
     private readonly UpdateStore _store;
     private readonly string _appVersion;
     private readonly Func<IReadOnlyDictionary<string, bool>>? _here;
+    private readonly Func<string?>? _board;
     private byte[]? _file;
 
-    public RemoteControlSource(UpdateHttp http, UpdateStore store, string appVersion, Func<IReadOnlyDictionary<string, bool>>? here = null)
+    // board: Machine.KnownAs. here: LocalFeatures, which goes before the file.
+    public RemoteControlSource(UpdateHttp http, UpdateStore store, string appVersion,
+        Func<IReadOnlyDictionary<string, bool>>? here = null, Func<string?>? board = null)
     {
-        (_http, _store, _appVersion, _here) = (http, store, appVersion, here);
+        (_http, _store, _appVersion, _here, _board) = (http, store, appVersion, here, board);
         _file = store.ReadControl();
         Current = Read(_file) ?? Here(RemoteControl.Empty);
     }
@@ -205,7 +239,7 @@ public sealed class RemoteControlSource
 
     private RemoteControl? Read(byte[]? file)
     {
-        var c = RemoteControl.Parse(file, _appVersion) is RemoteControl r ? Here(r) : null;
+        var c = RemoteControl.Parse(file, _appVersion) is RemoteControl r ? Here(r.For(_board?.Invoke())) : null;
         return c?.Notice is ControlNotice n && _store.ReadClosedNotices().Contains(n.Id) ? c with { Notice = null } : c;
     }
 }

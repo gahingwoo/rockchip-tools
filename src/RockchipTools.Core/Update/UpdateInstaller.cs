@@ -191,6 +191,8 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             staged++;
             _ = step("install", Math.Min(95, staged * 95 / total), false);
         }, TimeSpan.FromMinutes(30)).ConfigureAwait(false);
+        // It looked first, and the computer is not the right one or not ready.
+        if (code == 3) throw new UpdateException("package_refused", "install.cmd: exit 3");
         if (code != 0)
         {
             await step("undo", null, false).ConfigureAwait(false);

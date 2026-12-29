@@ -52,7 +52,16 @@ if ((Get-Item2 $r drivers).status -ne 'Available') { throw 'no drivers for the b
 if ((Get-Item2 $r firmware).status -ne 'Manual') { throw 'the firmware is not left to the PC' }
 $before = @(Get-ChildItem "$env:SystemRoot\INF\oem*.inf").Count
 $r = Invoke-Tool update, install, drivers
-if (-not $r.ok) { Get-Content $log; throw 'drivers' }
+# A package that looks at the chip first does not go into this computer. Then
+# nothing may have changed, and what needs the drivers cannot be tested here.
+$refused = $r.error.code -eq 'package_refused' -and (Select-String -LiteralPath $log -Pattern 'This computer has no RK3576' -Quiet)
+if ($refused) {
+    Write-Host '::notice::the driver package refused this computer; the steps with its drivers were left out'
+    if (@(Get-ChildItem "$env:SystemRoot\INF\oem*.inf").Count -ne $before) { throw 'a refused package left drivers' }
+    if (Test-Path "$dir\packages\drivers") { throw 'a refused package was kept' }
+}
+elseif (-not $r.ok) { Get-Content $log; throw 'drivers' }
+else {
 Write-Host "$(@(Get-ChildItem "$env:SystemRoot\INF\oem*.inf").Count - $before) driver packages added"
 $r = Invoke-Tool update, check
 Write-Host 'update.log:'
@@ -95,6 +104,7 @@ $r = Invoke-Tool drivers, reinstall, $gpu
 if (-not $r.ok -or (Get-Flags RKCP7402) -ne 0x20) { Get-Content $log -Tail 40; throw 'not marked for a reinstall' }
 if (-not (Select-String -LiteralPath $log -Pattern 'again, from .*\\packages\\drivers' -Quiet)) { throw 'the package on the disk was not used' }
 if (Get-ScheduledTask -TaskName rockchip-tools-devices -ErrorAction SilentlyContinue) { throw 'the task of the devices is left' }
+}
 
 Write-Host '--- the graphics guard reads the events of a desktop that ends'
 if ((Invoke-Tool drivers, guard).data.dwm_burst) { throw 'a burst on a healthy machine' }

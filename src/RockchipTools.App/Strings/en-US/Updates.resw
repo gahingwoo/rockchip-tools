@@ -247,6 +247,9 @@
   <data name="Error_no_board_in_package" xml:space="preserve">
     <value>This driver package has nothing for this board; a newer one is needed.</value>
   </data>
+  <data name="Error_package_refused" xml:space="preserve">
+    <value>The driver package does not fit this computer or its settings. Nothing was changed. The diagnostics say why.</value>
+  </data>
   <data name="Error_bad_package" xml:space="preserve">
     <value>The package is not complete. It was not installed.</value>
   </data>

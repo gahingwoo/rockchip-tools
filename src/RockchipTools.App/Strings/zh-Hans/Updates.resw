@@ -247,6 +247,9 @@
   <data name="Error_no_board_in_package" xml:space="preserve">
     <value>这个驱动包里没有这块板子的驱动，需要更新版本的驱动包。</value>
   </data>
+  <data name="Error_package_refused" xml:space="preserve">
+    <value>驱动包不适合这台电脑或它现在的设置，没有做任何改动。原因见诊断信息。</value>
+  </data>
   <data name="Error_bad_package" xml:space="preserve">
     <value>安装包不完整，没有安装。</value>
   </data>

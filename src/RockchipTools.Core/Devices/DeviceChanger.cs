@@ -26,6 +26,8 @@ public sealed class DeviceChanger(
     // As administrator. Null when it is done, else a code.
     public async Task<string?> ChangeAsync(string change, IReadOnlyList<string> ids)
     {
+        // On a computer that is no board of ours nothing is changed, whoever asks.
+        if (machine.DriverBoard is null) return "unknown_board";
         var devices = DeviceList.Read(machine, nodes);
         foreach (var id in ids)
         {
@@ -95,6 +97,7 @@ public sealed class DeviceChanger(
 
     public bool Apply(string change, IReadOnlyList<string> ids)
     {
+        if (machine.DriverBoard is null) return false;
         var devices = DeviceList.Read(machine, nodes);
         var chosen = ids.Select(id => Find(devices, id)).ToList();
         if (chosen.Any(d => Refusal(change, d) is not null)) return false;

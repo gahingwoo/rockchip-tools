@@ -21,8 +21,7 @@ and gets the drivers of the chip, without firmware:
 
 While `other-rk3576` is closed such a board is "not supported". Once open, a driver package
 without `boards\rk3576.txt` is neither offered nor installed there; the page
-says that a newer one is needed. "Fix Wi-Fi" is not shown on such a board: the package has no
-Wi-Fi driver for it.
+says that a newer one is needed. "Fix Wi-Fi" is not shown on any board of others: nobody knows its Wi-Fi chip.
 
 Installed versions are read from Windows each time: the driver store and the
 devices' drivers, the files of the tools, the running firmware. A driver
@@ -71,6 +70,7 @@ It can
   sight: `driver-reinstall`, `driver-off`, `graphics-guard`
   ([drivers.md](drivers.md)) and `other-rk3576` ([above](#what-is-updated-and-from-where)).
   `closed` goes before `open`,
+- do the first three for one kind of board only (`boards`),
 - show one notice on the overview, which the user can close for good.
 
 It cannot offer a file, change an address or a checksum, or run anything. Its texts are shown as one plain line of up to
@@ -104,6 +104,29 @@ only for versions of the program before that one; a development build such as
 0.2.0-ci.7 is before 0.2.0. `from` opens one only for that version and later ones;
 `open` may be left out. A new notice needs a new `id`. Leave the release of
 withdrawn drivers on GitHub: the window compares the installed drivers with it.
+
+### For one kind of board
+
+```json
+"boards": {
+  "rk3588": { "closed": [ { "function": "update-drivers", "reason": { "en": "Wait for 0.9.5.", "zh-Hans": "请等 0.9.5。" } } ] },
+  "tspi3m": { "open": [ { "function": "driver-reinstall" } ], "withdrawn": [ ] }
+}
+```
+
+`boards` may be left out. The names are the board ids of the driver package: `tspi1m`,
+`tspi3m`, `tspi4m`, `cm5io`, `rock4d`, and `rk3588` and `rk3576` for boards of others. The
+lists have the same entries as the ones for everybody. In this order, the first that
+names a function counts:
+
+1. the registry of the computer ([drivers.md](drivers.md#open-it-on-one-computer)),
+2. `closed`, then `open` of its board. This `open` may also name a function that is closed for everybody,
+3. `closed`, then `open` for everybody.
+
+A version that is withdrawn for everybody or for the board is withdrawn. The graphics guard
+and `rktool` follow the entries of the board too. **Programs before 0.1.2 ignore
+`boards`**: nothing is closed or withdrawn by it there, so what has to reach
+them too belongs into the lists for everybody.
 
 ## The helper
 

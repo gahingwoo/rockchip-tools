@@ -41,6 +41,9 @@ public static class Boards
             new("tspi-4m_UEFI_Release_", ".img", "from-lba34"), true),
     ];
 
+    // Every name a DriverBoard can have.
+    public static IReadOnlyList<string> Ids { get; } = [.. All.Select(b => b.Id), OtherRk3588, OtherRk3576];
+
     // By the product name the firmware gives. Null when it is none of ours.
     public static Board? Find(string? product) =>
         string.IsNullOrEmpty(product)

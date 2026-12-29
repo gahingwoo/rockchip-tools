@@ -15,6 +15,13 @@ public sealed class FakeRegistry : IRegistry
         Key(key);
     }
 
+    // The key and all below it.
+    public void RemoveKeys(string key)
+    {
+        foreach (string k in _keys.Keys.Where(k => k.Equals(key, StringComparison.OrdinalIgnoreCase) ||
+            k.StartsWith(key + "\\", StringComparison.OrdinalIgnoreCase)).ToList()) _keys.Remove(k);
+    }
+
     public void SetString(string key, string name, string value)
     {
         Key(key)[name] = value;

@@ -77,6 +77,7 @@ public static class DeviceList
         var registry = machine.LocalMachine;
         var drivers = machine.Drivers().ToDictionary(d => d.Oem, StringComparer.OrdinalIgnoreCase);
         var list = new List<DriverDevice>();
+        var foreign = machine.DriverBoard == Boards.OtherRk3588;
         foreach (var bus in registry.SubKeyNames(RegistryPaths.Enum).Where(b => !Skip.Contains(b, StringComparer.OrdinalIgnoreCase)))
         {
             foreach (var hardware in registry.SubKeyNames($@"{RegistryPaths.Enum}\{bus}"))
@@ -85,7 +86,8 @@ public static class DeviceList
                 foreach (var n in registry.SubKeyNames($@"{RegistryPaths.Enum}\{bus}\{hardware}"))
                 {
                     var id = $@"{bus}\{hardware}\{n}";
-                    if (One(registry, drivers, id, rockchip, nodes) is DriverDevice d) list.Add(d);
+                    if (One(registry, drivers, id, rockchip, nodes) is DriverDevice d &&
+                        (!foreign || DeviceRules.IsOursOnOtherRk3588(d.Inf))) list.Add(d);
                 }
             }
         }

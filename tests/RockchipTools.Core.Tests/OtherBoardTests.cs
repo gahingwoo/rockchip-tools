@@ -111,16 +111,49 @@ public sealed class OtherBoardTests : IDisposable
         Assert.Equal(ConfigFlags.Reinstall, _devices.Flags(DeviceRig.Gpu));
     }
 
-    [Fact]
-    public void TheOtherChipsStayWhatTheyWere()
+    // Nothing of these boards may reach a computer that is none.
+    [Theory]
+    [InlineData("Some laptop")]
+    [InlineData("")]
+    public async Task AComputerThatIsNoRockchipBoardIsNeverChanged(string name)
     {
-        // With both devices known to this Windows it is an RK3588, as before.
+        Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", name);
+        Rig.Registry.RemoveKeys(RegistryPaths.Enum + @"\ACPI\RKCP7402");
+        Publish("1.0.0", "rk3576");
+        Unpack(Rig.DriverZipFor("rk3576", "1.0.0", ("maliwddm", Gpu)), Path.Combine(Rig.Layout.Packages, "drivers"));
+        Assert.Equal((null, null, false), (Rig.Machine.DriverBoard, Rig.HelperMachine.DriverBoard, Rig.Machine.HasWifiFix));
+        // The window, for an update, a reinstall and a switch.
+        var r = await Rig.Service().InstallAsync(Drivers("1.0.0"), null, default);
+        Assert.Equal("unknown_board", Assert.Single(r.Items).Error);
+        foreach (var work in new Func<Task>[]
+        {
+            () => _devices.Service().ReinstallAsync([DeviceRig.Net], null, default),
+            () => _devices.Service().ChangeAsync(DeviceRig.Net, false, default),
+            // The elevated helper, whoever asks it.
+            () => Rig.Installer.RepairDriversAsync((_, _, _) => Task.CompletedTask, default),
+        }) Assert.Equal("unknown_board", (await Assert.ThrowsAsync<UpdateException>(work)).Code);
+        var offer = new Offer(new Release(Products.DriverRepo, "1.0.0", ReleaseVersion.Parse("1.0.0"), false, []),
+            new ReleaseAsset("x.zip", "x", 1, new string('0', 64)), ReleaseVersion.Parse("1.0.0")!);
+        Assert.Equal("unknown_board", Assert.Throws<UpdateException>(() => Rig.Installer.Check(Products.Find(Products.Drivers, null, "arm64")!, offer, true)).Code);
+        Assert.Equal("unknown_board", await _devices.Changer.ChangeAsync(DeviceChanger.Off, [DeviceRig.Net]));
+        Assert.False(_devices.Changer.Apply(DeviceChanger.Off, [DeviceRig.Net]));
+        Assert.Equal(0u, _devices.Flags(DeviceRig.Net));
+        Assert.Empty(Rig.Runner.Calls);
+    }
+
+    [Fact]
+    public void AnRk3588StaysOneAndAWrongNameDoesNotCount()
+    {
+        Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "JLCLab (LCKFB) TaishanPi 4M");
+        // This Windows knows the graphics of an RK3576 and none of an RK3588.
+        Assert.Null(Rig.Machine.Board);
+        Assert.Equal(Boards.OtherRk3576, Rig.Machine.DriverBoard);
         Rig.Registry.SetString(RegistryPaths.Enum + @"\ACPI\rkcp7410\0", "DeviceDesc", "x");
-        Assert.Equal((Boards.OtherRk3588, "RK3588", true), (Rig.Machine.DriverBoard, Rig.Machine.Soc, Rig.Machine.HasWifiFix));
+        Assert.Equal("tspi4m", Rig.Machine.DriverBoard);
+        Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Some Board");
+        Assert.Equal((Boards.OtherRk3588, "RK3588", false), (Rig.Machine.DriverBoard, Rig.Machine.Soc, Rig.Machine.HasWifiFix));
         Rig.AnyRk3576 = false;
         Assert.Equal(Boards.OtherRk3588, Rig.Machine.DriverBoard);
-        Rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Radxa ROCK 4D");
-        Assert.Equal(("rock4d", "RK3576", false), (Rig.Machine.DriverBoard, Rig.Machine.Soc, Rig.Machine.HasWifiFix));
     }
 
     private static void Unpack(byte[] zip, string folder)

@@ -47,6 +47,7 @@ public sealed class DriverService(Machine machine, AppLayout? layout, IDeviceNod
 
     public async Task ChangeAsync(string id, bool on, CancellationToken ct)
     {
+        if (machine.DriverBoard is null) throw new UpdateException("unknown_board");
         await using var client = new HelperClient(await helper.StartAsync(ct).ConfigureAwait(false));
         if (await client.DevicesAsync(on ? DeviceChanger.On : DeviceChanger.Off, [id]).ConfigureAwait(false) is string code)
             throw new UpdateException(code, id);

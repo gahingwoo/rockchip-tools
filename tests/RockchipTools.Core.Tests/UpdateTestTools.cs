@@ -130,6 +130,8 @@ internal sealed class Rig : IDisposable
     public Func<string, bool> Admins { get; set; } = _ => true;
     public AppLayout Layout { get; }
     public Machine Machine { get; }
+    // As the elevated helper reads it.
+    public Machine HelperMachine { get; }
     // Has the control file opened "other-rk3576"?
     public bool AnyRk3576 { get; set; }
     public UpdateInstaller Installer { get; }
@@ -158,8 +160,8 @@ internal sealed class Rig : IDisposable
         Machine = Read(() => AnyRk3576);
         var tool = Path.Combine(Root, "rockchip-firmware-update.exe");
         File.WriteAllText(tool, "");
-        // As the elevated helper reads it.
-        Installer = new UpdateInstaller(Read(() => true), Layout, Runner, Path.Combine(Root, "Windows"))
+        HelperMachine = Read(() => true);
+        Installer = new UpdateInstaller(HelperMachine, Layout, Runner, Path.Combine(Root, "Windows"))
         {
             FirmwareTool = tool, FollowUpFile = Path.Combine(Root, "expected.json"),
             SetupPackage = Path.Combine(Root, "ProgramData", "drivers"), IsAdmins = f => Admins(f),
