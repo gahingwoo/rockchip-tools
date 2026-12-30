@@ -39,6 +39,9 @@ public sealed partial class OtherBoardCard : UserControl
         if (await AskAsync(Shared.NeedsTable ? "AskTableTitle" : "AskDriversTitle", Shared.SetUpQuestion, Shared.SetUpText)) await Shared.SetUpAsync();
     }
 
+    // The text beside it says what it does.
+    private async void OnPrepareClick(object sender, RoutedEventArgs e) => await Shared.PrepareAsync();
+
     private async void OnRemoveClick(object sender, RoutedEventArgs e)
     {
         if (await AskAsync("AskRemoveTitle", s_texts.Get("AskRemove"), s_texts.Get("Remove"))) await Shared.RemoveAsync();

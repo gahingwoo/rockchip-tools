@@ -63,6 +63,8 @@ public interface IToolBackend
     // An RK3588 board that is none of ours; null on every other computer.
     // Setting it up asks the driver package, which refuses what does not fit.
     Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default);
+    // "signing" or "hibernation": what has to be switched before.
+    Task PrepareOtherBoardAsync(string change, CancellationToken ct = default);
     Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
     Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default);
 

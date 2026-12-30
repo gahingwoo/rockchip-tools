@@ -29,9 +29,13 @@ public partial class App : Application
         return b;
     }
 
-    // --other table, drivers, works, failed or closed: the card for the boards of others.
+    // --other table, drivers, works, failed, closed, secureboot, signing or hibernation: the card for the boards of others.
     private static OtherBoardStatus? DemoBoard() => Option("--other") switch
     {
+        "secureboot" or "signing" or "hibernation" => new("Radxa ROCK 5B", PartState.Missing, PartState.Missing, false, null, false)
+        {
+            SecureBoot = Option("--other") == "secureboot", TestSigningOff = Option("--other") == "signing", Hibernation = Option("--other") == "hibernation",
+        },
         "table" or "closed" => new("Radxa ROCK 5B", PartState.Missing, PartState.Missing, false, null, false),
         "drivers" => new("Radxa ROCK 5B", PartState.NoDriver, PartState.NoDriver, false, null, false),
         "works" => new("Radxa ROCK 5B", PartState.Works, PartState.Works, true, "table", false),

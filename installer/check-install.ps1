@@ -112,7 +112,7 @@ function Test-UpdatesPage([string]$lang) {
 # The card for the RK3588 boards of others, in each state; then its question,
 # the made-up setup and its end.
 function Test-OtherBoardCard([string]$lang) {
-    foreach ($state in 'closed', 'drivers', 'works', 'failed', 'table') {
+    foreach ($state in 'closed', 'secureboot', 'signing', 'hibernation', 'drivers', 'works', 'failed', 'table') {
         $p = Start-Window @('--demo', '--other', $state, '--lang', $lang) 6
         if (-not (Find-Ui $p $UI::AutomationIdProperty 'OtherBoardName')) { throw "no card ($state)" }
         $can = [bool](Find-Ui $p $UI::AutomationIdProperty 'OtherBoardSetUp')

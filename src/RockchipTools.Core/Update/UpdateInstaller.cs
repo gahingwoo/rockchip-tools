@@ -169,7 +169,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         await step("verify", null, true).ConfigureAwait(false);
         var kept = Path.Combine(layout.Packages, "drivers");
         var found = new[] { kept, SetupPackage }.Where(f => LocalPackage.VersionOf(f, board) is not null &&
-                (way is DriverWay.Update or DriverWay.Remove || LocalPackage.InterfaceOf(f) >= 1))
+                (way != DriverWay.Table || LocalPackage.HasTable(f)))
             .OrderByDescending(f => LocalPackage.VersionOf(f, board)).ToList();
         if (found.Count == 0) throw new UpdateException("no_package");
         ClearFolder(layout.Work);
@@ -218,15 +218,16 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         var list = Path.Combine(package, "boards", board + ".txt");
         if (!File.Exists(script)) throw new UpdateException("bad_package", "no install.cmd");
         if (!File.Exists(list)) throw new UpdateException("no_board_in_package", board);
-        // An older package takes no notice of the switches and says nothing.
+        // An older package takes no notice of these switches and says nothing.
         var speaks = board is Boards.OtherRk3588 or Boards.OtherRk3576 && LocalPackage.InterfaceOf(package) >= 1;
-        if (way is DriverWay.Plain or DriverWay.Table && !speaks) throw new UpdateException("package_old", version);
+        if (way == DriverWay.Table && !LocalPackage.HasTable(package)) throw new UpdateException("package_old", version);
         if (way == DriverWay.Remove)
         {
             await RemoveDriversAsync(script, package, board, version, step, ct).ConfigureAwait(false);
             return;
         }
-        var switches = !speaks ? "" : way switch
+        // /yes: the window has asked. What /window would switch, PrepareAsync did.
+        var switches = !speaks ? (way == DriverWay.Table ? " /gputable /yes" : "") : way switch
         {
             // With the GPU table when ours is there. It never comes by itself.
             DriverWay.Update => " /keep /window",
@@ -234,6 +235,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             _ => " /window",
         };
         PackageResult? result = null;
+        var reasons = new List<string>();
         var first = !File.Exists(SetupRecord);
         var hashes = Directory.EnumerateFiles(Path.Combine(package, "drivers"), "*.inf", SearchOption.AllDirectories)
             .Select(HashOf).ToHashSet();
@@ -248,6 +250,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         {
             Log("  " + l);
             if (speaks) result = PackageResult.Parse(l) ?? result;
+            if (l.StartsWith("  - ", StringComparison.Ordinal) && reasons.Count < 5) reasons.Add(l[4..].Trim());
             if (!l.Contains(": staged ", StringComparison.Ordinal)) return;
             staged++;
             _ = step("install", Math.Min(95, staged * 95 / total), false);
@@ -259,7 +262,8 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             throw new UpdateException("pkg_restart", "install.cmd: test signing is on after a restart");
         }
         if (result?.State == "refused") throw new UpdateException(result.Reason ?? "package_refused", "install.cmd: " + string.Join(", ", result.Codes));
-        if (code == 3) throw new UpdateException("package_refused", "install.cmd: exit 3");
+        // Its own words go to the window as they are: nothing here depends on them.
+        if (code == 3) throw new UpdateException("package_refused", reasons.Count > 0 ? string.Join('\n', reasons) : "install.cmd: exit 3");
         if (code != 0)
         {
             await step("undo", null, false).ConfigureAwait(false);
@@ -270,6 +274,27 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             throw new InstallFailedException(result?.Reason ?? "install_failed", $"install.cmd: exit {code}", undone);
         }
         if (way != DriverWay.Update) NoteSetup(way == DriverWay.Table ? "table" : "plain", version);
+    }
+
+    // What the package wants to be in place before it runs: "signing" turns test
+    // signing on from the next start of Windows, "hibernation" turns that off for
+    // the GPU table. Null when it is done, else a code.
+    public async Task<string?> PrepareAsync(string change)
+    {
+        if (!Machine.IsOtherRk3588) return "unknown_board";
+        var (file, arguments, no) = change switch
+        {
+            "signing" => ("bcdedit.exe", "/set testsigning on", "pkg_test_signing"),
+            "hibernation" => ("powercfg.exe", "/h off", "pkg_hibernation"),
+            _ => ("", "", "not_allowed"),
+        };
+        if (file.Length == 0) return no;
+        if (change == "signing" && Machine.SecureBoot) return "pkg_secure_boot";
+        var code = await runner.RunAsync(Path.Combine(System32, file), arguments, System32, l => Log("  " + l), TimeSpan.FromMinutes(1)).ConfigureAwait(false);
+        Log($"prepare {change}: exit {code}");
+        if (code != 0) return no;
+        if (change == "signing") NoteSetup("signing", "");
+        return null;
     }
 
     private async Task<(int Code, PackageResult? Result)> UninstallAsync(string script, string package, string board)

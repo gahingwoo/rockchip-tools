@@ -12,6 +12,8 @@ public enum OtherBoardView
     LinkOnly,
     // The firmware has no GPU: with the table. It has one: only the drivers.
     OfferTable, OfferDrivers,
+    // First one thing has to be switched: in the firmware, or with the button here.
+    NeedsSecureBootOff, NeedsSigning, NeedsNoHibernation,
     Works, NotStarted, Foreign,
     // They wait for a restart. Signing: and then for "Set up" once more.
     WaitsSetUp, WaitsRemoved, WaitsSigning,
@@ -38,6 +40,9 @@ public sealed class OtherBoardViewModel(IToolBackend backend, IUpdateTexts texts
         { Gpu: PartState.Foreign } => OtherBoardView.Foreign,
         { Gpu: PartState.Failed } or { Last: "table" or "plain" } => OtherBoardView.NotStarted,
         _ when !IsOpen => OtherBoardView.LinkOnly,
+        { SecureBoot: true } => OtherBoardView.NeedsSecureBootOff,
+        { TestSigningOff: true } => OtherBoardView.NeedsSigning,
+        { Gpu: PartState.Missing, Hibernation: true } => OtherBoardView.NeedsNoHibernation,
         { Gpu: PartState.Missing } => OtherBoardView.OfferTable,
         _ => OtherBoardView.OfferDrivers,
     };
@@ -52,6 +57,7 @@ public sealed class OtherBoardViewModel(IToolBackend backend, IUpdateTexts texts
     {
         OtherBoardView.LinkOnly or OtherBoardView.OfferTable => texts.Get("TitleTable"),
         OtherBoardView.OfferDrivers => texts.Get("TitleDrivers"),
+        OtherBoardView.NeedsSecureBootOff or OtherBoardView.NeedsSigning or OtherBoardView.NeedsNoHibernation => texts.Get("TitleBefore"),
         _ => "",
     };
     public bool HasTitle => Title.Length > 0;
@@ -85,10 +91,19 @@ public sealed class OtherBoardViewModel(IToolBackend backend, IUpdateTexts texts
         OtherBoardView.NotStarted => "SetUpAgain",
         _ => "SetUp",
     });
+    // What the button switches; null when there is nothing to.
+    private string? Prepares => View switch
+    {
+        OtherBoardView.NeedsSigning => "signing",
+        OtherBoardView.NeedsNoHibernation => "hibernation",
+        _ => null,
+    };
+    public bool CanPrepare => IsOpen && Prepares is not null;
+    public string PrepareText => Prepares is string p ? texts.Get("Prepare_" + p) : "";
     public bool CanRemove => View is OtherBoardView.Works or OtherBoardView.NotStarted or OtherBoardView.WaitsSetUp &&
         (IsOpen || _status!.FromTable || _status.Last is "table" or "plain");
     public bool NeedsRestart => View is OtherBoardView.WaitsSetUp or OtherBoardView.WaitsRemoved or OtherBoardView.WaitsSigning;
-    public bool HasFirmwareLink => View is OtherBoardView.LinkOnly or OtherBoardView.OfferTable;
+    public bool HasFirmwareLink => View is OtherBoardView.LinkOnly or OtherBoardView.OfferTable || (NeedsTable && Title == texts.Get("TitleBefore"));
     public bool HasPageLink => View == OtherBoardView.LinkOnly;
 
     public string SetUpQuestion => texts.Get(NeedsTable ? "AskTable" : "AskDrivers");
@@ -107,6 +122,13 @@ public sealed class OtherBoardViewModel(IToolBackend backend, IUpdateTexts texts
     public void ControlChanged() => Show(_status);
 
     public Task SetUpAsync() => CanSetUp ? WorkAsync(p => backend.SetUpOtherBoardAsync(NeedsTable, p)) : Task.CompletedTask;
+
+    public Task PrepareAsync() => CanPrepare ? WorkAsync(async p =>
+    {
+        p.Report(new UpdateProgress(Products.Drivers, "rights", null, false));
+        await backend.PrepareOtherBoardAsync(Prepares!);
+        return new UpdateOutcome(Products.Drivers, null, false);
+    }) : Task.CompletedTask;
 
     public Task RemoveAsync() => CanRemove ? WorkAsync(p => backend.RemoveOtherBoardAsync(p)) : Task.CompletedTask;
 
@@ -128,7 +150,7 @@ public sealed class OtherBoardViewModel(IToolBackend backend, IUpdateTexts texts
             {
                 var text = errors.Get("Error_" + code);
                 Result = (text.Length > 0 ? text : string.Format(errors.Get("ErrorOther"), code)) +
-                    (outcome is { Undone: true } ? " " + errors.Get("ResultUndone") : "");
+                    (outcome is { Undone: true } ? " " + errors.Get("ResultUndone") : "") + (outcome?.Reason is string why ? "\n" + why : "");
             }
         }
         finally
@@ -152,7 +174,7 @@ public sealed class OtherBoardViewModel(IToolBackend backend, IUpdateTexts texts
         foreach (var name in new[]
         {
             nameof(View), nameof(IsShown), nameof(Name), nameof(GpuLine), nameof(VideoLine), nameof(Title), nameof(HasTitle), nameof(Text),
-            nameof(WayBack), nameof(HasWayBack), nameof(HasBackLink), nameof(CanSetUp), nameof(SetUpText), nameof(CanRemove),
+            nameof(WayBack), nameof(HasWayBack), nameof(HasBackLink), nameof(CanSetUp), nameof(SetUpText), nameof(CanRemove), nameof(CanPrepare), nameof(PrepareText),
             nameof(NeedsRestart), nameof(HasFirmwareLink), nameof(HasPageLink),
         }) Raise(name);
     }

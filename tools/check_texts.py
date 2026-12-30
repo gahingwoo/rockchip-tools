@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
 STRINGS = os.path.join(ROOT, 'RockchipTools.App', 'Strings')
 # Keys made at run time: Prefix_<code>.
-MADE = re.compile(r'^(Name|State|Note|Step|Error|Wifi|Zone|Wait|Why|AskOff|Part|Text)_')
+MADE = re.compile(r'^(Name|State|Note|Step|Error|Wifi|Zone|Wait|Why|AskOff|Part|Text|Prepare)_')
 
 
 def read(language, name):

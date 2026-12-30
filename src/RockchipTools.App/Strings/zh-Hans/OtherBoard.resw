@@ -50,4 +50,10 @@
   <data name="AskRemove" xml:space="preserve"><value>显卡驱动会在桌面运行时移除。请先保存好工作，完成后马上重启。
 USB 2.0 口可能会停止工作。请把键盘和鼠标插在 USB 3 口上。
 测试签名保持打开。</value></data>
+  <data name="TitleBefore" xml:space="preserve"><value>显卡和视频：先做一件事</value></data>
+  <data name="Text_NeedsSecureBootOff" xml:space="preserve"><value>安全启动是打开的，Windows 会拒绝这些驱动。请重启并进入固件设置（看到 logo 时按 Esc），打开 "Device Manager"、"Secure Boot Configuration"，关掉 "Attempt Secure Boot"，保存后启动 Windows，再回到这里继续。</value></data>
+  <data name="Text_NeedsSigning" xml:space="preserve"><value>这些驱动是测试签名的，Windows 只有打开测试签名才接受它们。之后桌面右下角会显示“测试模式”。需要重启一次；重启后这个窗口会再次打开，接着往下做。</value></data>
+  <data name="Text_NeedsNoHibernation" xml:space="preserve"><value>休眠是打开的。从休眠醒来后显卡没有供电，所以要关闭休眠，快速启动也会一起关闭。不会丢失任何东西，打开的程序保持不变。</value></data>
+  <data name="Prepare_signing" xml:space="preserve"><value>打开测试签名</value></data>
+  <data name="Prepare_hibernation" xml:space="preserve"><value>关闭休眠</value></data>
 </root>

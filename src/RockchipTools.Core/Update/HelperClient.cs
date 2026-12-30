@@ -69,7 +69,7 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
                             m.TryGetProperty("restart", out var r) && r.ValueKind == JsonValueKind.True);
                     case "failed":
                         return (new UpdateOutcome(id, Text(m, "code") ?? "internal",
-                            m.TryGetProperty("undone", out var u) && u.ValueKind == JsonValueKind.True), false);
+                            m.TryGetProperty("undone", out var u) && u.ValueKind == JsonValueKind.True) { Detail = Text(m, "detail") }, false);
                 }
             }
         }
@@ -92,6 +92,10 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
         var answer = await AskAsync(new JsonObject { ["do"] = "devices", ["change"] = change, ["ids"] = list }).ConfigureAwait(false);
         return answer switch { "ok" => null, null => "helper_gone", _ => answer };
     }
+
+    // Null when it was done, else a code.
+    public async Task<string?> PrepareAsync(string change) =>
+        await AskAsync(new JsonObject { ["do"] = "prepare", ["change"] = change }).ConfigureAwait(false) switch { "ok" => null, null => "helper_gone", var code => code };
 
     private async Task<string?> AskAsync(JsonObject question)
     {

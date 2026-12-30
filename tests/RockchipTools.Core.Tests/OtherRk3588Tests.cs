@@ -23,6 +23,7 @@ public sealed class OtherRk3588Tests : IDisposable
         Cores("D05", "D05", "D05", "D05", "D0B", "D0B", "D0B", "D0B");
         _rig.Registry.SetString(Enum + @"RKCPFE2C\0", "DeviceDesc", "x");
         _rig.Registry.SetDword(BootKey, "BootId", 7);
+        _rig.Registry.SetString(@"SYSTEM\CurrentControlSet\Control", "SystemStartOptions", " TESTSIGNING  NOEXECUTE=OPTIN");
         _rig.Runner.OnRun = (file, args, line) =>
         {
             if (!args.Contains("install.cmd")) return 0;
@@ -157,6 +158,79 @@ public sealed class OtherRk3588Tests : IDisposable
         }
     }
 
+    // 0.9.4 has the table and the answer to its question, and nothing for programs.
+    [Fact]
+    public async Task ThePackageBeforeTheSwitchForPrograms()
+    {
+        Publish("0.9.4", 0);
+        Assert.Null((await Board().SetUpAsync(true, null, default)).Error);
+        Assert.EndsWith("install.cmd\" /online rk3588 /gputable /yes\"", Assert.Single(Scripts));
+        // It refuses: its own words come along, and nothing depends on them.
+        _rig.Runner.OnRun = (_, _, line) => { line("Windows build 26200"); line("  - There is an acpitabl.dat that is not from this package."); return 3; };
+        var r = await Board().SetUpAsync(true, null, default);
+        Assert.Equal(("package_refused", "There is an acpitabl.dat that is not from this package."), (r.Error, r.Reason));
+    }
+
+    [Fact]
+    public async Task WhatIsInTheWayIsSwitchedInTheWindow()
+    {
+        File.WriteAllText(Path.Combine(_rig.Root, "hiberfil.sys"), "");
+        Assert.True(Board().Get()!.Hibernation);
+        await Board().PrepareAsync("hibernation", default);
+        Assert.EndsWith("powercfg.exe /h off", _rig.Runner.Calls[^1]);
+        _rig.Registry.SetString(@"SYSTEM\CurrentControlSet\Control", "SystemStartOptions", " NOEXECUTE=OPTIN");
+        Assert.True(Board().Get()!.TestSigningOff);
+        await Board().PrepareAsync("signing", default);
+        Assert.EndsWith("bcdedit.exe /set testsigning on", _rig.Runner.Calls[^1]);
+        Assert.Equal(("signing", true), (Board().Get()!.Last, Board().Get()!.Waits));
+        // Not over Secure Boot, not something else, and not when Windows says no.
+        _rig.Registry.SetDword(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", 1);
+        Assert.True(Board().Get()!.SecureBoot);
+        var calls = _rig.Runner.Calls.Count;
+        Assert.Equal("pkg_secure_boot", (await Assert.ThrowsAsync<UpdateException>(() => Board().PrepareAsync("signing", default))).Code);
+        Assert.Equal("not_allowed", (await Assert.ThrowsAsync<UpdateException>(() => Board().PrepareAsync("format c:", default))).Code);
+        Assert.Equal(calls, _rig.Runner.Calls.Count);
+        _rig.Runner.OnRun = (_, _, _) => 1;
+        Assert.Equal("pkg_hibernation", (await Assert.ThrowsAsync<UpdateException>(() => Board().PrepareAsync("hibernation", default))).Code);
+        // One of our boards is never switched, whoever asks the helper.
+        _rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "JLCLab (LCKFB) TaishanPi 4M");
+        calls = _rig.Runner.Calls.Count;
+        Assert.Equal("unknown_board", await _rig.Installer.PrepareAsync("signing"));
+        Assert.Equal(calls, _rig.Runner.Calls.Count);
+    }
+
+    // 0.1.1 said "up to date" here, and nothing could be installed.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheFirstInstallationIsOfferedOnTheUpdatesPage(bool open)
+    {
+        _rig.Registry.SetString(Enum + @"RKCP7410\0", "DeviceDesc", "x");
+        _rig.Release(Products.DriverRepo, "0.9.4", false, ("rockchip-drivers-arm64-0.9.4.zip",
+            Rig.DriverZipFor("rk3588", "0.9.4", 0, ("maliwddm", Gpu), ("rkohci", Rig.Inf("ohci", "12/20/2026", "1.0.0.1")))));
+        var s = new UpdateService(_rig.Machine, new UpdateHttp(_rig.Net), _rig.Store, _rig.Helper, _rig.UserInstaller, _rig.Keys, () => _rig.Now) { Control = () => open ? Open : RemoteControl.Empty };
+        UpdateItem One(UpdateOverview o, string id) => o.Items.Single(i => i.Id == id);
+        var o = await s.GetAsync(CheckMode.Now, default);
+        Assert.Equal((UpdateStatus.NotInstalled, 2, null), (One(o, "drivers").Status, One(o, "drivers").Changes, One(o, "drivers").Note));
+        Assert.Equal(UpdateStatus.NotInstalled, One(o, "graphics").Status);
+        Assert.Equal(2, Assert.Single((await s.PreviewAsync(["drivers"], default)).Items).Drivers.Count);
+        // With test signing off the overview comes first, where that is switched.
+        _rig.Registry.SetString(@"SYSTEM\CurrentControlSet\Control", "SystemStartOptions", "");
+        var d = One(await s.GetAsync(CheckMode.Cached, default), "drivers");
+        Assert.Equal(open ? (UpdateStatus.Unknown, "setup_first") : (UpdateStatus.NotInstalled, null), (d.Status, d.Note));
+        _rig.Registry.SetString(@"SYSTEM\CurrentControlSet\Control", "SystemStartOptions", "TESTSIGNING");
+        Assert.Null(Assert.Single((await s.InstallAsync(new Dictionary<string, string> { ["drivers"] = "0.9.4" }, null, default)).Items).Error);
+        Assert.EndsWith("/online rk3588\"", Assert.Single(Scripts));
+        // Somebody else drives the GPU: what is missing is no change, as before.
+        _rig.Registry.SetString(Enum + @"RKCP7410\0", "Service", "othergpu");
+        d = One(await s.GetAsync(CheckMode.Cached, default), "drivers");
+        Assert.Equal((UpdateStatus.UpToDate, 0), (d.Status, d.Changes));
+        // Ours is in, and one of the package is missing because of somebody else's.
+        _rig.Registry.SetString(Enum + @"RKCP7410\0", "Service", "maliwddm");
+        _rig.Driver("oem5.inf", "maliwddm.inf", Gpu);
+        Assert.Equal((UpdateStatus.UpToDate, 0), (One(await s.GetAsync(CheckMode.Cached, default), "drivers").Status, One(await s.GetAsync(CheckMode.Cached, default), "drivers").Changes));
+    }
+
     [Fact]
     public async Task AFirmwareWithAGpuGetsTheDriversOnly()
     {
@@ -195,12 +269,12 @@ public sealed class OtherRk3588Tests : IDisposable
     [Fact]
     public async Task APackageFromBeforeIsNotDownloaded()
     {
-        Publish("0.9.4", 0);
+        Publish("0.9.3", -1);
         Assert.Equal("package_old", (await Board().SetUpAsync(true, null, default)).Error);
         Assert.DoesNotContain(_rig.Net.Requests, q => q.Url.EndsWith(".zip", StringComparison.Ordinal) && q.From is null);
         Assert.Null(_rig.Helper.Server);
         // A newer one on the disk goes first.
-        Unpack(Rig.DriverZipFor("rk3588", "0.9.5-test.1", 1, ("maliwddm", Gpu)), Path.Combine(_rig.Root, "ProgramData", "drivers"));
+        Unpack(Rig.DriverZipFor("rk3588", "0.9.4", 0, ("maliwddm", Gpu)), Path.Combine(_rig.Root, "ProgramData", "drivers"));
         Assert.Null((await Board().SetUpAsync(true, null, default)).Error);
         Assert.Single(Scripts);
     }
@@ -323,6 +397,30 @@ public sealed class OtherRk3588Tests : IDisposable
         Assert.True(card.IsShown);
         // The way back is there to read before anything begins.
         if (view is OtherBoardView.OfferTable or OtherBoardView.OfferDrivers) Assert.True(card.HasWayBack);
+    }
+
+    [Fact]
+    public async Task OneThingFirst()
+    {
+        var all = Is(PartState.Missing) with { SecureBoot = true, TestSigningOff = true, Hibernation = true };
+        var (card, backend) = await CardAsync(all);
+        Assert.Equal((OtherBoardView.NeedsSecureBootOff, false, false), (card.View, card.CanSetUp, card.CanPrepare));
+        (card, backend) = await CardAsync(all with { SecureBoot = false });
+        Assert.Equal((OtherBoardView.NeedsSigning, false, "Prepare_signing"), (card.View, card.CanSetUp, card.PrepareText));
+        await card.PrepareAsync();
+        Assert.Contains("other board prepare signing", backend.Calls);
+        Assert.Equal((OtherBoardView.WaitsSigning, true, false), (card.View, card.NeedsRestart, card.HasResult));
+        (card, backend) = await CardAsync(all with { SecureBoot = false, TestSigningOff = false });
+        Assert.Equal(OtherBoardView.NeedsNoHibernation, card.View);
+        backend.OtherBoardOutcome = new UpdateOutcome("drivers", "rights_refused", false);
+        await card.PrepareAsync();
+        Assert.Equal("Error_rights_refused", card.Result);
+        backend.OtherBoardOutcome = null;
+        await card.PrepareAsync();
+        Assert.Equal((OtherBoardView.OfferTable, true, false), (card.View, card.CanSetUp, card.HasResult));
+        // Hibernation is in the way of the table only; closed, nothing is switched.
+        Assert.Equal(OtherBoardView.OfferDrivers, (await CardAsync(Is(PartState.NoDriver) with { Hibernation = true })).Card.View);
+        Assert.False((await CardAsync(all, RemoteControl.Empty)).Card.CanPrepare);
     }
 
     [Fact]

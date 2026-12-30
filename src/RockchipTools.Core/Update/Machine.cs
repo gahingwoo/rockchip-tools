@@ -66,6 +66,20 @@ public sealed class Machine
         }
     }
 
+    private const string Control = @"SYSTEM\CurrentControlSet\Control";
+    public bool SecureBoot => LocalMachine.ReadDword(Control + @"\SecureBoot\State", "UEFISecureBootEnabled") == 1;
+    // Of the Windows that runs, not of the next start.
+    public bool TestSigning => (LocalMachine.ReadString(Control, "SystemStartOptions") ?? "").Split(' ').Contains("TESTSIGNING", StringComparer.OrdinalIgnoreCase);
+    // The drive of Windows, for hiberfil.sys. Null: not looked at.
+    public string? SystemDrive { get; init; }
+    public bool Hibernation => SystemDrive is string d && Directory.Exists(d) &&
+        Directory.EnumerateFiles(d, "hiberfil.sys", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = true }).Any();
+
+    // A GPU of an RK3588 board of others that no driver has taken yet: the first
+    // installation. One with somebody else's driver is not waiting for ours.
+    public bool WaitsForFirstDrivers => DriverBoard == Boards.OtherRk3588 && Rk3588Graphics.All(n =>
+        string.IsNullOrEmpty(LocalMachine.ReadString($@"{RegistryPaths.Enum}\ACPI\RKCP7410\{n}", "Service")));
+
     // An RK3588 or RK3588S board that is none of ours (OtherBoard.cs).
     public bool IsOtherRk3588 => KnownAs == Boards.OtherRk3588;
 

@@ -196,6 +196,14 @@ public sealed class FakeBackend : IToolBackend
 
     public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.FromResult(OtherBoard);
 
+    public async Task PrepareOtherBoardAsync(string change, CancellationToken ct = default)
+    {
+        Enter("other board prepare " + change);
+        await Task.Delay(StepDelay, ct);
+        if (OtherBoardOutcome is { Error: string bad }) throw new UpdateException(bad);
+        OtherBoard = change == "signing" ? OtherBoard! with { Last = "signing", Waits = true } : OtherBoard! with { Hibernation = false };
+    }
+
     public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         ChangeOtherAsync(table ? "table" : "plain", "install", progress);
 

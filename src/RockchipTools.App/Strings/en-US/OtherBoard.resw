@@ -50,4 +50,10 @@ About 75 MB are downloaded. Windows asks for administrator rights. It starts wit
   <data name="AskRemove" xml:space="preserve"><value>The graphics driver goes away under the running desktop. Save your work first and restart as soon as it is done.
 The USB 2.0 ports may stop working. Keep the keyboard and the mouse on a USB 3 port.
 Test signing stays on.</value></data>
+  <data name="TitleBefore" xml:space="preserve"><value>Graphics and video: one thing first</value></data>
+  <data name="Text_NeedsSecureBootOff" xml:space="preserve"><value>Secure Boot is on, so Windows refuses these drivers. Restart into the firmware settings (Esc at the logo), open "Device Manager", "Secure Boot Configuration", turn "Attempt Secure Boot" off, save and start Windows. Then go on here.</value></data>
+  <data name="Text_NeedsSigning" xml:space="preserve"><value>These drivers are test-signed, and Windows takes them only with test signing on. Windows then shows "Test Mode" at the bottom right of the desktop. It needs a restart; this window opens again afterwards and goes on.</value></data>
+  <data name="Text_NeedsNoHibernation" xml:space="preserve"><value>Hibernation is on. After it the GPU would have no power, so it has to be off, and fast startup with it. Nothing is lost: open programs stay open.</value></data>
+  <data name="Prepare_signing" xml:space="preserve"><value>Turn on test signing</value></data>
+  <data name="Prepare_hibernation" xml:space="preserve"><value>Turn off hibernation</value></data>
 </root>

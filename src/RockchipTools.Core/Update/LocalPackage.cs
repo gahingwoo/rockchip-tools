@@ -29,13 +29,15 @@ public static class LocalPackage
         }
     }
 
-    // DriverPackage.Interface of the package there; 0 without one.
+    public static bool HasTable(string folder) => File.Exists(Path.Combine(folder, DriverPackage.Table));
+
+    // "interface" of its manifest.json: 1 knows /window and /keep. 0: one from before.
     public static int InterfaceOf(string folder)
     {
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "manifest.json")));
-            return DriverPackage.InterfaceOf(doc.RootElement);
+            return doc.RootElement.TryGetProperty("interface", out var v) && v.TryGetInt32OrNull() is int n ? n : 0;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return 0; }
     }

@@ -64,12 +64,9 @@ public sealed record PackageDriver(string Dir, string What, string Inf, string S
 // on the server.
 public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> Drivers)
 {
-    // "interface" of its manifest.json: 1 knows /window and /keep. 0: a package
-    // from before. Null: written down before this was read.
-    public int? Interface { get; init; }
-
-    internal static int InterfaceOf(JsonElement manifest) =>
-        manifest.TryGetProperty("interface", out var v) && v.TryGetInt32OrNull() is int n ? n : 0;
+    // The GPU table of the RK3588, since 0.9.4. Null: written down before this was looked for.
+    public const string Table = "acpi/rk3588-gpu.aml";
+    public bool? HasTable { get; init; }
 
     private const int MaxEntry = 4 << 20;
 
@@ -107,7 +104,7 @@ public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> 
                         needVer(sha) ? DriverVer.FromInf(Entry($"drivers/{dir}/{inf}")) : null));
                 }
             }
-            return new DriverPackage(version, list) { Interface = InterfaceOf(doc.RootElement) };
+            return new DriverPackage(version, list) { HasTable = entries.ContainsKey(top + Table) };
         }
         catch (Exception e) when (e is InvalidDataException or JsonException or KeyNotFoundException
             or InvalidOperationException or ArgumentException)

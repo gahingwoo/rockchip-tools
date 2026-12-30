@@ -61,6 +61,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         InfFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF"),
         DriverStore = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
             "System32", "DriverStore", "FileRepository"),
+        SystemDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)),
         AcpiTable = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "acpitabl.dat"),
         ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         Arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64",
@@ -338,6 +339,20 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Task.Run(() => _updates.InstallAsync(versions, progress, ct));
 
     public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.Run(_other.Get, ct);
+
+    public Task PrepareOtherBoardAsync(string change, CancellationToken ct = default) =>
+        !Control.IsOpen(RemoteControl.AnyRk3588) ? throw new UpdateException("closed") : Task.Run(async () =>
+        {
+            await _other.PrepareAsync(change, ct).ConfigureAwait(false);
+            // After the restart the window opens once by itself, to go on.
+            if (change != "signing" || _layout is null) return;
+            try
+            {
+                using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce");
+                run.SetValue("Rockchip Tools", $"\"{_layout.Starter}\"");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }, ct);
 
     public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Control.IsOpen(RemoteControl.AnyRk3588) ? Task.Run(() => _other.SetUpAsync(table, progress, ct)) : throw new UpdateException("closed");

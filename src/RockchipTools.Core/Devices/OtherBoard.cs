@@ -37,7 +37,13 @@ public enum PartState { Missing, NoDriver, Works, Failed, Foreign }
 
 // FromTable: the GPU or the decoder comes from the table of the driver package.
 // Last: SetupNote's change; Waits: with the next restart.
-public sealed record OtherBoardStatus(string Name, PartState Gpu, PartState Video, bool FromTable, string? Last, bool Waits);
+public sealed record OtherBoardStatus(string Name, PartState Gpu, PartState Video, bool FromTable, string? Last, bool Waits)
+{
+    // What the driver package would refuse, so that it is put right first.
+    public bool SecureBoot { get; init; }
+    public bool TestSigningOff { get; init; }
+    public bool Hibernation { get; init; }
+}
 
 // An RK3588 board that is none of ours: what is there, and the driver package's
 // install.cmd with or without the GPU table. All checks are the package's own.
@@ -53,7 +59,10 @@ public sealed class OtherBoard(Machine machine, AppLayout? layout, IDeviceNodes 
         var video = Present("RKCP0381", "RKCP0981");
         var note = layout is null ? null : new SetupNote(layout).Read(SetupNote.BootOf(machine.LocalMachine));
         return new OtherBoardStatus(machine.FullName, StateOf(gpu, "maliwddm"), StateOf(video, "vdpu383"),
-            gpu.Concat(video).Any(d => d.Id.EndsWith(@"\9", StringComparison.Ordinal)), note?.Change, note?.Waits ?? false);
+            gpu.Concat(video).Any(d => d.Id.EndsWith(@"\9", StringComparison.Ordinal)), note?.Change, note?.Waits ?? false)
+        {
+            SecureBoot = machine.SecureBoot, TestSigningOff = !machine.TestSigning, Hibernation = machine.Hibernation,
+        };
     }
 
     private List<(string Id, DeviceNode Node)> Present(params string[] hardware) => hardware
@@ -74,6 +83,14 @@ public sealed class OtherBoard(Machine machine, AppLayout? layout, IDeviceNodes 
         return all.Contains(PartState.Failed) ? PartState.Failed : all.Contains(PartState.NoDriver) ? PartState.NoDriver : all[0];
     }
 
+    // change: "signing" or "hibernation" (UpdateInstaller.PrepareAsync).
+    public async Task PrepareAsync(string change, CancellationToken ct)
+    {
+        Check();
+        await using var client = new HelperClient(await helper.StartAsync(ct).ConfigureAwait(false));
+        if (await client.PrepareAsync(change).ConfigureAwait(false) is string code) throw new UpdateException(code);
+    }
+
     // table: the firmware has no GPU, so the package's table brings it. The
     // released package, or one on this disk that is as new.
     public async Task<UpdateOutcome> SetUpAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct)
@@ -82,7 +99,7 @@ public sealed class OtherBoard(Machine machine, AppLayout? layout, IDeviceNodes 
         var way = table ? DriverWay.Table : DriverWay.Plain;
         progress?.Report(new UpdateProgress(Products.Drivers, "check", null, true));
         var (version, error) = await updates.NewestDriversAsync(ct).ConfigureAwait(false);
-        var here = Folders.Where(f => LocalPackage.InterfaceOf(f) >= 1).Select(f => LocalPackage.VersionOf(f, Boards.OtherRk3588)).OfType<ReleaseVersion>().Max();
+        var here = Folders.Where(f => !table || LocalPackage.HasTable(f)).Select(f => LocalPackage.VersionOf(f, Boards.OtherRk3588)).OfType<ReleaseVersion>().Max();
         if (here is not null && (version is null || here.CompareTo(version) >= 0))
         {
             var outcome = await FromDiskAsync(way, progress, ct).ConfigureAwait(false);

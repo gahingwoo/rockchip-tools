@@ -160,7 +160,7 @@ internal sealed class Rig : IDisposable
             TakesOtherRk3576 = other,
             LocalMachine = Registry, CurrentUser = User, InfFolder = Path.Combine(Root, "INF"),
             DriverStore = Path.Combine(Root, "store"),
-            ProgramFiles = programFiles, Arch = "arm64", AppVersion = appVersion, AcpiTable = AcpiTable,
+            ProgramFiles = programFiles, Arch = "arm64", AppVersion = appVersion, AcpiTable = AcpiTable, SystemDrive = Root,
         };
         Machine = Read(() => AnyRk3576);
         var tool = Path.Combine(Root, "rockchip-firmware-update.exe");
@@ -227,6 +227,7 @@ internal sealed class Rig : IDisposable
             ("manifest.json", Encoding.ASCII.GetBytes($"{{\"version\":\"{version}\",{(knows > 0 ? $"\"interface\":{knows}," : "")}\"drivers\":[" + string.Join(',',
                 drivers.Select(d => $"{{\"dir\":\"{d.Dir}\",\"what\":\"What {d.Dir}\",\"infs\":[\"{d.Dir}.inf\"]}}")) + "]}")),
         };
+        if (board == "rk3588" && knows >= 0) files.Add((DriverPackage.Table, "SSDT"u8.ToArray()));
         files.AddRange(drivers.Select(d => ($"drivers/{d.Dir}/{d.Dir}.inf", d.Inf)));
         files.Add(("SHA256SUMS.txt", Encoding.ASCII.GetBytes(string.Concat(files.Select(f => $"{Sha(f.Item2)}  {f.Item1}\n")))));
         return Zip("rockchip-drivers", files);

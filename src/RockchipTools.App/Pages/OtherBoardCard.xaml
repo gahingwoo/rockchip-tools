@@ -37,6 +37,8 @@
                         Visibility="{x:Bind ViewModel.NeedsRestart, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
                 <Button AutomationProperties.AutomationId="OtherBoardSetUp" Content="{x:Bind ViewModel.SetUpText, Mode=OneWay}" MinHeight="36" Click="OnSetUpClick" Style="{ThemeResource AccentButtonStyle}"
                         Visibility="{x:Bind ViewModel.CanSetUp, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+                <Button AutomationProperties.AutomationId="OtherBoardPrepare" Content="{x:Bind ViewModel.PrepareText, Mode=OneWay}" MinHeight="36" Click="OnPrepareClick" Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{x:Bind ViewModel.CanPrepare, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
                 <Button x:Name="RemoveButton" AutomationProperties.AutomationId="OtherBoardRemove" MinHeight="36" Click="OnRemoveClick"
                         Visibility="{x:Bind ViewModel.CanRemove, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
             </StackPanel>

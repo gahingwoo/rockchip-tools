@@ -153,7 +153,8 @@ public sealed class UpdateService(
         {
             for (var i = 0; i < items.Count; i++)
             {
-                if (items[i].Status == UpdateStatus.Available && items[i].Id != Products.Charsiu)
+                if ((items[i].Status == UpdateStatus.Available && items[i].Id != Products.Charsiu) ||
+                    (items[i].Status == UpdateStatus.NotInstalled && items[i].Id == Products.Drivers))
                     items[i] = items[i] with { Status = UpdateStatus.Manual, Note = items[i].Note ?? "needs_setup" };
             }
         }
@@ -209,6 +210,10 @@ public sealed class UpdateService(
             if (package == NothingForBoard) (note, offer) = ("no_board_in_package", null);
             else if (package is not null) diff = DriverComparison.Compare(package, installed);
         }
+        // Nothing of ours is there: not an update but the first installation. On
+        // the overview when that is open and something has to be switched first.
+        var first = diff is not null && IsFirst(diff);
+        if (first && Control().IsOpen(RemoteControl.AnyRk3588) && (machine.SecureBoot || !machine.TestSigning)) note = "setup_first";
         // The offered package, all of it, is what is installed: nothing to say.
         var withdrawn = note is not null || (diff is { Count: > 0 } && diff.All(d => d.State == DriverChange.Same))
             ? null : await WithdrawnDriversAsync(installed, mayAsk, ct).ConfigureAwait(false);
@@ -233,6 +238,8 @@ public sealed class UpdateService(
             var status = note is not null || _catalog is null ? UpdateStatus.Unknown
                 : offer is null ? NoOffer(Products.Drivers)
                 : part is null ? UpdateStatus.Unknown
+                : first && id == Products.Drivers ? UpdateStatus.NotInstalled
+                : first && part.All(d => d.Installed is null) ? UpdateStatus.NotInstalled
                 : changes > 0 ? UpdateStatus.Available
                 : waiting ? UpdateStatus.RestartPending
                 : UpdateStatus.UpToDate;
@@ -269,9 +276,13 @@ public sealed class UpdateService(
     }
 
     // On other RK3588 boards the package leaves out what already has a driver
-    // of somebody else, so a missing one says nothing there.
-    private bool IsChange(DriverDifference d) =>
-        d.State == DriverChange.Newer || (d.State == DriverChange.Missing && machine.DriverBoard != Boards.OtherRk3588);
+    // of somebody else, so a missing one says nothing there. Before the first
+    // installation all of them are missing, and that does.
+    private bool IsChange(DriverDifference d) => d.State == DriverChange.Newer ||
+        (d.State == DriverChange.Missing && (machine.DriverBoard != Boards.OtherRk3588 || machine.WaitsForFirstDrivers));
+
+    private bool IsFirst(IReadOnlyList<DriverDifference> diff) => machine.WaitsForFirstDrivers &&
+        diff.Any(d => d.State == DriverChange.Missing && d.Package.Dir.Equals("maliwddm", StringComparison.OrdinalIgnoreCase));
 
     // Packages from before the list of OtherRk3576 are still the released ones.
     private static readonly DriverPackage NothingForBoard = new("", []);
@@ -284,7 +295,7 @@ public sealed class UpdateService(
             if (!machine.IsOtherRk3588) throw new UpdateException("unknown_board");
             if (way == DriverWay.Remove) return;
             var p = await PackageAsync(offer, machine.Drivers(), true, ct).ConfigureAwait(false) ?? throw new UpdateException("offline");
-            if (p.Interface is null or 0) throw new UpdateException("package_old", offer.Version.ToString());
+            if (way == DriverWay.Table && p.HasTable != true) throw new UpdateException("package_old", offer.Version.ToString());
             return;
         }
         if (machine.DriverBoard is null) throw new UpdateException("unknown_board");
@@ -303,7 +314,7 @@ public sealed class UpdateService(
         var have = installed.Select(i => i.Sha256).ToHashSet();
         if (store.ReadPackage(key) is { Drivers.Count: 0 } && board == Boards.OtherRk3576) return NothingForBoard;
         if (store.ReadPackage(key) is DriverPackage known && known.Drivers.All(d => d.Ver is not null || have.Contains(d.Sha256)) &&
-            (known.Interface is not null || !machine.IsOtherRk3588))
+            (known.HasTable is not null || !machine.IsOtherRk3588))
             return known;
         if (!mayAsk) return null;
         foreach (var b in Bases)

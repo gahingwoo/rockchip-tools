@@ -173,7 +173,8 @@ public sealed class UpdatesViewModel : ViewModelBase
     private string FailureText(UpdateOutcome o)
     {
         var text = $"{NameOf(o.Id)}: {ErrorText(o.Error!)}";
-        return o.Undone ? text + " " + _texts.Get("ResultUndone") : text;
+        if (o.Undone) text += " " + _texts.Get("ResultUndone");
+        return o.Reason is string why ? text + "\n" + why : text;
     }
 
     private void ShowProgress(UpdateProgress p)
@@ -223,7 +224,7 @@ public sealed class UpdatesViewModel : ViewModelBase
         var closed = installs ? _backend.Control.ClosedUpdate(i.Id) : null;
         if (closed is not null) note = $"{string.Format(_texts.Get("Closed"), closed.In(_language)).Trim()}\n{note}".Trim();
         return new UpdateRow(i.Id, NameOf(i.Id), i.Installed ?? "-", i.Available ?? "-", state, note, installs,
-            _texts.Get(i.Status == UpdateStatus.NotInstalled ? "Install" : "Update"),
+            _texts.Get(i.Status != UpdateStatus.NotInstalled ? "Update" : i.Id == Products.Drivers ? "SetUp" : "Install"),
             Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null,
             _texts.Get(i.HasNewer ? "LinkNew" : "LinkNotes")) { IsOpen = closed is null && IsIdle };
     }

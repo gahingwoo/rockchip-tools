@@ -11,7 +11,8 @@ namespace RockchipTools.Core.Update;
 // list or from GitHub, and nothing the window says can change it.
 //   window: list {manifest, signature} | install {id, version, way} | cancel | bye |
 //           end (of the file) | fix {id, language} | ssh {change, key} |
-//           repair {way} (the driver package on this disk) | devices {change, ids}
+//           repair {way} (the driver package on this disk) | devices {change, ids} |
+//           prepare {change} (test signing or hibernation, for a board of others)
 //   helper: send | step {step, percent, cancel} | done {restart} |
 //           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
@@ -40,6 +41,7 @@ public sealed class HelperServer(
             if (what == "list") ReadList(m);
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "", Way(m)).ConfigureAwait(false);
             else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct, Way(m))).ConfigureAwait(false);
+            else if (what == "prepare") await PrepareAsync(Text(m, "change") ?? "").ConfigureAwait(false);
             else if (what == "devices") await DevicesAsync(m).ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
@@ -76,6 +78,14 @@ public sealed class HelperServer(
             installer.Log("devices: " + e.Message);
             answer = "change_failed";
         }
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+    }
+
+    // Answers "ok" or a code. The installer knows the two changes there are.
+    private async Task PrepareAsync(string change)
+    {
+        var answer = await installer.PrepareAsync(change).ConfigureAwait(false) ?? "ok";
         try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }

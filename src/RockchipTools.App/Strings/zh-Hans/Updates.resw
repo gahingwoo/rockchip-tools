@@ -307,7 +307,7 @@
   <data name="Note_setup_first" xml:space="preserve"><value>请先在“概览”页设置这块板子。</value></data>
   <data name="Step_remove" xml:space="preserve"><value>正在移除</value></data>
   <data name="Error_closed" xml:space="preserve"><value>暂时停用。</value></data>
-  <data name="Error_package_old" xml:space="preserve"><value>需要 0.9.5 或更新的驱动包，它还没有发布。</value></data>
+  <data name="Error_package_old" xml:space="preserve"><value>需要 0.9.4 或更新的驱动包。请检查更新后重试。</value></data>
   <data name="Error_remove_failed" xml:space="preserve"><value>没有全部移除。请重启 Windows 再试一次。</value></data>
   <data name="Error_pkg_no_record" xml:space="preserve"><value>Windows 里没有这次安装的记录，所以没有移除任何东西。</value></data>
   <data name="Error_pkg_restart" xml:space="preserve"><value>测试签名在重启后生效。请重启 Windows 再试一次。</value></data>
@@ -325,4 +325,5 @@
   <data name="Error_pkg_table_not_needed" xml:space="preserve"><value>固件里已经有显卡，不需要这张表。请重启 Windows 再看。</value></data>
   <data name="Error_pkg_clock" xml:space="preserve"><value>时钟不对，也无法自动校准。请在 Windows 里设好日期和时间再试。</value></data>
   <data name="Error_pkg_gpu_firmware" xml:space="preserve"><value>显卡的固件文件下载不了。请连接网络后重试。</value></data>
+  <data name="SetUp" xml:space="preserve"><value>开始设置</value></data>
 </root>
