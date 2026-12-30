@@ -44,18 +44,23 @@ Open, it has one button:
 
 | The firmware has | The helper runs |
 | --- | --- |
-| no GPU | `install.cmd /online rk3588 /gputable /window` |
-| a GPU without a driver | `install.cmd /online rk3588 /window` |
-| "Take it out again" | `install.cmd /uninstall rk3588 /window` |
-| an update of the drivers | `install.cmd /online rk3588 /keep /window` |
+| no GPU | `install.cmd /online rk3588 /gputable /yes` |
+| a GPU without a driver | `install.cmd /online rk3588` |
+| "Take it out again" | `install.cmd /uninstall rk3588` |
 
-Every check is the package's own: the chip, the registers, an `acpitabl.dat` of
-somebody else, Secure Boot. The program reads the one line for programs at the end
-(`PackageResult`) and has a text for each code. `"interface": 1` in `manifest.json` says that a
-package knows `/window` and `/keep`; without it (before 0.9.5) nothing is downloaded
-and the card says so. A package on the disk that is at least as new as the
-released one goes first. A first setup that fails is taken back with
-`/uninstall`. An update keeps the GPU table that is there and never brings one.
+Before that the card shows, one at a time, what the package would refuse: Secure Boot (it
+says where in the firmware), test signing off (`bcdedit`, then a restart, after which
+`RunOnce` opens the window) and, for the table, hibernation (`powercfg /h off`).
+Every check is the package's own all the same: the chip, the registers, an
+`acpitabl.dat` of somebody else. What it refuses is shown in its own words.
+The table is in packages since 0.9.4. A package on the disk that is at least as new as
+the released one goes first. A first setup that fails is taken back with `/uninstall`.
+An update keeps the GPU table that is there and never brings one.
+
+A package with `"interface": 1` in `manifest.json` knows `/window` and `/keep` and ends with a
+line for programs (`PackageResult`), so its refusals have texts in both languages.
+
+The Updates page offers "Set up" when the firmware has the GPU and nothing drives it yet.
 
 `state\other-board.json` holds what was done and the number of the Windows start it
 was done in, so the card can say "restart". Taking out works also while the
