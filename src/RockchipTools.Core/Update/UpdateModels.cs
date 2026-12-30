@@ -51,10 +51,8 @@ public sealed record UpdateProgress(string Id, string Step, int? Percent, bool C
 
 public sealed record UpdateOutcome(string Id, string? Error, bool Undone)
 {
-    // For Error package_refused: why, in the words of the package. Else for the log.
-    public string? Detail { get; init; }
-
-    public string? Reason => Error == "package_refused" && Detail is { Length: > 0 } d && !d.StartsWith("install.cmd:", StringComparison.Ordinal) ? d : null;
+    // For package_refused: why, in the words of the package.
+    public string? Reason { get; init; }
 }
 
 public sealed record UpdateResult(IReadOnlyList<UpdateOutcome> Items, bool RestartWindows, bool RestartApp);

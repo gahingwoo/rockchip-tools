@@ -69,7 +69,11 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
                             m.TryGetProperty("restart", out var r) && r.ValueKind == JsonValueKind.True);
                     case "failed":
                         return (new UpdateOutcome(id, Text(m, "code") ?? "internal",
-                            m.TryGetProperty("undone", out var u) && u.ValueKind == JsonValueKind.True) { Detail = Text(m, "detail") }, false);
+                            m.TryGetProperty("undone", out var u) && u.ValueKind == JsonValueKind.True) 
+                            {
+                                Reason = Text(m, "code") == "package_refused" && Text(m, "detail") is { Length: > 0 } d &&
+                                    !d.StartsWith("install.cmd:", StringComparison.Ordinal) ? d : null,
+                            }, false);
                 }
             }
         }
