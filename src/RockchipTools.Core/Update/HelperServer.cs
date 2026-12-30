@@ -43,7 +43,7 @@ public sealed class HelperServer(
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "", Way(m)).ConfigureAwait(false);
             else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct, Way(m))).ConfigureAwait(false);
             else if (what == "prepare") await PrepareAsync(Text(m, "change") ?? "").ConfigureAwait(false);
-            else if (what == "vulkan") await AnswerAsync(Text(m, "change") is "on" or "off" and var v && vulkan is not null ? vulkan.Set(v == "on") : "not_allowed").ConfigureAwait(false);
+            else if (what == "vulkan") await AnswerAsync(Text(m, "change") is ("on" or "off") and var v && vulkan is not null ? vulkan.Set(v == "on") : "not_allowed").ConfigureAwait(false);
             else if (what == "devices") await DevicesAsync(m).ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
