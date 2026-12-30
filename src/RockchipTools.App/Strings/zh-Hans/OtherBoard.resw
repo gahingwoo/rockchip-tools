@@ -23,7 +23,7 @@
   <data name="Text_Foreign" xml:space="preserve"><value>显卡已经在用别人的驱动，所以这里不做任何改动。</value></data>
   <data name="Text_WaitsSetUp" xml:space="preserve"><value>已经装好，下次重启后生效。</value></data>
   <data name="Text_WaitsRemoved" xml:space="preserve"><value>已经移除。请现在重启 Windows 来完成。</value></data>
-  <data name="Text_WaitsSigning" xml:space="preserve"><value>测试签名从下次启动起生效。请重启，然后再点一次“开始设置”。</value></data>
+  <data name="Text_WaitsSigning" xml:space="preserve"><value>测试签名从下次启动起生效。请重启；之后这个窗口会再次打开，接着往下做。</value></data>
   <data name="Closed" xml:space="preserve"><value>暂时停用。{0}</value></data>
   <data name="BackTable" xml:space="preserve"><value>如果之后 Windows 没有画面：反复断电再开机，直到出现“自动修复”，在它的命令提示符里删除 Windows\System32\acpitabl.dat。</value></data>
   <data name="BackDrivers" xml:space="preserve"><value>如果之后一直黑屏，恢复的办法在这个页面里。开始之前，请先在另一台设备上打开它。</value></data>
