@@ -28,4 +28,12 @@
   <data name="LicenseHeader.Text" xml:space="preserve"><value>许可证</value></data>
   <data name="License.Text" xml:space="preserve"><value>自由软件，按 GNU 通用公共许可证第 2 版发布，不提供任何担保。它不是瑞芯微的产品。</value></data>
   <data name="LicensesLink.Content" xml:space="preserve"><value>所用组件的许可证</value></data>
+  <data name="Vulkan.Header" xml:space="preserve"><value>Vulkan</value></data>
+  <data name="Vulkan.OnContent" xml:space="preserve"><value>开</value></data>
+  <data name="Vulkan.OffContent" xml:space="preserve"><value>关</value></data>
+  <data name="VulkanText.Text" xml:space="preserve"><value>给用 Vulkan 绘图或计算的程序。默认关闭，供试用。</value></data>
+  <data name="VulkanRuntime.Text" xml:space="preserve"><value>Windows 里没有 Vulkan 运行库。没有自带它的程序需要安装。</value></data>
+  <data name="VulkanRuntimeLink.Content" xml:space="preserve"><value>下载 ARM64 版 Vulkan 运行库（LunarG）</value></data>
+  <data name="VulkanNote.Message" xml:space="preserve"><value>重启 Windows 后生效。</value></data>
+  <data name="RestartWindows.Content" xml:space="preserve"><value>重启 Windows</value></data>
 </root>

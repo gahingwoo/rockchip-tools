@@ -41,11 +41,9 @@
   <data name="AskRemoveTitle" xml:space="preserve"><value>Take it out again?</value></data>
   <data name="AskTable" xml:space="preserve"><value>The GPU runs at 297 MHz: the desktop at 60 frames a second, 3D at about half speed.
 Nothing measures the temperature of the GPU, and nothing stops the chip when it gets too hot. Fit a heatsink.
-Hibernation and fast startup are turned off and have to stay off.
-Test signing is turned on if it is off. Windows then shows "Test Mode" on the desktop.
+Hibernation and fast startup have to stay off.
 About 75 MB are downloaded. Windows asks for administrator rights. It starts with the next restart.</value></data>
-  <data name="AskDrivers" xml:space="preserve"><value>Test signing is turned on if it is off. Windows then shows "Test Mode" on the desktop.
-Fit a heatsink: with these drivers the chip works harder.
+  <data name="AskDrivers" xml:space="preserve"><value>Fit a heatsink: with these drivers the chip works harder.
 About 75 MB are downloaded. Windows asks for administrator rights. It starts with the next restart.</value></data>
   <data name="AskRemove" xml:space="preserve"><value>The graphics driver goes away under the running desktop. Save your work first and restart as soon as it is done.
 The USB 2.0 ports may stop working. Keep the keyboard and the mouse on a USB 3 port.

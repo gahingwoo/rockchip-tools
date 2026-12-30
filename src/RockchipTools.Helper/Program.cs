@@ -135,7 +135,7 @@ internal static class Program
         var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest,
             new WifiFix(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), Windows),
             new SshScript(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), Windows),
-            Changer(layout, machine, runner, installer.Log));
+            Changer(layout, machine, runner, installer.Log), new VulkanSwitch(machine));
         await server.RunAsync();
         return 0;
     }

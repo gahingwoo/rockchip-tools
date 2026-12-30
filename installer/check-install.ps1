@@ -133,6 +133,14 @@ function Test-OtherBoardCard([string]$lang) {
     $p.Refresh()
     if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed during the made-up setup' }
     Stop-Window $p
+    $p = Start-Window @('--demo', '--other', 'works', '--page', 'About', '--lang', $lang) 6
+    $t = Find-Ui $p $UI::AutomationIdProperty 'VulkanToggle'
+    if (-not $t) { throw 'no Vulkan switch' }
+    $t.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Start-Sleep -Seconds 2
+    Save-Picture $p "Vulkan-$lang"
+    Assert-Inside $p "Vulkan $lang"
+    Stop-Window $p
 }
 # Nothing sticks out of the window on the left or the right.
 function Assert-Inside($p, [string]$name) {

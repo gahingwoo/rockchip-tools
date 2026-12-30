@@ -28,6 +28,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly LastView _last;
     private readonly DriverService _devices;
     private readonly OtherBoard _other;
+    private readonly VulkanSwitch _vulkan;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -49,6 +50,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
+        _vulkan = new VulkanSwitch(_machine, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "vulkan-1.dll"));
         _other = new OtherBoard(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
@@ -337,6 +339,14 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<UpdateResult> InstallUpdatesAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Task.Run(() => _updates.InstallAsync(versions, progress, ct));
+
+    public Task<VulkanState?> GetVulkanAsync(CancellationToken ct = default) => Task.Run(_vulkan.Get, ct);
+
+    public Task SetVulkanAsync(bool on, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
+        if (await client.VulkanAsync(on).ConfigureAwait(false) is string code) throw new UpdateException(code);
+    }, ct);
 
     public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.Run(_other.Get, ct);
 

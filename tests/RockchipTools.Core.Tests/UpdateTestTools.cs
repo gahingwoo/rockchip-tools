@@ -98,7 +98,7 @@ internal sealed class FakeHelperStarter(Rig rig) : IHelperStarter
         var window = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var helper = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         await Task.WhenAll(window.WaitForConnectionAsync(ct), helper.ConnectAsync(ct));
-        Server = new HelperServer(helper, rig.Installer, new CatalogLoader(new UpdateHttp(rig.HelperNet), []), rig.Keys, rig.Wifi, null, rig.Devices).RunAsync();
+        Server = new HelperServer(helper, rig.Installer, new CatalogLoader(new UpdateHttp(rig.HelperNet), []), rig.Keys, rig.Wifi, null, rig.Devices, new VulkanSwitch(rig.HelperMachine)).RunAsync();
         return window;
     }
 }

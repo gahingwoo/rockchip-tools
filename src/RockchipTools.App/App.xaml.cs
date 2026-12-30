@@ -22,6 +22,7 @@ public partial class App : Application
         if (DemoBoard() is not OtherBoardStatus other) return b;
         // Such a board, with nothing else to say above the card.
         b.OtherBoard = other;
+        b.Vulkan = new VulkanState(false, false);
         b.Overview = b.Overview with { Board = new BoardInfo("other", "ROCK 5B", "RK3588"), Firmware = new FirmwareInfo("v1.1", "2026-11-02"), Windows = new WindowsInfo(26200, "Professional") };
         b.Control = b.Control with { Notice = null };
         b.WifiCheck = null;

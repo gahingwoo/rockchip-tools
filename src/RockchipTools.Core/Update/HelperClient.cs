@@ -101,6 +101,10 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
     public async Task<string?> PrepareAsync(string change) =>
         await AskAsync(new JsonObject { ["do"] = "prepare", ["change"] = change }).ConfigureAwait(false) switch { "ok" => null, null => "helper_gone", var code => code };
 
+    // Null when it was done, else a code.
+    public async Task<string?> VulkanAsync(bool on) =>
+        await AskAsync(new JsonObject { ["do"] = "vulkan", ["change"] = on ? "on" : "off" }).ConfigureAwait(false) switch { "ok" => null, null => "helper_gone", var code => code };
+
     private async Task<string?> AskAsync(JsonObject question)
     {
         try

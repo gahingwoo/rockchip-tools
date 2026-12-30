@@ -41,11 +41,9 @@
   <data name="AskRemoveTitle" xml:space="preserve"><value>移除？</value></data>
   <data name="AskTable" xml:space="preserve"><value>显卡运行在 297 MHz：桌面 60 帧，3D 大约是一半的速度。
 显卡的温度没有测量，芯片过热时也不会自动停下。请装上散热片。
-休眠和快速启动会被关闭，以后也要保持关闭。
-如果测试签名没有打开，会把它打开。之后桌面上会显示“测试模式”。
+休眠和快速启动要保持关闭。
 要下载大约 75 MB。Windows 会要求管理员权限。下次重启后生效。</value></data>
-  <data name="AskDrivers" xml:space="preserve"><value>如果测试签名没有打开，会把它打开。之后桌面上会显示“测试模式”。
-请装上散热片：有了这些驱动，芯片的负担更重。
+  <data name="AskDrivers" xml:space="preserve"><value>请装上散热片：有了这些驱动，芯片的负担更重。
 要下载大约 75 MB。Windows 会要求管理员权限。下次重启后生效。</value></data>
   <data name="AskRemove" xml:space="preserve"><value>显卡驱动会在桌面运行时移除。请先保存好工作，完成后马上重启。
 USB 2.0 口可能会停止工作。请把键盘和鼠标插在 USB 3 口上。
