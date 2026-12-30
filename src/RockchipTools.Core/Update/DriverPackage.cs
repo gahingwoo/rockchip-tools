@@ -64,6 +64,13 @@ public sealed record PackageDriver(string Dir, string What, string Inf, string S
 // on the server.
 public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> Drivers)
 {
+    // "interface" of its manifest.json: 1 knows /window and /keep. 0: a package
+    // from before. Null: written down before this was read.
+    public int? Interface { get; init; }
+
+    internal static int InterfaceOf(JsonElement manifest) =>
+        manifest.TryGetProperty("interface", out var v) && v.TryGetInt32OrNull() is int n ? n : 0;
+
     private const int MaxEntry = 4 << 20;
 
     // needVer says for which INF hashes the version is wanted: one more small
@@ -100,7 +107,7 @@ public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> 
                         needVer(sha) ? DriverVer.FromInf(Entry($"drivers/{dir}/{inf}")) : null));
                 }
             }
-            return new DriverPackage(version, list);
+            return new DriverPackage(version, list) { Interface = InterfaceOf(doc.RootElement) };
         }
         catch (Exception e) when (e is InvalidDataException or JsonException or KeyNotFoundException
             or InvalidOperationException or ArgumentException)

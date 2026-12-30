@@ -24,7 +24,8 @@ reads it at the next start of Windows.
     reg add "HKLM\SOFTWARE\Rockchip Tools\Features" /v graphics-guard /t REG_DWORD /d 1 /f
 
 `other-rk3576`, drivers for other RK3576 boards ([updates.md](updates.md#what-is-updated-and-from-where)),
-is opened the same way. This page's functions work there too once it is open.
+is opened the same way. This page's functions work there too once it is open. So is
+`other-rk3588`, the setup of other RK3588 boards ([updates.md](updates.md#an-rk3588-board-of-others)).
 
 In a Windows that is not running, from WinPE, after `offline-install.cmd`:
 

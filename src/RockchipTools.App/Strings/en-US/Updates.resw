@@ -304,4 +304,25 @@
   <data name="Error_bad_device" xml:space="preserve"><value>This device is not there any more. Nothing was changed.</value></data>
   <data name="Error_not_allowed" xml:space="preserve"><value>Windows needs this device, so it cannot be changed here.</value></data>
   <data name="Error_change_failed" xml:space="preserve"><value>Windows did not take the change. Collect diagnostics on the Help page.</value></data>
+  <data name="Note_setup_first" xml:space="preserve"><value>Set this board up on the Overview page first.</value></data>
+  <data name="Step_remove" xml:space="preserve"><value>taking it out</value></data>
+  <data name="Error_closed" xml:space="preserve"><value>This is turned off for now.</value></data>
+  <data name="Error_package_old" xml:space="preserve"><value>This needs driver package 0.9.5 or later, which is not out yet.</value></data>
+  <data name="Error_remove_failed" xml:space="preserve"><value>Not everything could be taken out. Restart Windows and try again.</value></data>
+  <data name="Error_pkg_no_record" xml:space="preserve"><value>Windows has no record of this installation, so nothing was taken out.</value></data>
+  <data name="Error_pkg_restart" xml:space="preserve"><value>Test signing is on after a restart. Restart Windows and try again.</value></data>
+  <data name="Error_pkg_wrong_chip" xml:space="preserve"><value>This computer has no RK3588. Nothing was changed.</value></data>
+  <data name="Error_pkg_chip_unsure" xml:space="preserve"><value>It is not certain that this chip is an RK3588 with all its cores. Nothing was changed.</value></data>
+  <data name="Error_pkg_windows_old" xml:space="preserve"><value>This needs Windows 11. Nothing was changed.</value></data>
+  <data name="Error_pkg_secure_boot" xml:space="preserve"><value>Secure Boot is on. Turn it off in the firmware settings and try again. Nothing was changed.</value></data>
+  <data name="Error_pkg_test_signing" xml:space="preserve"><value>Test signing could not be turned on. No driver was installed.</value></data>
+  <data name="Error_pkg_no_gpu" xml:space="preserve"><value>The firmware has no GPU, so there is nothing for this driver. Set this board up on the Overview page.</value></data>
+  <data name="Error_pkg_other_gpu_driver" xml:space="preserve"><value>The GPU already has a driver of somebody else. Nothing was changed.</value></data>
+  <data name="Error_pkg_other_table" xml:space="preserve"><value>There is an acpitabl.dat in Windows that is not ours. It stays, and nothing was changed.</value></data>
+  <data name="Error_pkg_registers_used" xml:space="preserve"><value>Another device already uses the registers of the GPU, so the table does not fit this firmware. Nothing was changed.</value></data>
+  <data name="Error_pkg_registers_unknown" xml:space="preserve"><value>Windows does not say which device uses which registers, so the table is not safe here. Nothing was changed.</value></data>
+  <data name="Error_pkg_hibernation" xml:space="preserve"><value>Hibernation could not be turned off. No driver was installed.</value></data>
+  <data name="Error_pkg_table_not_needed" xml:space="preserve"><value>The firmware has a GPU by now, so the table is not needed. Restart Windows and look again.</value></data>
+  <data name="Error_pkg_clock" xml:space="preserve"><value>The clock is wrong and could not be set. Set date and time in Windows and try again.</value></data>
+  <data name="Error_pkg_gpu_firmware" xml:space="preserve"><value>The firmware file of the GPU could not be downloaded. Connect to a network and try again.</value></data>
 </root>

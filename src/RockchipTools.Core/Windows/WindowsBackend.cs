@@ -27,6 +27,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly HelperStarter _helper;
     private readonly LastView _last;
     private readonly DriverService _devices;
+    private readonly OtherBoard _other;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -48,6 +49,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
+        _other = new OtherBoard(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
     // Without takesOtherRk3576 such a board is none of ours.
@@ -59,6 +61,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         InfFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF"),
         DriverStore = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
             "System32", "DriverStore", "FileRepository"),
+        AcpiTable = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "acpitabl.dat"),
         ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         Arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64",
         AppVersion = appVersion,
@@ -175,6 +178,11 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Section("Devices with these drivers");
         foreach (var d in _devices.Get().Devices)
             report.Append($"{d.Id} {d.State} {(d.Node?.Problem is > 0 and var p ? $"problem {p} " : "")}flags {d.Flags:x} {d.Inf} {d.Version} {d.Name}\n");
+        if (_other.Get() is OtherBoardStatus other)
+        {
+            Section("Board of others");
+            report.Append($"GPU {other.Gpu}, video {other.Video}, from the table {other.FromTable}, last {other.Last}, waits {other.Waits}, open {Control.IsOpen(RemoteControl.AnyRk3588)}, acpitabl.dat {File.Exists(_machine.AcpiTable)}\n");
+        }
         Section("Graphics guard");
         var g = GetGuard();
         report.Append($"open {g.Open}, good {g.State.Good}, acted {g.State.Acted}, off {g.State.Off}, fails {g.State.Fails}, crashes {g.State.Crashes}\n");
@@ -328,6 +336,15 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<UpdateResult> InstallUpdatesAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Task.Run(() => _updates.InstallAsync(versions, progress, ct));
+
+    public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.Run(_other.Get, ct);
+
+    public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        Control.IsOpen(RemoteControl.AnyRk3588) ? Task.Run(() => _other.SetUpAsync(table, progress, ct)) : throw new UpdateException("closed");
+
+    // Always: who set it up must get rid of it, also when that is closed by now.
+    public Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        Task.Run(() => _other.RemoveAsync(progress, ct));
 
     public Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default) => Task.Run(_devices.Get, ct);
 

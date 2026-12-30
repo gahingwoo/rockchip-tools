@@ -42,6 +42,19 @@ Then choose **More info**, **Run anyway**.
 Other RK3588 boards get the drivers of the chip, without firmware. On a
 computer that is no Rockchip board the program opens and shows what it can.
 
+## Another RK3588 board
+
+On an RK3588 or RK3588S board that is not in the table, the overview says whether its
+firmware has a GPU and a video decoder and whether they have a driver. **Set up**
+installs the drivers. When the firmware has no GPU, Windows gets it from a small
+table instead: no flashing, but slower than with our firmware and without the
+NPU. When that function is turned off, a link to the steps by hand stands there. **Take it
+out again** removes all of it. Both start with the next restart of Windows.
+
+If Windows shows no picture afterwards: switch the power off and on until
+Automatic Repair opens, and delete `Windows\System32\acpitabl.dat` in its command
+prompt.
+
 ## Updates
 
 **Check now** asks GitHub, **Update all** installs. The program shows what will

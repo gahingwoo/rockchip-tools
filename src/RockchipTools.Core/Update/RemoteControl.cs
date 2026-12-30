@@ -33,8 +33,10 @@ public sealed partial record RemoteControl(
     public const string GraphicsGuard = "graphics-guard";
     // Drivers for Boards.OtherRk3576.
     public const string AnyRk3576 = "other-rk3576";
-    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix, Ssh, DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576];
-    public static readonly string[] ClosedByDefault = [DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576];
+    // Setting up Boards.OtherRk3588 from the window, with the GPU table where it is needed.
+    public const string AnyRk3588 = "other-rk3588";
+    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix, Ssh, DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588];
+    public static readonly string[] ClosedByDefault = [DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588];
     private static readonly string[] KnownProducts = [Products.App, Products.Drivers, Products.Charsiu, Products.Firmware];
 
     private const int MaxEntries = 100;

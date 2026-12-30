@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Head" xml:space="preserve"><value>{0}, an RK3588 board</value></data>
+  <data name="LineGpu" xml:space="preserve"><value>GPU: {0}</value></data>
+  <data name="LineVideo" xml:space="preserve"><value>Video decoder: {0}</value></data>
+  <data name="Part_Missing" xml:space="preserve"><value>not in the firmware</value></data>
+  <data name="Part_NoDriver" xml:space="preserve"><value>there, without a driver</value></data>
+  <data name="Part_Works" xml:space="preserve"><value>works</value></data>
+  <data name="Part_Failed" xml:space="preserve"><value>did not start</value></data>
+  <data name="Part_Foreign" xml:space="preserve"><value>has a driver of somebody else</value></data>
+  <data name="TitleTable" xml:space="preserve"><value>Graphics and video without flashing</value></data>
+  <data name="TitleDrivers" xml:space="preserve"><value>Drivers for this board</value></data>
+  <data name="Text_LinkOnly" xml:space="preserve"><value>The GPU can work without new firmware. The page below shows how.</value></data>
+  <data name="Text_OfferTable" xml:space="preserve"><value>Windows gets the GPU and the video decoder from a small table, and the drivers for them. The desktop runs at 60 frames a second, 3D at about half speed, and the chip decodes films. There is no NPU this way.</value></data>
+  <data name="Text_OfferDrivers" xml:space="preserve"><value>The firmware has a GPU. The drivers for it, the video decoder, the NPU and the USB 2.0 ports are not all installed yet.</value></data>
+  <data name="Text_Works" xml:space="preserve"><value>The graphics driver works.</value></data>
+  <data name="Text_WorksTable" xml:space="preserve"><value>The graphics driver works, with the table. Do not turn on hibernation or fast startup.</value></data>
+  <data name="Text_NotStarted" xml:space="preserve"><value>The GPU did not start. Restart once more. If that does not help, take it out again, or save diagnostics on the Help page and tell us.</value></data>
+  <data name="Text_Foreign" xml:space="preserve"><value>The GPU already has a driver of somebody else, so nothing is changed here.</value></data>
+  <data name="Text_WaitsSetUp" xml:space="preserve"><value>Everything is in place and starts with the next restart.</value></data>
+  <data name="Text_WaitsRemoved" xml:space="preserve"><value>It is taken out. Restart Windows now to finish.</value></data>
+  <data name="Text_WaitsSigning" xml:space="preserve"><value>Test signing is on from the next start of Windows. Restart, then choose "Set up" again.</value></data>
+  <data name="Closed" xml:space="preserve"><value>Turned off for now. {0}</value></data>
+  <data name="BackTable" xml:space="preserve"><value>If Windows shows no picture afterwards: switch the power off and on until Automatic Repair opens, and delete Windows\System32\acpitabl.dat in its command prompt.</value></data>
+  <data name="BackDrivers" xml:space="preserve"><value>If the screen stays black afterwards, this page has the way back. Open it on another device before you begin.</value></data>
+  <data name="BackLink" xml:space="preserve"><value>If the screen stays black</value></data>
+  <data name="PageLink" xml:space="preserve"><value>Graphics without flashing: how it works</value></data>
+  <data name="FirmwareLink" xml:space="preserve"><value>The other way: our firmware for this board. Faster, and with the NPU on 15 boards</value></data>
+  <data name="SetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="SetUpAgain" xml:space="preserve"><value>Set up again</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>Install the drivers</value></data>
+  <data name="Remove" xml:space="preserve"><value>Take it out again</value></data>
+  <data name="Restart" xml:space="preserve"><value>Restart Windows</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="AskTableTitle" xml:space="preserve"><value>Set up graphics and video?</value></data>
+  <data name="AskDriversTitle" xml:space="preserve"><value>Install the drivers?</value></data>
+  <data name="AskRemoveTitle" xml:space="preserve"><value>Take it out again?</value></data>
+  <data name="AskTable" xml:space="preserve"><value>The GPU runs at 297 MHz: the desktop at 60 frames a second, 3D at about half speed.
+Nothing measures the temperature of the GPU, and nothing stops the chip when it gets too hot. Fit a heatsink.
+Hibernation and fast startup are turned off and have to stay off.
+Test signing is turned on if it is off. Windows then shows "Test Mode" on the desktop.
+About 75 MB are downloaded. Windows asks for administrator rights. It starts with the next restart.</value></data>
+  <data name="AskDrivers" xml:space="preserve"><value>Test signing is turned on if it is off. Windows then shows "Test Mode" on the desktop.
+Fit a heatsink: with these drivers the chip works harder.
+About 75 MB are downloaded. Windows asks for administrator rights. It starts with the next restart.</value></data>
+  <data name="AskRemove" xml:space="preserve"><value>The graphics driver goes away under the running desktop. Save your work first and restart as soon as it is done.
+The USB 2.0 ports may stop working. Keep the keyboard and the mouse on a USB 3 port.
+Test signing stays on.</value></data>
+</root>

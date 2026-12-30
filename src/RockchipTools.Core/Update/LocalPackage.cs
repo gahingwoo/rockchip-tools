@@ -29,6 +29,17 @@ public static class LocalPackage
         }
     }
 
+    // DriverPackage.Interface of the package there; 0 without one.
+    public static int InterfaceOf(string folder)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "manifest.json")));
+            return DriverPackage.InterfaceOf(doc.RootElement);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return 0; }
+    }
+
     // Every file of its list is there and has the right hash.
     public static bool IsWhole(string folder)
     {

@@ -136,12 +136,17 @@ internal sealed class Rig : IDisposable
     public bool AnyRk3576 { get; set; }
     public UpdateInstaller Installer { get; }
     public FakeHelperStarter Helper { get; }
+    // What install.cmd writes, and the ACPI table of this made-up Windows.
+    public string SetupRecord => Path.Combine(Root, "ProgramData", "rk3588", "installed.json");
+    public string AcpiTable => Path.Combine(Root, "acpitabl.dat");
+    public string AppVersion { get; }
     public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
 
     private readonly Dictionary<string, List<string>> _releases = [];
 
-    public Rig(string product = "JLCLab (LCKFB) TaishanPi 3M", string firmware = "rk3576-TaishanPi3M-0.6.3")
+    public Rig(string product = "JLCLab (LCKFB) TaishanPi 3M", string firmware = "rk3576-TaishanPi3M-0.6.3", string appVersion = "0.1.0")
     {
+        AppVersion = appVersion;
         HelperNet = Net;
         var programFiles = Path.Combine(Root, "Program Files");
         Layout = new AppLayout(Path.Combine(programFiles, AppLayout.FolderName));
@@ -155,7 +160,7 @@ internal sealed class Rig : IDisposable
             TakesOtherRk3576 = other,
             LocalMachine = Registry, CurrentUser = User, InfFolder = Path.Combine(Root, "INF"),
             DriverStore = Path.Combine(Root, "store"),
-            ProgramFiles = programFiles, Arch = "arm64", AppVersion = "0.1.0",
+            ProgramFiles = programFiles, Arch = "arm64", AppVersion = appVersion, AcpiTable = AcpiTable,
         };
         Machine = Read(() => AnyRk3576);
         var tool = Path.Combine(Root, "rockchip-firmware-update.exe");
@@ -165,6 +170,7 @@ internal sealed class Rig : IDisposable
         {
             FirmwareTool = tool, FollowUpFile = Path.Combine(Root, "expected.json"),
             SetupPackage = Path.Combine(Root, "ProgramData", "drivers"), IsAdmins = f => Admins(f),
+            SetupRecord = SetupRecord,
         };
         Helper = new FakeHelperStarter(this);
         foreach (var repo in Products.Repos(Machine.Board, true)) Publish(repo);
@@ -209,14 +215,16 @@ internal sealed class Rig : IDisposable
     // A driver package zip like the real one.
     public static byte[] DriverZip(string version, params (string Dir, byte[] Inf)[] drivers) => DriverZipFor("tspi3m", version, drivers);
 
-    public static byte[] DriverZipFor(string board, string version, params (string Dir, byte[] Inf)[] drivers)
+    public static byte[] DriverZipFor(string board, string version, params (string Dir, byte[] Inf)[] drivers) => DriverZipFor(board, version, 0, drivers);
+
+    public static byte[] DriverZipFor(string board, string version, int knows, params (string Dir, byte[] Inf)[] drivers)
     {
         var files = new List<(string, byte[])>
         {
             ("install.cmd", "x"u8.ToArray()),
             ($"boards/{board}.txt", Encoding.ASCII.GetBytes(string.Join('\n', drivers.Select(d => d.Dir)))),
             ($"boards/{board}-builds.txt", Encoding.ASCII.GetBytes(string.Join('\n', drivers.Select(d => d.Dir + "\t0\t99999").Append("old10\t0\t21999")))),
-            ("manifest.json", Encoding.ASCII.GetBytes($"{{\"version\":\"{version}\",\"drivers\":[" + string.Join(',',
+            ("manifest.json", Encoding.ASCII.GetBytes($"{{\"version\":\"{version}\",{(knows > 0 ? $"\"interface\":{knows}," : "")}\"drivers\":[" + string.Join(',',
                 drivers.Select(d => $"{{\"dir\":\"{d.Dir}\",\"what\":\"What {d.Dir}\",\"infs\":[\"{d.Dir}.inf\"]}}")) + "]}")),
         };
         files.AddRange(drivers.Select(d => ($"drivers/{d.Dir}/{d.Dir}.inf", d.Inf)));

@@ -190,6 +190,31 @@ public sealed class FakeBackend : IToolBackend
             versions.ContainsKey("drivers") && !ct.IsCancellationRequested, false);
     }
 
+    public OtherBoardStatus? OtherBoard { get; set; }
+    // The next setup or removal ends with this.
+    public UpdateOutcome? OtherBoardOutcome { get; set; }
+
+    public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.FromResult(OtherBoard);
+
+    public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        ChangeOtherAsync(table ? "table" : "plain", "install", progress);
+
+    public Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        ChangeOtherAsync("removed", "remove", progress);
+
+    private async Task<UpdateOutcome> ChangeOtherAsync(string change, string step, IProgress<UpdateProgress>? progress)
+    {
+        Enter("other board " + change);
+        for (var p = 0; p <= 100 && StepDelay > TimeSpan.Zero; p += 10)
+        {
+            progress?.Report(new UpdateProgress(Products.Drivers, p < 50 ? "download" : step, p, false));
+            await Task.Delay(StepDelay);
+        }
+        if (OtherBoardOutcome is { Error: not null } bad) return bad;
+        OtherBoard = OtherBoard! with { Last = change, Waits = true };
+        return new UpdateOutcome(Products.Drivers, null, false);
+    }
+
     private static DriverDevice Device(string id, string name, string? inf, string? version, uint flags = 0, uint problem = 0) =>
         new(id, name, inf, version, null, DeviceRules.Of(inf, null, id), flags, new DeviceNode(problem == 0, problem));
 

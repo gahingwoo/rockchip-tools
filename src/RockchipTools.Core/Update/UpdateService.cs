@@ -199,7 +199,7 @@ public sealed class UpdateService(
         var installed = machine.Drivers();
         var offer = OfferFor(Products.Drivers);
         string? note = null;
-        if (machine.DriverBoard is null) note = "unknown_board";
+        if (machine.DriverBoard is null) note = machine.IsOtherRk3588 && Control().IsOpen(RemoteControl.AnyRk3588) ? "setup_first" : "unknown_board";
 
         IReadOnlyList<DriverDifference>? diff = null;
         if (offer is not null && note is null)
@@ -277,8 +277,16 @@ public sealed class UpdateService(
     private static readonly DriverPackage NothingForBoard = new("", []);
 
     // Nothing is downloaded for a board the package does not know.
-    private async Task CheckBoardAsync(Offer offer, CancellationToken ct)
+    private async Task CheckBoardAsync(Offer offer, DriverWay way, CancellationToken ct)
     {
+        if (way != DriverWay.Update)
+        {
+            if (!machine.IsOtherRk3588) throw new UpdateException("unknown_board");
+            if (way == DriverWay.Remove) return;
+            var p = await PackageAsync(offer, machine.Drivers(), true, ct).ConfigureAwait(false) ?? throw new UpdateException("offline");
+            if (p.Interface is null or 0) throw new UpdateException("package_old", offer.Version.ToString());
+            return;
+        }
         if (machine.DriverBoard is null) throw new UpdateException("unknown_board");
         if (machine.DriverBoard != Boards.OtherRk3576) return;
         var package = await PackageAsync(offer, machine.Drivers(), true, ct).ConfigureAwait(false);
@@ -290,11 +298,12 @@ public sealed class UpdateService(
     private async Task<DriverPackage?> PackageAsync(
         Offer offer, IReadOnlyList<InstalledDriver> installed, bool mayAsk, CancellationToken ct)
     {
-        var board = machine.DriverBoard!;
+        var board = machine.DriverBoard ?? Boards.OtherRk3588;
         var key = $"{offer.Asset.Sha256[..16]}-{board}-{machine.WindowsBuild}";
         var have = installed.Select(i => i.Sha256).ToHashSet();
         if (store.ReadPackage(key) is { Drivers.Count: 0 } && board == Boards.OtherRk3576) return NothingForBoard;
-        if (store.ReadPackage(key) is DriverPackage known && known.Drivers.All(d => d.Ver is not null || have.Contains(d.Sha256)))
+        if (store.ReadPackage(key) is DriverPackage known && known.Drivers.All(d => d.Ver is not null || have.Contains(d.Sha256)) &&
+            (known.Interface is not null || !machine.IsOtherRk3588))
             return known;
         if (!mayAsk) return null;
         foreach (var b in Bases)
@@ -320,6 +329,13 @@ public sealed class UpdateService(
         return null;
     }
 
+    // The newest driver package to be had, whatever the board has now.
+    public async Task<(ReleaseVersion? Version, string? Error)> NewestDriversAsync(CancellationToken ct)
+    {
+        await GetAsync(CheckMode.Now, ct).ConfigureAwait(false);
+        return (OfferFor(Products.Drivers)?.Version, _lastError);
+    }
+
     // What an install of these items would do. Graphics and NPU mean the
     // driver package.
     public async Task<UpdatePreview> PreviewAsync(IReadOnlyList<string> ids, CancellationToken ct)
@@ -333,7 +349,7 @@ public sealed class UpdateService(
             var drivers = new List<DriverRow>();
             if (id == Products.Drivers)
             {
-                if (machine.DriverBoard == Boards.OtherRk3576) await CheckBoardAsync(offer, ct).ConfigureAwait(false);
+                if (machine.DriverBoard == Boards.OtherRk3576) await CheckBoardAsync(offer, DriverWay.Update, ct).ConfigureAwait(false);
                 var installed = machine.Drivers();
                 var package = await PackageAsync(offer, installed, true, ct).ConfigureAwait(false);
                 if (package is not null)
@@ -355,7 +371,7 @@ public sealed class UpdateService(
     // then: more for the helper once everything went well, without asking again.
     public async Task<UpdateResult> InstallAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct,
-        Func<HelperClient, Task>? then = null)
+        Func<HelperClient, Task>? then = null, DriverWay way = DriverWay.Update)
     {
         await _one.WaitAsync(ct).ConfigureAwait(false);
         var outcomes = new List<UpdateOutcome>();
@@ -377,7 +393,7 @@ public sealed class UpdateService(
                     if (id == Products.Firmware && !list.Catalog.Signed) throw new UpdateException("firmware_not_signed");
                     if (product.NeedsRights && !helper.IsAvailable) throw new UpdateException("needs_setup");
                     var offer = (list.Catalog with { Withdrawn = Control().Withdrawn }).Exact(product, version) ?? throw new UpdateException("not_in_list", version);
-                    if (id == Products.Drivers) await CheckBoardAsync(offer, ct).ConfigureAwait(false);
+                    if (id == Products.Drivers) await CheckBoardAsync(offer, way, ct).ConfigureAwait(false);
                     progress?.Report(new UpdateProgress(id, "download", 0, true));
                     var file = await downloader.GetAsync(offer.Asset, Bases,
                         new Relay<int>(p => progress?.Report(new UpdateProgress(id, "download", p, true))), ct).ConfigureAwait(false);
@@ -418,7 +434,7 @@ public sealed class UpdateService(
                         continue;
                     }
                     var (outcome, restart) = await client.InstallAsync(
-                        w.Product.Id, w.Offer.Version.ToString(), w.File, progress, ct).ConfigureAwait(false);
+                        w.Product.Id, w.Offer.Version.ToString(), w.File, progress, ct, way).ConfigureAwait(false);
                     outcomes.Add(outcome);
                     if (outcome.Error is not null) continue;
                     restartWindows |= restart;

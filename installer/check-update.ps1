@@ -25,6 +25,14 @@ if (Get-Item2 $r firmware) { throw 'firmware for an unknown board' }
 $r = Invoke-Tool update, install, drivers
 if ($r.ok) { throw 'installed drivers on an unknown board' }
 
+$r = Invoke-Tool board
+if (-not $r.ok -or $r.data.other_board -or $r.data.open) { throw 'an RK3588 board on this computer, or that is open' }
+if ((Invoke-Tool board, setup).error.code -ne 'closed') { throw 'open without being opened' }
+Open-Feature 'other-rk3588'
+if ((Invoke-Tool board, setup).error.code -ne 'unknown_board') { throw 'set up on a computer that is no RK3588' }
+if ((Invoke-Tool board, remove).error.code -ne 'unknown_board') { throw 'removed on a computer that is no RK3588' }
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
+
 Write-Host '--- an RK3576 board that is none of ours: closed until opened'
 Invoke-AsSystem 'reg add HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\RKCP7402\0 /v DeviceDesc /d x /f || exit /b 1'
 Set-Product 'Some Board'

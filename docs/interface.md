@@ -20,6 +20,7 @@ An unknown value is `null`, never a missing key.
 | `update install ID` | `installed`, `restart_windows`, `restart_app` |
 | `fix wifi`, `fix wifi check` | `status`, `problem`, `restart_needed`, `message` of `woa-wifi-fix.ps1` |
 | `drivers list` | `devices[{id,name,inf,version,state,problem,can_turn_off,can_reinstall,warning,restart_needed}]`, `graphics_off` |
+| `board` | for an RK3588 board that is none of ours: `other_board`, `open`, `name`, `gpu` and `video` (`Missing`, `NoDriver`, `Works`, `Failed`, `Foreign`), `from_table`, `last`, `waits`. `board setup` and `board remove` do what the card on the overview does |
 | `drivers reinstall [ID...]` | `devices`, `restart_windows`; without an ID all of them |
 | `drivers off ID`, `drivers on ID` | `device`, `restart_windows` |
 | `drivers guard` | what the graphics guard knows, and the events it would read now |

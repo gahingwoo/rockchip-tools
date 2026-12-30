@@ -304,4 +304,25 @@
   <data name="Error_bad_device" xml:space="preserve"><value>这个设备已经不在了。未做任何改动。</value></data>
   <data name="Error_not_allowed" xml:space="preserve"><value>Windows 需要这个设备，不能在这里更改。</value></data>
   <data name="Error_change_failed" xml:space="preserve"><value>Windows 没有接受更改。请在“帮助”页收集诊断信息。</value></data>
+  <data name="Note_setup_first" xml:space="preserve"><value>请先在“概览”页设置这块板子。</value></data>
+  <data name="Step_remove" xml:space="preserve"><value>正在移除</value></data>
+  <data name="Error_closed" xml:space="preserve"><value>暂时停用。</value></data>
+  <data name="Error_package_old" xml:space="preserve"><value>需要 0.9.5 或更新的驱动包，它还没有发布。</value></data>
+  <data name="Error_remove_failed" xml:space="preserve"><value>没有全部移除。请重启 Windows 再试一次。</value></data>
+  <data name="Error_pkg_no_record" xml:space="preserve"><value>Windows 里没有这次安装的记录，所以没有移除任何东西。</value></data>
+  <data name="Error_pkg_restart" xml:space="preserve"><value>测试签名在重启后生效。请重启 Windows 再试一次。</value></data>
+  <data name="Error_pkg_wrong_chip" xml:space="preserve"><value>这台电脑不是 RK3588。未做任何改动。</value></data>
+  <data name="Error_pkg_chip_unsure" xml:space="preserve"><value>不能确定这是核心完整的 RK3588。未做任何改动。</value></data>
+  <data name="Error_pkg_windows_old" xml:space="preserve"><value>需要 Windows 11。未做任何改动。</value></data>
+  <data name="Error_pkg_secure_boot" xml:space="preserve"><value>安全启动是打开的。请在固件设置里关闭它再试。未做任何改动。</value></data>
+  <data name="Error_pkg_test_signing" xml:space="preserve"><value>无法打开测试签名。没有安装任何驱动。</value></data>
+  <data name="Error_pkg_no_gpu" xml:space="preserve"><value>固件里没有显卡，这个驱动用不上。请在“概览”页设置这块板子。</value></data>
+  <data name="Error_pkg_other_gpu_driver" xml:space="preserve"><value>显卡已经在用别人的驱动。未做任何改动。</value></data>
+  <data name="Error_pkg_other_table" xml:space="preserve"><value>Windows 里已经有一个不是我们的 acpitabl.dat。它会保留，未做任何改动。</value></data>
+  <data name="Error_pkg_registers_used" xml:space="preserve"><value>另一个设备已经在用显卡的寄存器，这张表不适合这个固件。未做任何改动。</value></data>
+  <data name="Error_pkg_registers_unknown" xml:space="preserve"><value>Windows 没有说明各设备用了哪些寄存器，在这里用这张表不安全。未做任何改动。</value></data>
+  <data name="Error_pkg_hibernation" xml:space="preserve"><value>无法关闭休眠。没有安装任何驱动。</value></data>
+  <data name="Error_pkg_table_not_needed" xml:space="preserve"><value>固件里已经有显卡，不需要这张表。请重启 Windows 再看。</value></data>
+  <data name="Error_pkg_clock" xml:space="preserve"><value>时钟不对，也无法自动校准。请在 Windows 里设好日期和时间再试。</value></data>
+  <data name="Error_pkg_gpu_firmware" xml:space="preserve"><value>显卡的固件文件下载不了。请连接网络后重试。</value></data>
 </root>

@@ -15,6 +15,7 @@ namespace RockchipTools.Cli;
 //   rktool fix wifi | fix wifi check
 //   rktool diagnostics | diagnostics --full
 //   rktool drivers list | reinstall [ID...] | off ID | on ID | guard
+//   rktool board | board setup | board remove
 public static class Program
 {
     public static async Task<int> Main(string[] args)
@@ -22,7 +23,7 @@ public static class Program
         Console.OutputEncoding = new UTF8Encoding(false);
         CommandResult r;
         if (!OperatingSystem.IsWindows()) r = Envelope.Error(ErrorCodes.NotSupported, "rktool runs on Windows only.");
-        else if (args is ["update" or "fix" or "diagnostics" or "drivers", ..]) r = await UpdateAsync(args);
+        else if (args is ["update" or "fix" or "diagnostics" or "drivers" or "board", ..]) r = await UpdateAsync(args);
         else
         {
             r = Commands.RunCli(args, () =>
@@ -94,8 +95,16 @@ public static class Program
                     if (Closed(backend.Control, RemoteControl.DriverOff) is { } off) return off;
                     await backend.TurnDeviceAsync(device, args[1] == "on");
                     return Envelope.Ok(new JsonObject { ["device"] = device, ["restart_windows"] = true });
+                case ["board"]:
+                    return Envelope.Ok(Describe(await backend.GetOtherBoardAsync(), backend.Control));
+                case ["board", "setup"]:
+                    if (Closed(backend.Control, RemoteControl.AnyRk3588) is { } shut) return shut;
+                    if (await backend.GetOtherBoardAsync() is not { } board) return Envelope.Error("unknown_board", "This is one of our boards, or no RK3588.");
+                    return Describe(await backend.SetUpOtherBoardAsync(board.Gpu == PartState.Missing, new Lines()));
+                case ["board", "remove"]:
+                    return Describe(await backend.RemoveOtherBoardAsync(new Lines()));
                 default:
-                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check] | diagnostics [--full] | drivers list | drivers reinstall [ID...] | drivers off ID | drivers on ID");
+                    return Envelope.Error(ErrorCodes.Usage, "usage: rktool update check | update install ID | fix wifi [check] | diagnostics [--full] | drivers list | drivers reinstall [ID...] | drivers off ID | drivers on ID | board [setup|remove]");
             }
         }
         catch (UpdateException e)
@@ -108,6 +117,16 @@ public static class Program
     private static CommandResult? Closed(RemoteControl control, params string[] functions) =>
         functions.Any(control.IsOpen) ? null
         : Envelope.Error("closed", functions.Select(f => control.Closed.GetValueOrDefault(f)?.En).FirstOrDefault(t => t is { Length: > 0 }) ?? "This function is closed.");
+
+    private static JsonObject Describe(OtherBoardStatus? s, RemoteControl control) => new()
+    {
+        ["other_board"] = s is not null, ["open"] = control.IsOpen(RemoteControl.AnyRk3588), ["name"] = s?.Name,
+        ["gpu"] = s?.Gpu.ToString(), ["video"] = s?.Video.ToString(), ["from_table"] = s?.FromTable, ["last"] = s?.Last, ["waits"] = s?.Waits,
+    };
+
+    private static CommandResult Describe(UpdateOutcome o) => o.Error is not null
+        ? Envelope.Error(o.Error, o.Undone ? "the changes were taken back" : o.Error)
+        : Envelope.Ok(new JsonObject { ["restart_windows"] = true });
 
     private static JsonObject Describe(DeviceOverview o)
     {

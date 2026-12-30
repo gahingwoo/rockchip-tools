@@ -109,6 +109,31 @@ function Test-UpdatesPage([string]$lang) {
     if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed during the made-up update' }
     Stop-Window $p
 }
+# The card for the RK3588 boards of others, in each state; then its question,
+# the made-up setup and its end.
+function Test-OtherBoardCard([string]$lang) {
+    foreach ($state in 'closed', 'drivers', 'works', 'failed', 'table') {
+        $p = Start-Window @('--demo', '--other', $state, '--lang', $lang) 6
+        if (-not (Find-Ui $p $UI::AutomationIdProperty 'OtherBoardName')) { throw "no card ($state)" }
+        $can = [bool](Find-Ui $p $UI::AutomationIdProperty 'OtherBoardSetUp')
+        if ($can -ne ($state -in 'drivers', 'failed', 'table')) { throw "the button of the card ($state): $can" }
+        Save-Picture $p "Card-$state-$lang"
+        Assert-Inside $p "Card $state $lang"
+        if ($state -ne 'table') { Stop-Window $p }
+    }
+    (Find-Ui $p $UI::AutomationIdProperty 'OtherBoardSetUp').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 2
+    Save-Picture $p "Card-table-2-question-$lang"
+    (Find-Ui $p $UI::AutomationIdProperty 'PrimaryButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Milliseconds 800
+    Save-Picture $p "Card-table-3-progress-$lang"
+    Start-Sleep -Seconds 6
+    Save-Picture $p "Card-table-4-restart-$lang"
+    if (-not (Find-Ui $p $UI::AutomationIdProperty 'OtherBoardRestart')) { throw 'no restart after the made-up setup' }
+    $p.Refresh()
+    if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed during the made-up setup' }
+    Stop-Window $p
+}
 # Nothing sticks out of the window on the left or the right.
 function Assert-Inside($p, [string]$name) {
     $w = $UI::FromHandle($p.MainWindowHandle)
@@ -141,7 +166,7 @@ Test-Scaling
 
 if ($Pictures) {
     foreach ($lang in 'en-US', 'zh-Hans') {
-        if ($demo) { Test-UpdatesPage $lang }
+        if ($demo) { Test-UpdatesPage $lang; Test-OtherBoardCard $lang }
         foreach ($light in $true, $false) {
             Set-Theme $light
             foreach ($page in 'Overview', 'Updates', 'Drivers', 'Monitor', 'Ssh', 'Help', 'About') {

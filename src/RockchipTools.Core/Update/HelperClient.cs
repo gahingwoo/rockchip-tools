@@ -34,12 +34,13 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
 
     // Returns what needs a restart of Windows and how it went.
     public Task<(UpdateOutcome Outcome, bool Restart)> InstallAsync(
-        string id, string version, string file, IProgress<UpdateProgress>? progress, CancellationToken ct) =>
-        RunAsync(new JsonObject { ["do"] = "install", ["id"] = id, ["version"] = version }, id, file, progress, ct);
+        string id, string version, string file, IProgress<UpdateProgress>? progress, CancellationToken ct, DriverWay way = DriverWay.Update) =>
+        RunAsync(new JsonObject { ["do"] = "install", ["id"] = id, ["version"] = version, ["way"] = way.ToString() }, id, file, progress, ct);
 
     // The driver package that is on this disk already.
-    public Task<(UpdateOutcome Outcome, bool Restart)> RepairAsync(IProgress<UpdateProgress>? progress, CancellationToken ct) =>
-        RunAsync(new JsonObject { ["do"] = "repair" }, Products.Drivers, null, progress, ct);
+    public Task<(UpdateOutcome Outcome, bool Restart)> RepairAsync(
+        IProgress<UpdateProgress>? progress, CancellationToken ct, DriverWay way = DriverWay.Update) =>
+        RunAsync(new JsonObject { ["do"] = "repair", ["way"] = way.ToString() }, Products.Drivers, null, progress, ct);
 
     private async Task<(UpdateOutcome Outcome, bool Restart)> RunAsync(
         JsonObject question, string id, string? file, IProgress<UpdateProgress>? progress, CancellationToken ct)

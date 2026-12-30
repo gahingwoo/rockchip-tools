@@ -12,7 +12,8 @@
 
 The program knows its five boards by the product name the firmware gives. Any
 other board is known by the graphics device in `HKLM\SYSTEM\CurrentControlSet\Enum\ACPI`,
-and gets the drivers of the chip, without firmware:
+and gets the drivers of the chip, without firmware. An RK3588 whose firmware has no such
+device is known by its eight cores: [below](#an-rk3588-board-of-others).
 
 | Device | Board id of the driver package | |
 | --- | --- | --- |
@@ -32,6 +33,37 @@ The window asks once a day when it is opened, unless that is turned off, and
 when "Check now" is pressed. It asks after its first page has its values; until
 the answer is there, the pages show what was known. Pre-releases, also the rolling `ci` ones, are
 offered only when the user turns them on.
+
+## An RK3588 board of others
+
+`OtherBoard.cs`, and a card on the overview. It is there on an RK3588 or RK3588S that is none
+of our boards, and says whether the firmware has a GPU and a video decoder and whether
+they have a driver. While `other-rk3588` is closed it has only a link to the
+[page about it](https://github.com/gahingwoo/woa-rockchip/blob/main/tools/rk3576-drivers/README.md#a-firmware-without-the-gpu).
+Open, it has one button:
+
+| The firmware has | The helper runs |
+| --- | --- |
+| no GPU | `install.cmd /online rk3588 /gputable /window` |
+| a GPU without a driver | `install.cmd /online rk3588 /window` |
+| "Take it out again" | `install.cmd /uninstall rk3588 /window` |
+| an update of the drivers | `install.cmd /online rk3588 /keep /window` |
+
+Every check is the package's own: the chip, the registers, an `acpitabl.dat` of
+somebody else, Secure Boot. The program reads the one line for programs at the end
+(`PackageResult`) and has a text for each code. `"interface": 1` in `manifest.json` says that a
+package knows `/window` and `/keep`; without it (before 0.9.5) nothing is downloaded
+and the card says so. A package on the disk that is at least as new as the
+released one goes first. A first setup that fails is taken back with
+`/uninstall`. An update keeps the GPU table that is there and never brings one.
+
+`state\other-board.json` holds what was done and the number of the Windows start it
+was done in, so the card can say "restart". Taking out works also while the
+function is closed.
+
+To test it on one of our boards, development builds (a version with a `-`) take a DWORD
+`OtherBoard` 1 in `HKLM\SOFTWARE\Rockchip Tools\Test`: the board then counts as one of
+others. A release does not look there.
 
 ## Trust
 
@@ -68,7 +100,8 @@ It can
   `wifi-fix`): its button is off, with the reason beside it,
 - open a function that the program has built in and keeps closed and out of
   sight: `driver-reinstall`, `driver-off`, `graphics-guard`
-  ([drivers.md](drivers.md)) and `other-rk3576` ([above](#what-is-updated-and-from-where)).
+  ([drivers.md](drivers.md)), `other-rk3576` ([above](#what-is-updated-and-from-where)) and
+  `other-rk3588` ([above](#an-rk3588-board-of-others)).
   `closed` goes before `open`,
 - do the first three for one kind of board only (`boards`),
 - show one notice on the overview, which the user can close for good.

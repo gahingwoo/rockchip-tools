@@ -10,6 +10,8 @@ public sealed partial class OverviewPage : Page
 {
     public OverviewViewModel ViewModel { get; }
 
+    public OtherBoardViewModel OtherBoard => OtherBoardCard.Shared;
+
     public bool Not(bool value) => !value;
 
     public string ErrorText(string? code) =>
@@ -29,12 +31,14 @@ public sealed partial class OverviewPage : Page
         Loaded += (_, _) =>
         {
             App.ControlChanged += ViewModel.ControlChanged;
+            App.ControlChanged += OtherBoard.ControlChanged;
             App.UpdatesChecked += OnUpdatesChecked;
             ViewModel.ControlChanged();
         };
         Unloaded += (_, _) =>
         {
             App.ControlChanged -= ViewModel.ControlChanged;
+            App.ControlChanged -= OtherBoard.ControlChanged;
             App.UpdatesChecked -= OnUpdatesChecked;
         };
     }
@@ -45,6 +49,7 @@ public sealed partial class OverviewPage : Page
     {
         base.OnNavigatedTo(e);
         await ViewModel.ShowLastAsync();
+        if (!OtherBoard.IsWorking) await OtherBoard.LoadAsync();
         await ViewModel.LoadAsync();
         Startup.PageReady("Overview");
     }
