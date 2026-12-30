@@ -190,19 +190,6 @@ public sealed class FakeBackend : IToolBackend
             versions.ContainsKey("drivers") && !ct.IsCancellationRequested, false);
     }
 
-    public VulkanState? Vulkan { get; set; }
-    public string? VulkanError { get; set; }
-
-    public Task<VulkanState?> GetVulkanAsync(CancellationToken ct = default) => Task.FromResult(Vulkan);
-
-    public Task SetVulkanAsync(bool on, CancellationToken ct = default)
-    {
-        Enter("vulkan " + on);
-        if (VulkanError is not null) throw new UpdateException(VulkanError);
-        Vulkan = Vulkan! with { On = on };
-        return Task.CompletedTask;
-    }
-
     public OtherBoardStatus? OtherBoard { get; set; }
     // The next setup or removal ends with this.
     public UpdateOutcome? OtherBoardOutcome { get; set; }

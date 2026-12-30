@@ -28,12 +28,4 @@
   <data name="LicenseHeader.Text" xml:space="preserve"><value>License</value></data>
   <data name="License.Text" xml:space="preserve"><value>Free software under the GNU General Public License, version 2. It comes with no warranty. It is not a product of Rockchip.</value></data>
   <data name="LicensesLink.Content" xml:space="preserve"><value>Licenses of the parts it uses</value></data>
-  <data name="Vulkan.Header" xml:space="preserve"><value>Vulkan</value></data>
-  <data name="Vulkan.OnContent" xml:space="preserve"><value>On</value></data>
-  <data name="Vulkan.OffContent" xml:space="preserve"><value>Off</value></data>
-  <data name="VulkanText.Text" xml:space="preserve"><value>For programs that draw or compute with Vulkan. Off by default, for trying out.</value></data>
-  <data name="VulkanRuntime.Text" xml:space="preserve"><value>Windows has no Vulkan runtime. Programs that do not bring it need it.</value></data>
-  <data name="VulkanRuntimeLink.Content" xml:space="preserve"><value>Download the Vulkan runtime for ARM64 (LunarG)</value></data>
-  <data name="VulkanNote.Message" xml:space="preserve"><value>It takes effect after a restart of Windows.</value></data>
-  <data name="RestartWindows.Content" xml:space="preserve"><value>Restart Windows</value></data>
 </root>

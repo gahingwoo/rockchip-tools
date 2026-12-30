@@ -139,12 +139,6 @@ itself.
 *Settings and about* at the bottom left: the language of Windows, English or
 Simplified Chinese. It changes when the program starts again.
 
-## Vulkan
-
-RK3588 boards with our graphics driver have a switch for it on *Settings and about*, for
-programs that draw or compute with Vulkan. It is off by default, for trying out, and
-takes effect after a restart.
-
 ## Monitor
 
 It starts at sign-in. Right-click its icon in the tray for the settings: on the

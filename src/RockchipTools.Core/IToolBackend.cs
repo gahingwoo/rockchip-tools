@@ -68,10 +68,6 @@ public interface IToolBackend
     Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
     Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default);
 
-    // Vulkan of the graphics driver. Null: not on this computer. A change starts with the next restart.
-    Task<VulkanState?> GetVulkanAsync(CancellationToken ct = default);
-    Task SetVulkanAsync(bool on, CancellationToken ct = default);
-
     // The devices with our drivers. What is changed starts with the next restart.
     // An UpdateException says why something was not done.
     Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default);

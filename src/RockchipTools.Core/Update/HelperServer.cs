@@ -12,13 +12,12 @@ namespace RockchipTools.Core.Update;
 //   window: list {manifest, signature} | install {id, version, way} | cancel | bye |
 //           end (of the file) | fix {id, language} | ssh {change, key} |
 //           repair {way} (the driver package on this disk) | devices {change, ids} |
-//           prepare {change} (test signing or hibernation, for a board of others) |
-//           vulkan {change} (on or off)
+//           prepare {change} (test signing or hibernation, for a board of others)
 //   helper: send | step {step, percent, cancel} | done {restart} |
 //           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
     Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys, WifiFix? wifi = null,
-    SshScript? ssh = null, DeviceChanger? devices = null, VulkanSwitch? vulkan = null)
+    SshScript? ssh = null, DeviceChanger? devices = null)
 {
     private readonly HelperWire _wire = new(stream);
     private readonly Channel<(byte Kind, byte[] Content)> _in = Channel.CreateBounded<(byte, byte[])>(16);
@@ -43,7 +42,6 @@ public sealed class HelperServer(
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "", Way(m)).ConfigureAwait(false);
             else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct, Way(m))).ConfigureAwait(false);
             else if (what == "prepare") await PrepareAsync(Text(m, "change") ?? "").ConfigureAwait(false);
-            else if (what == "vulkan") await AnswerAsync(Text(m, "change") is ("on" or "off") and var v && vulkan is not null ? vulkan.Set(v == "on") : "not_allowed").ConfigureAwait(false);
             else if (what == "devices") await DevicesAsync(m).ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
@@ -85,11 +83,10 @@ public sealed class HelperServer(
     }
 
     // Answers "ok" or a code. The installer knows the two changes there are.
-    private async Task PrepareAsync(string change) => await AnswerAsync(await installer.PrepareAsync(change).ConfigureAwait(false)).ConfigureAwait(false);
-
-    private async Task AnswerAsync(string? code)
+    private async Task PrepareAsync(string change)
     {
-        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = code ?? "ok" }).ConfigureAwait(false); }
+        var answer = await installer.PrepareAsync(change).ConfigureAwait(false) ?? "ok";
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }
 

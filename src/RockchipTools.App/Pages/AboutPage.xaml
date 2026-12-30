@@ -25,24 +25,6 @@
                 </InfoBar.ActionButton>
             </InfoBar>
 
-            <!-- RK3588 with our graphics driver only. -->
-            <StackPanel Spacing="4" Margin="0,12,0,0" Visibility="{x:Bind Vulkan.IsShown, Mode=OneWay}">
-                <ToggleSwitch x:Name="VulkanToggle" x:Uid="/About/Vulkan" AutomationProperties.AutomationId="VulkanToggle"
-                              IsEnabled="{x:Bind Not(Vulkan.IsBusy), Mode=OneWay}" Toggled="OnVulkanToggled" />
-                <TextBlock x:Uid="/About/VulkanText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <StackPanel Visibility="{x:Bind Vulkan.LacksRuntime, Mode=OneWay}">
-                    <TextBlock x:Uid="/About/VulkanRuntime" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <HyperlinkButton x:Uid="/About/VulkanRuntimeLink" Padding="0" MinHeight="32"
-                                     NavigateUri="https://sdk.lunarg.com/sdk/download/latest/warm/vulkan-runtime.exe" />
-                </StackPanel>
-                <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind Vulkan.HasResult, Mode=OneWay}" Message="{x:Bind Vulkan.Result, Mode=OneWay}" />
-                <InfoBar x:Uid="/About/VulkanNote" Severity="Informational" IsClosable="False" IsOpen="{x:Bind Vulkan.NeedsRestart, Mode=OneWay}">
-                    <InfoBar.ActionButton>
-                        <Button x:Uid="/About/RestartWindows" Click="OnRestartWindowsClick" />
-                    </InfoBar.ActionButton>
-                </InfoBar>
-            </StackPanel>
-
             <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,12,0,0">
                 <Image Source="ms-appx:///rockchip-tools.png" Width="64" Height="64" AutomationProperties.AccessibilityView="Raw" />
                 <StackPanel VerticalAlignment="Center" Spacing="4">
