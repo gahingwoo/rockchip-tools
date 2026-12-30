@@ -2,5 +2,11 @@
   "schema": 1,
   "withdrawn": [],
   "closed": [],
+  "open": [
+    {
+      "function": "other-rk3588",
+      "from": "0.1.2"
+    }
+  ],
   "notice": null
 }
