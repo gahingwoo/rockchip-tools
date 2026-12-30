@@ -13,6 +13,8 @@ public static class HelperCommands
     // Run by tasks as SYSTEM: what DeviceChanger wrote down, and the graphics guard.
     public const string DevicesApply = "devices apply";
     public const string GraphicsGuard = "graphics guard";
+    // The watch over changed display settings.
+    public const string SettingsTrial = "settings trial";
 
     public const int MaxNameLength = 64;
 
@@ -22,6 +24,7 @@ public static class HelperCommands
         (UpdateInstall, new[] { "--id" }),
         (DevicesApply, Array.Empty<string>()),
         (GraphicsGuard, Array.Empty<string>()),
+        (SettingsTrial, Array.Empty<string>()),
     };
 
     public static IReadOnlyList<string> Names { get; } =

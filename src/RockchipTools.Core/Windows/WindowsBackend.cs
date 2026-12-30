@@ -28,6 +28,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly LastView _last;
     private readonly DriverService _devices;
     private readonly OtherBoard _other;
+    private readonly HardwareSettings _hardware;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -49,6 +50,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
+        _hardware = new HardwareSettings(_machine);
         _other = new OtherBoard(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
@@ -338,20 +340,46 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Task.Run(() => _updates.InstallAsync(versions, progress, ct));
 
+    public Task<HardwareState> GetHardwareAsync(CancellationToken ct = default) => Task.Run(() => new HardwareState(_hardware.Read(),
+        _layout is not null && new DisplayTrial(_layout).WasTakenBack,
+        !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "vulkan-1.dll"))), ct);
+
+    public Task SetHardwareAsync(IReadOnlyDictionary<string, long?> values, CancellationToken ct = default) =>
+        values.Keys.Any(id => !Control.IsOpen(id)) ? throw new UpdateException("closed") : Task.Run(async () =>
+        {
+            await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
+            if (await client.SettingsAsync(values).ConfigureAwait(false) is string code) throw new UpdateException(code);
+            // Somebody has to be asked after the restart.
+            if (_layout is not null && new DisplayTrial(_layout).Read() is not null) OpenAfterRestart();
+        }, ct);
+
+    // Not before the restart: there is nothing to look at yet.
+    public Task<uint?> GetDisplayTrialAsync(CancellationToken ct = default) => Task.Run(() =>
+        _layout is not null && new DisplayTrial(_layout).Read() is { Starts: > 0 } t ? t.Id : (uint?)null, ct);
+
+    public Task AnswerDisplayTrialAsync(uint trial, uint answer, CancellationToken ct = default) =>
+        Task.Run(() => TrialAnswer.Say(_machine.CurrentUser, trial, answer), ct);
+
+    // The window opens once by itself at the next sign-in.
+    private void OpenAfterRestart()
+    {
+        if (_layout is null) return;
+        try
+        {
+            using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce");
+            run.SetValue("Rockchip Tools", $"\"{_layout.Starter}\"");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.Run(_other.Get, ct);
 
     public Task PrepareOtherBoardAsync(string change, CancellationToken ct = default) =>
         !Control.IsOpen(RemoteControl.AnyRk3588) ? throw new UpdateException("closed") : Task.Run(async () =>
         {
             await _other.PrepareAsync(change, ct).ConfigureAwait(false);
-            // After the restart the window opens once by itself, to go on.
-            if (change != "signing" || _layout is null) return;
-            try
-            {
-                using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce");
-                run.SetValue("Rockchip Tools", $"\"{_layout.Starter}\"");
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            // To go on there.
+            if (change == "signing") OpenAfterRestart();
         }, ct);
 
     public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>

@@ -3,7 +3,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
 using RockchipTools.App.Pages;
+using RockchipTools.Core;
 using RockchipTools.Core.Update;
+using RockchipTools.Core.ViewModels;
 
 namespace RockchipTools.App;
 
@@ -22,6 +24,8 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
         ShowDriversItem();
         App.ControlChanged += ShowDriversItem;
+        HardwareItem.Visibility = HardwareViewModel.MayShow(App.Backend.Control) ? Visibility.Visible : Visibility.Collapsed;
+        App.ControlChanged += ShowHardwareItem;
     }
 
     // There only while the control file, or this computer, opens the page.
@@ -31,6 +35,44 @@ public sealed partial class MainWindow : Window
         var hidden = control.IsHidden(RemoteControl.DriverReinstall) && control.IsHidden(RemoteControl.DriverOff);
         DriversItem.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
         if (hidden && ReferenceEquals(Nav.SelectedItem, DriversItem)) Nav.SelectedItem = Nav.MenuItems[0];
+    }
+
+    // There only while a setting is open that fits this computer.
+    private async void ShowHardwareItem()
+    {
+        try
+        {
+            var control = App.Backend.Control;
+            var there = HardwareViewModel.MayShow(control) && (await App.Backend.GetHardwareAsync()).Settings.Any(s => control.IsOpen(s.Id));
+            HardwareItem.Visibility = there ? Visibility.Visible : Visibility.Collapsed;
+            if (!there && ReferenceEquals(Nav.SelectedItem, HardwareItem)) Nav.SelectedItem = Nav.MenuItems[0];
+        }
+        catch (Exception e) { ErrorLog.Write(e); }
+    }
+
+    // After a restart with changed display settings: are they to stay? Without an
+    // answer the helper's task takes them back and restarts Windows.
+    private async Task AskTrialAsync()
+    {
+        if (await App.Backend.GetDisplayTrialAsync() is not uint trial) return;
+        await App.Backend.AnswerDisplayTrialAsync(trial, TrialAnswer.Asked);
+        var texts = new PageTexts(Texts.Of("Hardware"));
+        var left = (int)DisplayTrialWatch.AnswerIn.TotalSeconds;
+        var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        void Say() => text.Text = string.Format(texts.Get("TrialText"), left);
+        Say();
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot, Title = texts.Get("TrialTitle"), Content = text,
+            PrimaryButtonText = texts.Get("TrialKeep"), CloseButtonText = texts.Get("TrialBack"), DefaultButton = ContentDialogButton.Primary,
+        };
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(1);
+        timer.Tick += (_, _) => { if (--left <= 0) dialog.Hide(); else Say(); };
+        timer.Start();
+        var keep = await dialog.ShowAsync() == ContentDialogResult.Primary;
+        timer.Stop();
+        await App.Backend.AnswerDisplayTrialAsync(trial, keep ? TrialAnswer.Keep : TrialAnswer.GoBack);
     }
 
     // --page Updates: start on that page. loaded: the page is in the window.
@@ -46,6 +88,14 @@ public sealed partial class MainWindow : Window
         {
             ((FrameworkElement)sender).Loaded -= Once;
             loaded();
+            ShowHardwareItem();
+            Ask();
+        }
+
+        async void Ask()
+        {
+            try { await AskTrialAsync(); }
+            catch (Exception x) { ErrorLog.Write(x); }
         }
     }
 
@@ -62,6 +112,7 @@ public sealed partial class MainWindow : Window
             "Overview" => typeof(OverviewPage),
             "Updates" => typeof(UpdatesPage),
             "Drivers" => typeof(DriversPage),
+            "Hardware" => typeof(HardwarePage),
             "Monitor" => typeof(MonitorPage),
             "Ssh" => typeof(SshPage),
             "Help" => typeof(HelpPage),

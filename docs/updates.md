@@ -108,7 +108,9 @@ It can
   ([drivers.md](drivers.md)), `other-rk3576` ([above](#what-is-updated-and-from-where)) and
   `other-rk3588` ([above](#an-rk3588-board-of-others)).
   `closed` goes before `open`,
-- do the first three for one kind of board only (`boards`),
+- open a setting of the Hardware page by its id in `data/settings.json`, such as `gpu.vulkan`:
+  all of them are closed in the program ([hardware.md](hardware.md)),
+- do the first four for one kind of board only (`boards`),
 - show one notice on the overview, which the user can close for good.
 
 It cannot offer a file, change an address or a checksum, or run anything. Its texts are shown as one plain line of up to

@@ -101,6 +101,14 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
     public async Task<string?> PrepareAsync(string change) =>
         await AskAsync(new JsonObject { ["do"] = "prepare", ["change"] = change }).ConfigureAwait(false) switch { "ok" => null, null => "helper_gone", var code => code };
 
+    // Null when it was done, else a code.
+    public async Task<string?> SettingsAsync(IReadOnlyDictionary<string, long?> values)
+    {
+        var o = new JsonObject();
+        foreach (var (id, value) in values) o[id] = value;
+        return await AskAsync(new JsonObject { ["do"] = "settings", ["values"] = o }).ConfigureAwait(false) switch { "ok" => null, null => "helper_gone", var code => code };
+    }
+
     private async Task<string?> AskAsync(JsonObject question)
     {
         try

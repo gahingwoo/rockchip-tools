@@ -29,7 +29,12 @@ def known(name):
             code += h.read()
     consts = dict(re.findall(r'const string (\w+) = "([^"]+)"', code))
     items = re.search(r'string\[\] %s = \[(.*?)\];' % name, code).group(1).split(',')
-    return [i.strip().strip('"') if '"' in i else consts[i.strip().split('.')[-1]] for i in items]
+    items = [i.strip() for i in items]
+    out = [i.strip('"') if '"' in i else consts[i.split('.')[-1]] for i in items if i != '.. Settings']
+    if '.. Settings' in items:
+        with open(os.path.join(ROOT, 'data', 'settings.json'), encoding='utf-8') as h:
+            out += [s['id'] for s in json.load(h)['settings']]
+    return out
 
 
 def boards():

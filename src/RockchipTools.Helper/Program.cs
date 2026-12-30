@@ -32,6 +32,7 @@ internal static class Program
         {
             HelperCommands.DevicesApply => ApplyDevices(layout),
             HelperCommands.GraphicsGuard => await GuardAsync(layout),
+            HelperCommands.SettingsTrial => await TrialAsync(layout),
             _ => await UpdateAsync(layout, cmd.Arguments[3]),
         };
     }
@@ -50,6 +51,37 @@ internal static class Program
         if (!IsSystem()) return Say(Envelope.Error(ErrorCodes.NeedsElevation, "for a task of the system only"));
         var machine = ReadMachine();
         return Changer(layout, machine, new ProgramRunner(), new UpdateInstaller(machine, layout, new ProgramRunner(), Windows).Log).Apply() ? 0 : 1;
+    }
+
+    private static HardwareChanger Hardware(AppLayout layout, Machine machine, IProgramRunner runner, Action<string> log)
+    {
+        var trial = new DisplayTrial(layout);
+        return new(new HardwareSettings(machine, trial), trial, runner, Windows, Path.Combine(AppContext.BaseDirectory, AppLayout.HelperFile), log);
+    }
+
+    // The task at the start of Windows after display settings were changed.
+    private static async Task<int> TrialAsync(AppLayout layout)
+    {
+        if (!IsSystem()) return Say(Envelope.Error(ErrorCodes.NeedsElevation, "for a task of the system only"));
+        using var one = new Mutex(false, @"Global\RockchipToolsDisplayTrial");
+        try
+        {
+            if (!one.WaitOne(0)) return 0;
+        }
+        catch (AbandonedMutexException) { }
+        var machine = ReadMachine();
+        var log = new UpdateInstaller(machine, layout, new ProgramRunner(), Windows).Log;
+        try
+        {
+            await new DisplayTrialWatch(new TrialSystem(Windows, log), new DisplayTrial(layout), new HardwareSettings(machine)).RunAsync();
+            if (new DisplayTrial(layout).Read() is null) await Hardware(layout, machine, new ProgramRunner(), log).RemoveTaskAsync();
+            return 0;
+        }
+        catch (Exception e)
+        {
+            log("display trial: " + e);
+            return 1;
+        }
     }
 
     // The task "Graphics guard": at the start of Windows and when dwm.exe ended.
@@ -135,7 +167,7 @@ internal static class Program
         var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest,
             new WifiFix(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), Windows),
             new SshScript(runner, Path.Combine(AppContext.BaseDirectory, "fixes"), Windows),
-            Changer(layout, machine, runner, installer.Log));
+            Changer(layout, machine, runner, installer.Log), Hardware(layout, machine, runner, installer.Log));
         await server.RunAsync();
         return 0;
     }

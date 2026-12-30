@@ -156,6 +156,7 @@
     "en": "Send a picture to a monitor connected to the USB-C port.",
     "zh": "向接在 USB-C 口上的显示器输出画面。"
    },
+   "in_force": { "value": "Dp_Setting", "map": [[0, 0], [1, 1], [3, 2]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/hpd.c",
@@ -210,6 +211,7 @@
     "en": "Stop the video signal when Windows turns the screen off, so the monitor can sleep.",
     "zh": "Windows 关闭屏幕时停止输出信号，显示器可以进入休眠。"
    },
+   "in_force": { "value": "Sig_Setting", "map": [[0, 0], [1, 1]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/hpd.c",
@@ -264,6 +266,7 @@
     "en": "Send 10-bit colour to an HDMI monitor that supports it.",
     "zh": "向支持的 HDMI 显示器输出 10 位色彩。"
    },
+   "in_force": { "value": "Deep_Setting", "map": [[0, 0], [1, 1], [17, 1]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/hpd.c",
@@ -318,6 +321,7 @@
     "en": "Change the brightness of a monitor that supports DDC/CI from Windows.",
     "zh": "在 Windows 里调节支持 DDC/CI 的显示器的亮度。"
    },
+   "in_force": { "value": "Ddc_On", "map": [[0, 0], [1, 1]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/ddcci.c",
@@ -372,6 +376,7 @@
     "en": "Draw the mouse pointer with the display hardware.",
     "zh": "由显示硬件绘制鼠标指针。"
    },
+   "in_force": { "value": "Vx_Cursor", "map": [[0, 0], [1, 1]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/vop2x.c",
@@ -426,6 +431,7 @@
     "en": "Apply Night light and colour calibration in the display hardware.",
     "zh": "夜间模式和颜色校准由显示硬件完成。"
    },
+   "in_force": { "value": "Vx_Gamma", "map": [[0, 0], [1, 1]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/vop2x.c",
@@ -686,12 +692,13 @@
    "experimental": true,
    "title": {
     "en": "Vulkan",
-    "zh": "Vulkan 支持"
+    "zh": "Vulkan 图形接口"
    },
    "description": {
-    "en": "Let programs use the GPU through Vulkan.",
-    "zh": "允许程序通过 Vulkan 使用 GPU。"
+    "en": "For programs that draw or compute with Vulkan. Off by default, for trying out.",
+    "zh": "给用 Vulkan 绘图或计算的程序。默认关闭，供试用。"
    },
+   "in_force": { "value": "G610Vulkan", "map": [[0, 0], [1, 1]] },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/command.c",

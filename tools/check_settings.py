@@ -107,7 +107,12 @@ def check_structure(doc, err):
             err(sid, "duplicate id")
         seen.add(sid)
         want = KEYS | ({"min", "max"} if s.get("type") == "int" else {"values"})
-        if set(s) != want:
+        # What the driver says it runs with: a value below Device Parameters\\maliwddm.
+        r = s.get("in_force")
+        if r is not None and (not isinstance(r, dict) or set(r) != {"value", "map"} or not re.match(r"^[A-Za-z0-9_]+$", str(r["value"]))
+                or not r["map"] or not all(isinstance(p, list) and len(p) == 2 and all(is_int(x) for x in p) for p in r["map"])):
+            err(sid, "in_force needs value and map")
+        if set(s) - {"in_force"} != want:
             err(sid, "keys differ: missing %s, extra %s"
                 % (sorted(want - set(s)), sorted(set(s) - want)))
             continue
@@ -230,6 +235,11 @@ def check_sources(settings, dirs, err):
         for name in {s["registry"]["value"], src["symbol"]}:
             if not source_defaults(text, name)[0]:
                 err(sid, "%s not found in %s" % (name, src["file"]))
+        if "in_force" in s:
+            folder = os.path.dirname(path)
+            if not any('L"%s"' % s["in_force"]["value"] in open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
+                       for f in os.listdir(folder) if f.endswith(".c")):
+                err(sid, "the driver writes no %s" % s["in_force"]["value"])
         found, defaults, unparsed = source_defaults(text, src["symbol"])
         if not found:
             continue

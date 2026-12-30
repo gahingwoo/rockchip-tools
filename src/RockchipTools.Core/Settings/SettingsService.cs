@@ -23,6 +23,30 @@ public sealed class SettingsService
     public IEnumerable<string> DriverNames =>
         _file.Settings.Select(s => s.Driver).Where(d => d.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The number the driver wrote at its last start, as a value of the setting; null when it says nothing.</summary>
+    public long? InForce(SettingDef d)
+    {
+        try
+        {
+            if (d.InForceValue.Length == 0 || ResolveKey(d) is not string key) return null;
+            return _reg.ReadDword(key + "\\" + d.Driver, d.InForceValue) is uint v && d.InForceMap.TryGetValue(v, out long is_) ? is_ : null;
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException || e is SecurityException || e is IOException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What is stored; null when the driver decides by itself.</summary>
+    public long? Stored(SettingDef d) => ResolveKey(d) is string key ? _reg.ReadDword(key, d.ValueName) : null;
+
+    /// <summary>Is there a device with this driver?</summary>
+    public bool HasDevice(SettingDef d) => d.Location != "device_parameters" || ResolveKey(d) != null;
+
+    public IReadOnlyList<SettingDef> All => _file.Settings;
+
+    public bool IsSupported(SettingDef d) => IsSupported(d, _info.Chip, _info.WindowsBuild);
+
     public JsonObject List()
     {
         string chip = _info.Chip;
@@ -150,6 +174,7 @@ public sealed class SettingsService
             ["current"] = Num(stored ?? def),
             ["default"] = Num(def),
             ["is_default"] = !stored.HasValue || stored == def,
+            ["in_force"] = Num(InForce(d)),
         };
         if (d.Type == "int")
         {

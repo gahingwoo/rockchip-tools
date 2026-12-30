@@ -68,6 +68,15 @@ public interface IToolBackend
     Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
     Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default);
 
+    // The settings of the graphics driver that fit this computer; the page shows
+    // those the control file opens. Null as a value is the default. They count from the next restart.
+    Task<HardwareState> GetHardwareAsync(CancellationToken ct = default);
+    Task SetHardwareAsync(IReadOnlyDictionary<string, long?> values, CancellationToken ct = default);
+    // Display settings nobody has confirmed since the restart: the number to answer to, or null.
+    Task<uint?> GetDisplayTrialAsync(CancellationToken ct = default);
+    // A constant of TrialAnswer.
+    Task AnswerDisplayTrialAsync(uint trial, uint answer, CancellationToken ct = default);
+
     // The devices with our drivers. What is changed starts with the next restart.
     // An UpdateException says why something was not done.
     Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default);

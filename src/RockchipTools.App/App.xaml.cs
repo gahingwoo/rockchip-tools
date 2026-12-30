@@ -19,6 +19,8 @@ public partial class App : Application
     private static FakeBackend Demo()
     {
         var b = new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300), Control = RemoteControl.Parse(DemoControl(), AppVersion.Number)! };
+        // --trial: the question after a restart.
+        if (Environment.GetCommandLineArgs().Contains("--trial")) b.Trial = 1;
         if (DemoBoard() is not OtherBoardStatus other) return b;
         // Such a board, with nothing else to say above the card.
         b.OtherBoard = other;
@@ -43,7 +45,8 @@ public partial class App : Application
         _ => null,
     };
 
-    private static byte[] DemoControl() => System.Text.Encoding.UTF8.GetBytes(Option("--other") is "closed" ? DemoFile : DemoFile.Replace("\"open\":[", "\"open\":[{\"function\":\"other-rk3588\"},"));
+    private static byte[] DemoControl() => System.Text.Encoding.UTF8.GetBytes(DemoFile.Replace("\"open\":[", "\"open\":[" +
+        string.Concat(RemoteControl.Settings.Append(Option("--other") is "closed" ? null : RemoteControl.AnyRk3588).OfType<string>().Select(f => $"{{\"function\":\"{f}\"}},"))));
 
     private const string DemoFile = """
         {"schema":1,

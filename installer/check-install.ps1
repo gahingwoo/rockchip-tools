@@ -134,6 +134,25 @@ function Test-OtherBoardCard([string]$lang) {
     if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed during the made-up setup' }
     Stop-Window $p
 }
+# The settings of the driver: a change, saved; and the question after a restart.
+function Test-HardwarePage([string]$lang) {
+    $p = Start-Window @('--demo', '--page', 'Hardware', '--lang', $lang) 6
+    $t = Find-Ui $p $UI::AutomationIdProperty 'gpu.hdmi_extend'
+    if (-not $t) { throw 'no setting on the Hardware page' }
+    if ((Find-Ui $p $UI::AutomationIdProperty 'HardwareSave').Current.IsEnabled) { throw 'there is something to save before a change' }
+    $t.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Start-Sleep -Seconds 1
+    Save-Picture $p "Hardware-1-changed-$lang"
+    (Find-Ui $p $UI::AutomationIdProperty 'HardwareSave').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 2
+    Save-Picture $p "Hardware-2-saved-$lang"
+    if (-not (Find-Ui $p $UI::AutomationIdProperty 'HardwareRestart')) { throw 'no restart after a change' }
+    Stop-Window $p
+    $p = Start-Window @('--demo', '--trial', '--lang', $lang) 6
+    if (-not (Find-Ui $p $UI::AutomationIdProperty 'PrimaryButton')) { throw 'the display settings are not asked about' }
+    Save-Picture $p "Hardware-3-question-$lang"
+    Stop-Window $p
+}
 # Nothing sticks out of the window on the left or the right.
 function Assert-Inside($p, [string]$name) {
     $w = $UI::FromHandle($p.MainWindowHandle)
@@ -166,10 +185,10 @@ Test-Scaling
 
 if ($Pictures) {
     foreach ($lang in 'en-US', 'zh-Hans') {
-        if ($demo) { Test-UpdatesPage $lang; Test-OtherBoardCard $lang }
+        if ($demo) { Test-UpdatesPage $lang; Test-OtherBoardCard $lang; Test-HardwarePage $lang }
         foreach ($light in $true, $false) {
             Set-Theme $light
-            foreach ($page in 'Overview', 'Updates', 'Drivers', 'Monitor', 'Ssh', 'Help', 'About') {
+            foreach ($page in 'Overview', 'Updates', 'Drivers', 'Hardware', 'Monitor', 'Ssh', 'Help', 'About') {
                 $p = Start-Window ($demo + '--page', $page, '--lang', $lang) 6
                 foreach ($s in 100, 125, 150, 175, 200) {
                     Save-Picture $p "$page-$lang-$(if ($light) { 'light' } else { 'dark' })-$s" (1280 * 100 / $s) (800 * 100 / $s)
@@ -188,6 +207,13 @@ foreach ($page in 'Overview', 'Updates', 'Monitor', 'Ssh', 'Help', 'About') {
     Stop-Window $p
 }
 
+
+# Hidden, whatever the registry says: this computer has no such driver.
+Open-Feature 'gpu.vulkan'
+$p = Start-Window @('--lang', 'en-US') 12
+if (Find-Ui $p $UI::AutomationIdProperty 'HardwareItem') { throw 'the Hardware page on a computer without the driver' }
+Stop-Window $p
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
 
 Write-Host '--- the Drivers page: hidden until it is opened'
 foreach ($open in $false, $true) {

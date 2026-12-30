@@ -190,6 +190,27 @@ public sealed class FakeBackend : IToolBackend
             versions.ContainsKey("drivers") && !ct.IsCancellationRequested, false);
     }
 
+    // Those of an RK3588, as the file has them.
+    public HardwareState Hardware { get; set; } = new([.. SettingsFile.LoadEmbedded().Settings.Where(s => s.Chips.Contains("rk3588")).Select(s =>
+        new HardwareSetting(s.Id, s.Page == "video_ai" ? HardwareSetting.Video : s.Page, s.Title, s.Description, s.Values, null,
+            s.Id == "gpu.usbc_dp" ? null : s.Defaults[0].Value, s.InForceMap.Count > 0 ? s.Defaults[0].Value : null))], false, true);
+    public string? HardwareError { get; set; }
+
+    public Task<HardwareState> GetHardwareAsync(CancellationToken ct = default) => Task.FromResult(Hardware);
+
+    public Task SetHardwareAsync(IReadOnlyDictionary<string, long?> values, CancellationToken ct = default)
+    {
+        Enter("hardware " + string.Join(' ', values.Select(v => $"{v.Key}={v.Value?.ToString() ?? "default"}")));
+        if (HardwareError is not null) throw new UpdateException(HardwareError);
+        Hardware = Hardware with { Settings = [.. Hardware.Settings.Select(s => values.TryGetValue(s.Id, out var v) ? s with { Stored = v } : s)] };
+        return Task.CompletedTask;
+    }
+
+    public uint? Trial { get; set; }
+    public Task<uint?> GetDisplayTrialAsync(CancellationToken ct = default) => Task.FromResult(Trial);
+    public Task AnswerDisplayTrialAsync(uint trial, uint answer, CancellationToken ct = default)
+    { Enter($"trial {trial} {answer}"); return Task.CompletedTask; }
+
     public OtherBoardStatus? OtherBoard { get; set; }
     // The next setup or removal ends with this.
     public UpdateOutcome? OtherBoardOutcome { get; set; }

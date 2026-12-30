@@ -81,7 +81,7 @@ public sealed class FakeRegistry : IRegistry
     public IReadOnlyList<string> SubKeyNames(string key)
     {
         CheckRead();
-        string prefix = key + "\\";
+        string prefix = key.Length == 0 ? "" : key + "\\";
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string k in _keys.Keys)
         {

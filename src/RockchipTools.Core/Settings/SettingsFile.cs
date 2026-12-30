@@ -32,6 +32,9 @@ public sealed class SettingDef
     public bool Experimental { get; init; }
     public LocalizedText Title { get; init; } = new LocalizedText("", "");
     public LocalizedText Description { get; init; } = new LocalizedText("", "");
+    // What the driver writes down when it starts, and what each number means here.
+    public string InForceValue { get; init; } = "";
+    public IReadOnlyDictionary<long, long> InForceMap { get; init; } = new Dictionary<long, long>();
 }
 
 /// <summary>The settings table. Anything malformed is refused at load.</summary>
@@ -254,6 +257,21 @@ public sealed class SettingsFile
             experimental = ex.GetBoolean();
         }
 
+        string inForce = "";
+        var map = new Dictionary<long, long>();
+        if (e.TryGetProperty("in_force", out JsonElement f))
+        {
+            if (f.ValueKind != JsonValueKind.Object) throw Bad(id + ": in_force is not an object");
+            inForce = Str(f, "value", id, true);
+            if (location != "device_parameters" || !IsPlainName(inForce)) throw Bad(id + ": bad in_force");
+            foreach (JsonElement p in Arr(f, "map", id, true))
+            {
+                if (p.ValueKind != JsonValueKind.Array || p.GetArrayLength() != 2 || !p[0].TryGetInt64(out long from) || !p[1].TryGetInt64(out long to))
+                    throw Bad(id + ": bad in_force map");
+                map[from] = to;
+            }
+        }
+
         var def = new SettingDef
         {
             Id = id,
@@ -272,6 +290,8 @@ public sealed class SettingsFile
             Experimental = experimental,
             Title = Text(e, "title", id),
             Description = Text(e, "description", id),
+            InForceValue = inForce,
+            InForceMap = map,
         };
         foreach (SettingDefault d in defaults)
         {

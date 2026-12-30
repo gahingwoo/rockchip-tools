@@ -35,8 +35,11 @@ public sealed partial record RemoteControl(
     public const string AnyRk3576 = "other-rk3576";
     // Setting up Boards.OtherRk3588 from the window, with the GPU table where it is needed.
     public const string AnyRk3588 = "other-rk3588";
-    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix, Ssh, DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588];
-    public static readonly string[] ClosedByDefault = [DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588];
+    // Each setting of data/settings.json by its id, such as gpu.vulkan: closed
+    // until it is opened, for everybody or for one kind of board.
+    public static readonly string[] Settings = [.. SettingsFile.LoadEmbedded().Settings.Select(s => s.Id)];
+    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix, Ssh, DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588, .. Settings];
+    public static readonly string[] ClosedByDefault = [DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588, .. Settings];
     private static readonly string[] KnownProducts = [Products.App, Products.Drivers, Products.Charsiu, Products.Firmware];
 
     private const int MaxEntries = 100;

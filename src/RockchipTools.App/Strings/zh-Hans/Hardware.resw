@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Header.Text" xml:space="preserve"><value>硬件</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>显卡驱动的设置。默认值适合大多数人。更改在重启 Windows 后生效。</value></data>
+  <data name="Group_display" xml:space="preserve"><value>显示</value></data>
+  <data name="Group_video" xml:space="preserve"><value>视频</value></data>
+  <data name="Group_graphics" xml:space="preserve"><value>图形</value></data>
+  <data name="DisplayNote.Text" xml:space="preserve"><value>更改显示设置并重启后，会问你是否保留。30 秒内没有回答就恢复原样，并再重启一次。如果完全没有画面，再断电开机一次，也会恢复原样。</value></data>
+  <data name="IsDefault" xml:space="preserve"><value>{0}（默认）</value></data>
+  <data name="DriverDecides" xml:space="preserve"><value>由驱动决定（默认）</value></data>
+  <data name="DefaultIs" xml:space="preserve"><value>默认：{0}。</value></data>
+  <data name="InForce" xml:space="preserve"><value>现在生效：{0}。</value></data>
+  <data name="RuntimeText" xml:space="preserve"><value>Windows 里没有 Vulkan 运行库。没有自带它的程序需要安装。</value></data>
+  <data name="RuntimeLink" xml:space="preserve"><value>下载 ARM64 版 Vulkan 运行库（LunarG）</value></data>
+  <data name="Save.Content" xml:space="preserve"><value>保存更改</value></data>
+  <data name="Reset.Content" xml:space="preserve"><value>恢复默认值</value></data>
+  <data name="RestartNote.Message" xml:space="preserve"><value>重启 Windows 后设置才会生效。</value></data>
+  <data name="RestartButton.Content" xml:space="preserve"><value>重启 Windows</value></data>
+  <data name="BackNote.Message" xml:space="preserve"><value>上次更改的显示设置没有人确认保留，已经恢复原样。</value></data>
+  <data name="TrialTitle" xml:space="preserve"><value>保留这些显示设置？</value></data>
+  <data name="TrialText" xml:space="preserve"><value>如果不回答，{0} 秒后会恢复原来的设置，并重启 Windows。</value></data>
+  <data name="TrialKeep" xml:space="preserve"><value>保留</value></data>
+  <data name="TrialBack" xml:space="preserve"><value>恢复原样</value></data>
+</root>

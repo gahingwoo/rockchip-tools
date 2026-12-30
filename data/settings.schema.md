@@ -19,6 +19,7 @@ python3 tools/check_settings.py data/settings.json [--wddm-mali DIR] [--woa DIR]
 | `defaults` | per chip and Windows build range (`max_build` null = no upper end); each chip covered exactly once for every build |
 | `restart` | none, app, device, reboot |
 | `experimental` | true if the feature has not run on a board |
+| `in_force` | optional: what the driver says it runs with. `value`: a DWORD below `Device Parameters\\maliwddm`; `map`: pairs of its number and the setting's |
 | `title`, `description` | `en` and `zh` (Simplified Chinese) |
 | `source` | `repo` (wddm-mali, woa-rockchip), `file`, `symbol`: where the checker finds the name and default |
 

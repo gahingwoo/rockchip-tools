@@ -12,12 +12,13 @@ namespace RockchipTools.Core.Update;
 //   window: list {manifest, signature} | install {id, version, way} | cancel | bye |
 //           end (of the file) | fix {id, language} | ssh {change, key} |
 //           repair {way} (the driver package on this disk) | devices {change, ids} |
-//           prepare {change} (test signing or hibernation, for a board of others)
+//           prepare {change} (test signing or hibernation, for a board of others) |
+//           settings {values} (of data/settings.json)
 //   helper: send | step {step, percent, cancel} | done {restart} |
 //           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
     Stream stream, UpdateInstaller installer, CatalogLoader loader, IReadOnlyList<string> publicKeys, WifiFix? wifi = null,
-    SshScript? ssh = null, DeviceChanger? devices = null)
+    SshScript? ssh = null, DeviceChanger? devices = null, HardwareChanger? hardware = null)
 {
     private readonly HelperWire _wire = new(stream);
     private readonly Channel<(byte Kind, byte[] Content)> _in = Channel.CreateBounded<(byte, byte[])>(16);
@@ -42,6 +43,7 @@ public sealed class HelperServer(
             else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "", Way(m)).ConfigureAwait(false);
             else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct, Way(m))).ConfigureAwait(false);
             else if (what == "prepare") await PrepareAsync(Text(m, "change") ?? "").ConfigureAwait(false);
+            else if (what == "settings") await AnswerAsync(hardware is null ? "not_allowed" : await hardware.ApplyAsync(Values(m)).ConfigureAwait(false)).ConfigureAwait(false);
             else if (what == "devices") await DevicesAsync(m).ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
@@ -83,10 +85,25 @@ public sealed class HelperServer(
     }
 
     // Answers "ok" or a code. The installer knows the two changes there are.
-    private async Task PrepareAsync(string change)
+    private async Task PrepareAsync(string change) => await AnswerAsync(await installer.PrepareAsync(change).ConfigureAwait(false)).ConfigureAwait(false);
+
+    // Id and number, or null for the default. HardwareSettings knows what may be written.
+    private static Dictionary<string, long?> Values(JsonElement m)
     {
-        var answer = await installer.PrepareAsync(change).ConfigureAwait(false) ?? "ok";
-        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
+        var all = new Dictionary<string, long?>();
+        if (!m.TryGetProperty("values", out var v) || v.ValueKind != JsonValueKind.Object) return all;
+        foreach (var p in v.EnumerateObject().Take(100))
+        {
+            if (p.Value.ValueKind == JsonValueKind.Null) all[p.Name] = null;
+            // Something else than a whole number is no allowed value.
+            else all[p.Name] = p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt64(out var n) ? n : long.MinValue;
+        }
+        return all;
+    }
+
+    private async Task AnswerAsync(string? code)
+    {
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = code ?? "ok" }).ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }
 
