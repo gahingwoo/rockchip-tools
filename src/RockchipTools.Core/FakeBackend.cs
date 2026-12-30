@@ -166,8 +166,9 @@ public sealed class FakeBackend : IToolBackend
             var item = Updates.Items.First(i => i.Id == id);
             return new PreviewItem(id, item.Installed, item.Available ?? "", 80293278, id is "drivers" or "firmware", id == "app",
                 id == "drivers"
-                    ? [new("GPU (Mali-G52)", "3.13.27.110", "3.13.28.844"), new("Ethernet (GMAC)", "1.0.12.13", "1.0.12.23"),
-                       new("Wi-Fi for Windows 11", null, "1.0.12.23")]
+                    ? [new("GPU (Mali-G52)", "3.13.27.110", "3.13.28.844") { Dir = "maliwddm" },
+                       new("Ethernet (GMAC)", "1.0.12.13", "1.0.12.23") { Dir = "dwc_eqos" },
+                       new("Wi-Fi for Windows 11", null, "1.0.12.23") { Dir = "bcmwlwifi" }]
                     : []);
         }).ToList()));
     }

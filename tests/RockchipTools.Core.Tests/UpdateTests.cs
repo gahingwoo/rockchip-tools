@@ -254,6 +254,29 @@ public sealed class UpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task APartWithoutADriverIsNotUpToDate()
+    {
+        // The package has an NPU driver and Windows has none.
+        _rig.Driver("oem1.inf", "maliwddm.inf", NewInf);
+        _rig.Release(Woa, "0.8.3", false, ("rockchip-drivers-arm64-0.8.3.zip",
+            Rig.DriverZip("0.8.3", ("maliwddm", NewInf), ("rknpu", Rig.Inf("npu", "12/20/2026", "1.0.0.1")))));
+        var o = await _rig.Service().GetAsync(CheckMode.Now, default);
+        var npu = Item(o, "npu");
+        Assert.Equal((UpdateStatus.NotInstalled, null, "1.0.0.1", 1), (npu.Status, npu.Installed, npu.Available, npu.Changes));
+        // The drivers bring it, as before.
+        Assert.Equal((UpdateStatus.Available, 1), (Item(o, "drivers").Status, Item(o, "drivers").Changes));
+        Assert.Equal(UpdateStatus.UpToDate, Item(o, "graphics").Status);
+    }
+
+    [Fact]
+    public async Task APartThatThePackageLeavesOutIsNotUpToDateEither()
+    {
+        PublishDrivers();
+        var npu = Item(await _rig.Service().GetAsync(CheckMode.Now, default), "npu");
+        Assert.Equal((UpdateStatus.NotInstalled, null, null), (npu.Status, npu.Installed, npu.Available));
+    }
+
+    [Fact]
     public async Task NewerDriversThanThePackageAreNoUpdate()
     {
         PublishDrivers();
@@ -363,7 +386,8 @@ public sealed class UpdateServiceTests : IDisposable
         PublishDrivers();
         var s = _rig.Service();
         var preview = await s.PreviewAsyncAfterCheck(["graphics"]);
-        Assert.Equal(new DriverRow("What maliwddm", "3.0.0.1", "3.0.0.2"), Assert.Single(Assert.Single(preview.Items).Drivers));
+        Assert.Equal(new DriverRow("What maliwddm", "3.0.0.1", "3.0.0.2") { Dir = "maliwddm" },
+            Assert.Single(Assert.Single(preview.Items).Drivers));
         var steps = new List<UpdateProgress>();
         var r = await s.InstallAsync(Want("drivers", "0.8.3"), new Sync(steps), default);
         Assert.Null(Assert.Single(r.Items).Error);

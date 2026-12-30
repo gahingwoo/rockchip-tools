@@ -164,6 +164,9 @@ public sealed class UpdatesViewModel : ViewModelBase
 
     public string NameOf(string id) => _texts.Get("Name_" + id);
 
+    public string DriverName(DriverRow d) =>
+        _texts.Get("Name_dir_" + d.Dir.ToLowerInvariant()) is { Length: > 0 } name ? name : d.Name;
+
     public string ErrorText(string code)
     {
         var text = _texts.Get("Error_" + code);
@@ -209,10 +212,14 @@ public sealed class UpdatesViewModel : ViewModelBase
     {
         // Graphics and NPU drivers have no button: they come with the drivers.
         var part = Products.PackageOf(i.Id) != i.Id;
-        var installs = !part && (i.Status is UpdateStatus.Available or UpdateStatus.NotInstalled);
+        // Drivers of which none is there and none would come have none either.
+        var installs = !part && (i.Status == UpdateStatus.Available ||
+            (i.Status == UpdateStatus.NotInstalled && (i.Id != Products.Drivers || i.Changes > 0)));
         var note = i.Note is not null ? _texts.Get("Note_" + i.Note)
             : part && i.Status == UpdateStatus.Available ? _texts.Get("Note_part")
             : i.Id == Products.App ? _texts.Get("Note_app") : "";
+        // The driver package would bring it.
+        if (part && i.Status == UpdateStatus.NotInstalled && i.Changes > 0) note = $"{_texts.Get("Note_part_new")}\n{note}".Trim();
         var state = i.Id == Products.Drivers && i.Status == UpdateStatus.Available && i.Changes > 0
             ? string.Format(_texts.Get("DriverChanges"), i.Changes)
             : _texts.Get("State_" + i.Status);

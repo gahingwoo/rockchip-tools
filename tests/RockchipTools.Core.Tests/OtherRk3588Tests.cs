@@ -224,7 +224,8 @@ public sealed class OtherRk3588Tests : IDisposable
         // Somebody else drives the GPU: what is missing is no change, as before.
         _rig.Registry.SetString(Enum + @"RKCP7410\0", "Service", "othergpu");
         d = One(await s.GetAsync(CheckMode.Cached, default), "drivers");
-        Assert.Equal((UpdateStatus.UpToDate, 0), (d.Status, d.Changes));
+        Assert.Equal((UpdateStatus.NotInstalled, 0), (d.Status, d.Changes));
+        Assert.Equal(UpdateStatus.NotInstalled, One(await s.GetAsync(CheckMode.Cached, default), "graphics").Status);
         // Ours is in, and one of the package is missing because of somebody else's.
         _rig.Registry.SetString(Enum + @"RKCP7410\0", "Service", "maliwddm");
         _rig.Driver("oem5.inf", "maliwddm.inf", Gpu);
