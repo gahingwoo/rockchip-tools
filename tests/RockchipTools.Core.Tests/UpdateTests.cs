@@ -276,6 +276,23 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.Equal((UpdateStatus.NotInstalled, null, null), (npu.Status, npu.Installed, npu.Available));
     }
 
+    // Which of the two the USB 2.0 host runs, when an older one of ours is staged.
+    [Theory]
+    [InlineData("theirs", UpdateStatus.UpToDate, 0)]
+    [InlineData("ours", UpdateStatus.Available, 1)]
+    [InlineData("none", UpdateStatus.Available, 1)]
+    public async Task AnOutrankedUsbDriverIsNoUpdate(string runs, UpdateStatus status, int changes)
+    {
+        _rig.Driver("oem1.inf", "rkcp0d20-ehci.inf", Rig.Inf("ehci", "12/01/2026", "1.0.269.0"), runs == "ours");
+        if (runs == "theirs") _rig.Driver("oem2.inf", "usbehci_nointerlocked.inf", Rig.Inf("wp", "01/01/2025", "20.45.42.231"));
+        _rig.Release(Woa, "0.9.5", false, ("rockchip-drivers-arm64-0.9.5.zip",
+            Rig.DriverZip("0.9.5", ("rkcp0d20-ehci", Rig.Inf("ehci", "12/30/2026", "1.0.325.0")))));
+        var s = _rig.Service();
+        var d = Item(await s.GetAsync(CheckMode.Now, default), "drivers");
+        Assert.Equal((status, changes), (d.Status, d.Changes));
+        Assert.Equal(changes, Assert.Single((await s.PreviewAsync(["drivers"], default)).Items).Drivers.Count);
+    }
+
     [Fact]
     public async Task NewerDriversThanThePackageAreNoUpdate()
     {
