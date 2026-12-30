@@ -2,6 +2,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using RockchipTools.Core.Devices;
 
 namespace RockchipTools.Core.Update;
 
