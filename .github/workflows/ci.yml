@@ -31,7 +31,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   # charsiu for Windows, built here from this commit of woa-rockchip-npu
   # (win/mkpkg.sh): the program, its front door, the list of step tables.
-  NPU_REF: '97a8886e9752f77634a762c8790d3ad998517736'
+  NPU_REF: '399ab29b2873d3994cad59e1e035078f7b5245c1'
   LLVM_MINGW_TAG: '20261020'
   LLVM_MINGW_SHA256: '55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335'
   # The rest of the NPU tools (rknputest, licences), as released.
