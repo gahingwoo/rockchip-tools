@@ -29,7 +29,7 @@
                     </StackPanel>
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" VerticalAlignment="Top" MinWidth="0" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind Id}"
-                              Visibility="{x:Bind IsSwitch}" IsOn="{x:Bind IsOn, Mode=TwoWay}" />
+                              Visibility="{x:Bind IsSwitch}" OnContent="{x:Bind OnText}" OffContent="{x:Bind OffText}" IsOn="{x:Bind IsOn, Mode=TwoWay}" />
                 <ComboBox Grid.Column="1" VerticalAlignment="Top" MinWidth="200" MaxWidth="260" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind Id}"
                           Visibility="{x:Bind IsChoice}" ItemsSource="{x:Bind Options}" SelectedIndex="{x:Bind Selected, Mode=TwoWay}" />
             </Grid>

@@ -28,6 +28,7 @@ public sealed class HardwareRow : ViewModelBase
         }
         Options = options;
         IsSwitch = s.Default is not null && s.Values.Count == 2 && s.Values.Any(v => v.Value == 0) && s.Values.Any(v => v.Value == 1);
+        (OnText, OffText) = IsSwitch ? (Label(1), Label(0)) : ("", "");
         _selected = Math.Max(0, _values.IndexOf(s.Stored ?? s.Default));
         Saved = _selected;
         State = string.Join(" ", new[]
@@ -44,6 +45,9 @@ public sealed class HardwareRow : ViewModelBase
     public IReadOnlyList<string> Options { get; }
     public bool IsSwitch { get; }
     public bool IsChoice => !IsSwitch;
+    // Beside the switch: its own words are in the language of Windows.
+    public string OnText { get; }
+    public string OffText { get; }
     // The default, and what the driver runs with now.
     public string State { get; }
     public bool HasState => State.Length > 0;

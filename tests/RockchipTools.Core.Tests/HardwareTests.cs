@@ -227,6 +227,10 @@ public sealed class HardwareTests : IDisposable
         HardwareRow Row(string id) => page.Groups.SelectMany(g => g.Rows).Single(r => r.Id == id);
         Assert.Equal((false, false, false), (page.CanSave, page.CanReset, page.NeedsRestart));
         Assert.Equal((true, true, "DefaultIs On InForce On", true), (Row("gpu.vulkan").IsSwitch, Row("gpu.vulkan").IsOn, Row("gpu.vulkan").State, Row("gpu.vulkan").HasRuntimeLink));
+        Assert.Equal(("On", "Off"), (Row("gpu.vulkan").OnText, Row("gpu.vulkan").OffText));
+        var chinese = new HardwareViewModel(backend, new Texts(), new Texts(), "zh-Hans");
+        await chinese.LoadAsync();
+        Assert.Equal("开", chinese.Groups.SelectMany(g => g.Rows).Single(r => r.Id == "gpu.vulkan").OnText);
         Assert.Equal(new[] { "DriverDecides", "Off", "On", "On, with hot plug" }, Row("gpu.usbc_dp").Options);
         Assert.Equal(new[] { "Off", "IsDefault On" }, Row("gpu.video_decode").Options);
         Row("gpu.vulkan").IsOn = false;
