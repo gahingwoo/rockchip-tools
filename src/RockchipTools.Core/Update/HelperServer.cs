@@ -9,9 +9,10 @@ namespace RockchipTools.Core.Update;
 // The elevated side. The window says which product and which version, and
 // sends the bytes of the file. The helper finds the hash itself, in a signed
 // list or from GitHub, and nothing the window says can change it.
-//   window: list {manifest, signature} | install {id, version} | cancel | bye |
+//   window: list {manifest, signature} | install {id, version, way} | cancel | bye |
 //           end (of the file) | fix {id, language} | ssh {change, key} |
-//           repair (the driver package on this disk) | devices {change, ids}
+//           repair {way} (the driver package on this disk) | devices {change, ids} |
+//           prepare {change} (test signing or hibernation, for a board of others)
 //   helper: send | step {step, percent, cancel} | done {restart} |
 //           failed {code, detail, undone} | fixed {report}
 public sealed class HelperServer(
@@ -38,8 +39,9 @@ public sealed class HelperServer(
             var what = Text(m, "do");
             if (what == "bye") break;
             if (what == "list") ReadList(m);
-            else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "").ConfigureAwait(false);
-            else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct)).ConfigureAwait(false);
+            else if (what == "install") await InstallAsync(Text(m, "id") ?? "", Text(m, "version") ?? "", Way(m)).ConfigureAwait(false);
+            else if (what == "repair") await RunAsync("repair", ct => installer.RepairDriversAsync(StepAsync, ct, Way(m))).ConfigureAwait(false);
+            else if (what == "prepare") await PrepareAsync(Text(m, "change") ?? "").ConfigureAwait(false);
             else if (what == "devices") await DevicesAsync(m).ConfigureAwait(false);
             else if (what == "fix") await FixAsync(Text(m, "id") ?? "", Text(m, "language") ?? "").ConfigureAwait(false);
             else if (what == "ssh") await SshAsync(Text(m, "change") ?? "", Text(m, "key")).ConfigureAwait(false);
@@ -50,6 +52,10 @@ public sealed class HelperServer(
         try { await reading.ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException or ChannelClosedException or InvalidDataException) { }
     }
+
+    // Only the names of DriverWay; without one it is an update.
+    private static DriverWay Way(JsonElement m) =>
+        Text(m, "way") is string w && Enum.GetNames<DriverWay>().Contains(w) ? Enum.Parse<DriverWay>(w) : DriverWay.Update;
 
     // Only the names of SshChange, and only a line that is a public key.
     private async Task SshAsync(string change, string? key)
@@ -72,6 +78,14 @@ public sealed class HelperServer(
             installer.Log("devices: " + e.Message);
             answer = "change_failed";
         }
+        try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+    }
+
+    // Answers "ok" or a code. The installer knows the two changes there are.
+    private async Task PrepareAsync(string change)
+    {
+        var answer = await installer.PrepareAsync(change).ConfigureAwait(false) ?? "ok";
         try { await _wire.SendAsync(new JsonObject { ["say"] = "fixed", ["report"] = answer }).ConfigureAwait(false); }
         catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }
@@ -110,14 +124,14 @@ public sealed class HelperServer(
         }
     }
 
-    private Task InstallAsync(string id, string version) => RunAsync($"{id} {version}", async ct =>
+    private Task InstallAsync(string id, string version, DriverWay way) => RunAsync($"{id} {version}", async ct =>
     {
         var product = Products.Find(id, installer.Machine.Board, installer.Machine.Arch);
         if (product is null || !product.NeedsRights) throw new UpdateException("bad_item", id);
         var catalog = await CatalogAsync(product.Repo, ct).ConfigureAwait(false);
         var offer = catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);
-        installer.Check(product, offer, catalog.Signed);
-        return await installer.InstallAsync(product, offer, file => ReceiveAsync(offer.Asset, file, ct), StepAsync, ct).ConfigureAwait(false);
+        installer.Check(product, offer, catalog.Signed, way);
+        return await installer.InstallAsync(product, offer, file => ReceiveAsync(offer.Asset, file, ct), StepAsync, ct, way).ConfigureAwait(false);
     });
 
     // work: true when Windows has to restart.

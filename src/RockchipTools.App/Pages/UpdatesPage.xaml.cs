@@ -152,9 +152,10 @@ public sealed partial class UpdatesPage : Page
                 : string.Format(_texts.Get("ConfirmLine"), ViewModel.NameOf(i.Id), i.From, i.To, size), "BodyStrongTextBlockStyle");
             foreach (var d in i.Drivers)
             {
+                var name = ViewModel.DriverName(d);
                 Add(d.From is null
-                    ? string.Format(_texts.Get("ConfirmDriverNew"), d.Name, d.To)
-                    : string.Format(_texts.Get("ConfirmDriver"), d.Name, d.From, d.To), "CaptionTextBlockStyle");
+                    ? string.Format(_texts.Get("ConfirmDriverNew"), name, d.To)
+                    : string.Format(_texts.Get("ConfirmDriver"), name, d.From, d.To), "CaptionTextBlockStyle");
             }
         }
         if (preview.Items.Any(i => i.Id != Products.Charsiu)) Add(_texts.Get("ConfirmRights"), "BodyTextBlockStyle");

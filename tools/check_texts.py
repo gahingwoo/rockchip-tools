@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
 STRINGS = os.path.join(ROOT, 'RockchipTools.App', 'Strings')
 # Keys made at run time: Prefix_<code>.
-MADE = re.compile(r'^(Name|State|Note|Step|Error|Wifi|Zone|Wait|Why|AskOff)_')
+MADE = re.compile(r'^(Name|State|Note|Step|Error|Wifi|Zone|Wait|Why|AskOff|Part|Text|Prepare)_')
 
 
 def read(language, name):
@@ -69,6 +69,17 @@ texts = read('en-US', 'Updates.resw')
 for c in sorted(set(re.findall(r'UpdateException\("(\w+)"', code))):
     if not c.startswith('firmware_') and 'Error_' + c not in texts and c not in ('bad_transfer', 'bad_item', 'bad_signature', 'internal'):
         yield_error(f'Updates.resw: no Error_{c}')
+# And every reason of the driver package that is passed on.
+known = re.search(r'string\[\] Known =\s*\[(.*?)\];', code, re.S).group(1)
+for c in re.findall(r'"(\w+)"', known):
+    if 'Error_pkg_' + c not in texts:
+        yield_error(f'Updates.resw: no Error_pkg_{c}')
+card = read('en-US', 'OtherBoard.resw')
+for enum, prefix in (('OtherBoardView', 'Text_'), ('PartState', 'Part_')):
+    body = re.sub(r'//.*', '', re.search(r'enum %s\s*\{(.*?)\}' % enum, code, re.S).group(1))
+    for v in re.findall(r'\w+', body):
+        if v != 'None' and prefix + v not in card:
+            yield_error(f'OtherBoard.resw: no {prefix}{v}')
 zones = read('en-US', 'Zones.resw')
 with open(os.path.join(ROOT, 'RockchipTools.Core', 'ZoneNames.cs'), encoding='utf-8') as h:
     for p in sorted(set(re.findall(r'= "(\w+)",', h.read()))):

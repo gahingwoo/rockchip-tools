@@ -106,7 +106,8 @@ public sealed class UpdateStore(string folder)
             return new DriverPackage(r.GetProperty("version").GetString()!, r.GetProperty("drivers").EnumerateArray().Select(d =>
                 new PackageDriver(d.GetProperty("dir").GetString()!, d.GetProperty("what").GetString()!,
                     d.GetProperty("inf").GetString()!, d.GetProperty("sha256").GetString()!,
-                    DriverVer.Create(d.GetProperty("date").GetString(), d.GetProperty("ver").GetString()))).ToList());
+                    DriverVer.Create(d.GetProperty("date").GetString(), d.GetProperty("ver").GetString()))).ToList())
+                { HasTable = r.TryGetProperty("table", out var t) && t.ValueKind is JsonValueKind.True or JsonValueKind.False ? t.GetBoolean() : null };
         }
         catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException) { return null; }
     }
@@ -123,7 +124,7 @@ public sealed class UpdateStore(string folder)
                 ["ver"] = d.Ver?.Version.ToString(),
             });
         }
-        Write(PackageFile(key), new JsonObject { ["version"] = p.Version, ["drivers"] = drivers });
+        Write(PackageFile(key), new JsonObject { ["version"] = p.Version, ["table"] = p.HasTable, ["drivers"] = drivers });
     }
 
     private string PackageFile(string key) => Path.Combine(Folder, "driver-package-" + key + ".json");

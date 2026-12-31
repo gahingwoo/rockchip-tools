@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using Microsoft.UI.Xaml;
 using RockchipTools.Core;
+using RockchipTools.Core.Devices;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.App;
@@ -12,18 +13,46 @@ public partial class App : Application
     public static bool IsDemo { get; } =
         AppVersion.Number.Contains('-') && Environment.GetCommandLineArgs().Contains("--demo");
 
-    public static IToolBackend Backend { get; } = IsDemo
-        ? new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300), Control = RemoteControl.Parse(DemoControl(), AppVersion.Number)! }
+    public static IToolBackend Backend { get; } = IsDemo ? Demo()
         : new WindowsBackend(AppContext.BaseDirectory, AppVersion.Number, ErrorLog.Folder);
 
-    private static byte[] DemoControl() => """
+    private static FakeBackend Demo()
+    {
+        var b = new FakeBackend { StepDelay = TimeSpan.FromMilliseconds(300), Control = RemoteControl.Parse(DemoControl(), AppVersion.Number)! };
+        if (DemoBoard() is not OtherBoardStatus other) return b;
+        // Such a board, with nothing else to say above the card.
+        b.OtherBoard = other;
+        b.Overview = b.Overview with { Board = new BoardInfo("other", "ROCK 5B", "RK3588"), Firmware = new FirmwareInfo("v1.1", "2026-11-02"), Windows = new WindowsInfo(26200, "Professional") };
+        b.Control = b.Control with { Notice = null };
+        b.WifiCheck = null;
+        b.Devices = DeviceOverview.Empty;
+        return b;
+    }
+
+    // --other table, drivers, works, failed, closed, secureboot, signing or hibernation: the card for the boards of others.
+    private static OtherBoardStatus? DemoBoard() => Option("--other") switch
+    {
+        "secureboot" or "signing" or "hibernation" => new("Radxa ROCK 5B", PartState.Missing, PartState.Missing, false, null, false)
+        {
+            SecureBoot = Option("--other") == "secureboot", TestSigningOff = Option("--other") == "signing", Hibernation = Option("--other") == "hibernation",
+        },
+        "table" or "closed" => new("Radxa ROCK 5B", PartState.Missing, PartState.Missing, false, null, false),
+        "drivers" => new("Radxa ROCK 5B", PartState.NoDriver, PartState.NoDriver, false, null, false),
+        "works" => new("Radxa ROCK 5B", PartState.Works, PartState.Works, true, "table", false),
+        "failed" => new("Radxa ROCK 5B", PartState.Failed, PartState.Works, true, "table", false),
+        _ => null,
+    };
+
+    private static byte[] DemoControl() => System.Text.Encoding.UTF8.GetBytes(Option("--other") is "closed" ? DemoFile : DemoFile.Replace("\"open\":[", "\"open\":[{\"function\":\"other-rk3588\"},"));
+
+    private const string DemoFile = """
         {"schema":1,
          "closed":[{"function":"update-charsiu","reason":{"en":"Its setup program stops half way.","zh-Hans":"安装程序会中途停止。"}},
                    {"function":"wifi-fix","reason":{"en":"Update the drivers first.","zh-Hans":"请先更新驱动。"}}],
          "open":[{"function":"driver-reinstall"},{"function":"driver-off"},{"function":"graphics-guard"}],
          "notice":{"id":"demo","text":{"en":"Made-up notice: drivers 0.8.3 repair Wi-Fi on the TaishanPi 3M.","zh-Hans":"示例通知：驱动 0.8.3 修复了泰山派 3M 的 Wi-Fi。"},
                    "url":"https://github.com/gahingwoo/woa-rockchip/releases"}}
-        """u8.ToArray();
+        """;
 
     private Window? _window;
 

@@ -42,6 +42,34 @@ Then choose **More info**, **Run anyway**.
 Other RK3588 boards get the drivers of the chip, without firmware. On a
 computer that is no Rockchip board the program opens and shows what it can.
 
+## Another RK3588 board
+
+A ROCK 5B, Orange Pi 5, NanoPC-T6 or any other RK3588 or RK3588S board with
+Windows 11 on ARM64:
+
+1. Install Rockchip Tools and open **Overview**. A card has the name of your board
+   and says whether its firmware has a GPU and a video decoder.
+2. Sometimes one thing comes first: test signing, hibernation or Secure Boot. The card
+   has a button for it, or says where it is in the firmware settings. After a restart
+   for test signing the window opens again by itself.
+3. Fit a heatsink. Read the line about the way back, then choose **Set up** or
+   **Install the drivers**.
+4. Choose **Restart Windows**. Afterwards the card says whether the GPU works.
+
+| Your firmware | What you get |
+|---|---|
+| has the GPU, as [ours](https://github.com/gahingwoo/edk2-rk3588/releases/latest) | GPU at full speed, video decoder, USB 2.0 ports (Windows 11 24H2 or later), and the NPU where the firmware has it |
+| has none | nothing to flash: Windows gets the GPU and the video decoder from a small table. 3D at about half speed, no NPU, no protection against overheating. Hibernation and fast startup stay off |
+
+**Take it out again** on the same card removes what was installed, with the next
+restart. If Windows shows no picture after the table was set up: switch the power off
+and on until Automatic Repair opens, and delete `Windows\System32\acpitabl.dat` in its
+command prompt.
+
+We test this on the TaishanPi 4M; other boards have the same chip, and we have
+not run them. When there is only a link on the card, the function is turned off for
+now and the page behind it has the steps by hand.
+
 ## Updates
 
 **Check now** asks GitHub, **Update all** installs. The program shows what will

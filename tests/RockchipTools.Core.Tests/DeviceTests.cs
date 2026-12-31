@@ -29,7 +29,7 @@ internal sealed class DeviceRig : IDisposable
     public DeviceRig()
     {
         Guard = new GuardStore(Rig.Layout);
-        Changer = new DeviceChanger(Rig.Machine, Nodes, Rig.Layout, Rig.Runner, Path.Combine(Rig.Root, "Windows"), @"C:\x\rktool-helper.exe", Guard, _ => { })
+        Changer = new DeviceChanger(Rig.HelperMachine, Nodes, Rig.Layout, Rig.Runner, Path.Combine(Rig.Root, "Windows"), @"C:\x\rktool-helper.exe", Guard, _ => { })
         {
             Patience = TimeSpan.FromMilliseconds(60), Pause = TimeSpan.FromMilliseconds(10),
         };

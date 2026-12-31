@@ -100,6 +100,9 @@
   <data name="Note_unknown_board" xml:space="preserve">
     <value>不支持这块板子。</value>
   </data>
+  <data name="Note_no_board_in_package" xml:space="preserve">
+    <value>这个驱动包里没有这块板子的驱动，需要更新版本的驱动包。</value>
+  </data>
   <data name="Update" xml:space="preserve">
     <value>更新</value>
   </data>
@@ -242,7 +245,10 @@
     <value>不支持这块板子。</value>
   </data>
   <data name="Error_no_board_in_package" xml:space="preserve">
-    <value>驱动包里没有这块板子的驱动。</value>
+    <value>这个驱动包里没有这块板子的驱动，需要更新版本的驱动包。</value>
+  </data>
+  <data name="Error_package_refused" xml:space="preserve">
+    <value>驱动包不适合这台电脑或它现在的设置，没有做任何改动。原因见诊断信息。</value>
   </data>
   <data name="Error_bad_package" xml:space="preserve">
     <value>安装包不完整，没有安装。</value>
@@ -298,4 +304,70 @@
   <data name="Error_bad_device" xml:space="preserve"><value>这个设备已经不在了。未做任何改动。</value></data>
   <data name="Error_not_allowed" xml:space="preserve"><value>Windows 需要这个设备，不能在这里更改。</value></data>
   <data name="Error_change_failed" xml:space="preserve"><value>Windows 没有接受更改。请在“帮助”页收集诊断信息。</value></data>
+  <data name="Note_setup_first" xml:space="preserve"><value>请先在“概览”页设置这块板子。</value></data>
+  <data name="Step_remove" xml:space="preserve"><value>正在移除</value></data>
+  <data name="Error_closed" xml:space="preserve"><value>暂时停用。</value></data>
+  <data name="Error_package_old" xml:space="preserve"><value>需要 0.9.4 或更新的驱动包。请检查更新后重试。</value></data>
+  <data name="Error_remove_failed" xml:space="preserve"><value>没有全部移除。请重启 Windows 再试一次。</value></data>
+  <data name="Error_pkg_no_record" xml:space="preserve"><value>Windows 里没有这次安装的记录，所以没有移除任何东西。</value></data>
+  <data name="Error_pkg_restart" xml:space="preserve"><value>测试签名在重启后生效。请重启 Windows 再试一次。</value></data>
+  <data name="Error_pkg_wrong_chip" xml:space="preserve"><value>这台电脑不是 RK3588。未做任何改动。</value></data>
+  <data name="Error_pkg_chip_unsure" xml:space="preserve"><value>不能确定这是核心完整的 RK3588。未做任何改动。</value></data>
+  <data name="Error_pkg_windows_old" xml:space="preserve"><value>需要 Windows 11。未做任何改动。</value></data>
+  <data name="Error_pkg_secure_boot" xml:space="preserve"><value>安全启动是打开的。请在固件设置里关闭它再试。未做任何改动。</value></data>
+  <data name="Error_pkg_test_signing" xml:space="preserve"><value>无法打开测试签名。没有安装任何驱动。</value></data>
+  <data name="Error_pkg_no_gpu" xml:space="preserve"><value>固件里没有显卡，这个驱动用不上。请在“概览”页设置这块板子。</value></data>
+  <data name="Error_pkg_other_gpu_driver" xml:space="preserve"><value>显卡已经在用别人的驱动。未做任何改动。</value></data>
+  <data name="Error_pkg_other_table" xml:space="preserve"><value>Windows 里已经有一个不是我们的 acpitabl.dat。它会保留，未做任何改动。</value></data>
+  <data name="Error_pkg_registers_used" xml:space="preserve"><value>另一个设备已经在用显卡的寄存器，这张表不适合这个固件。未做任何改动。</value></data>
+  <data name="Error_pkg_registers_unknown" xml:space="preserve"><value>Windows 没有说明各设备用了哪些寄存器，在这里用这张表不安全。未做任何改动。</value></data>
+  <data name="Error_pkg_hibernation" xml:space="preserve"><value>无法关闭休眠。没有安装任何驱动。</value></data>
+  <data name="Error_pkg_table_not_needed" xml:space="preserve"><value>固件里已经有显卡，不需要这张表。请重启 Windows 再看。</value></data>
+  <data name="Error_pkg_clock" xml:space="preserve"><value>时钟不对，也无法自动校准。请在 Windows 里设好日期和时间再试。</value></data>
+  <data name="Error_pkg_gpu_firmware" xml:space="preserve"><value>显卡的固件文件下载不了。请连接网络后重试。</value></data>
+  <data name="SetUp" xml:space="preserve"><value>开始设置</value></data>
+  <data name="Note_part_new" xml:space="preserve"><value>随驱动一起安装。</value></data>
+  <data name="Name_dir_dwcsdhc" xml:space="preserve"><value>eMMC</value></data>
+  <data name="Name_dir_dwcmshc" xml:space="preserve"><value>SD 卡和 SDIO</value></data>
+  <data name="Name_dir_wp-dwcmshc" xml:space="preserve"><value>SD 卡</value></data>
+  <data name="Name_dir_rk3xnvme" xml:space="preserve"><value>NVMe 固态硬盘</value></data>
+  <data name="Name_dir_rk3xnvme11" xml:space="preserve"><value>NVMe 固态硬盘</value></data>
+  <data name="Name_dir_rk3xgpio" xml:space="preserve"><value>GPIO</value></data>
+  <data name="Name_dir_rk3xi2c" xml:space="preserve"><value>I2C</value></data>
+  <data name="Name_dir_pl330dma" xml:space="preserve"><value>DMA</value></data>
+  <data name="Name_dir_dwc_eqos" xml:space="preserve"><value>有线网络</value></data>
+  <data name="Name_dir_dwc_eqos10" xml:space="preserve"><value>有线网络</value></data>
+  <data name="Name_dir_rk3xspi" xml:space="preserve"><value>SPI</value></data>
+  <data name="Name_dir_vdpu383" xml:space="preserve"><value>视频解码器</value></data>
+  <data name="Name_dir_rk3xsaradc" xml:space="preserve"><value>按键和耳机检测</value></data>
+  <data name="Name_dir_rk3xuart" xml:space="preserve"><value>串口（40 针）</value></data>
+  <data name="Name_dir_rk806pwrkey" xml:space="preserve"><value>电源键</value></data>
+  <data name="Name_dir_rkled" xml:space="preserve"><value>板载指示灯</value></data>
+  <data name="Name_dir_rkeeprom" xml:space="preserve"><value>扩展板 EEPROM</value></data>
+  <data name="Name_dir_gt9271" xml:space="preserve"><value>触摸屏</value></data>
+  <data name="Name_dir_ft5x06" xml:space="preserve"><value>触摸屏</value></data>
+  <data name="Name_dir_gp7101" xml:space="preserve"><value>屏幕背光</value></data>
+  <data name="Name_dir_bcm4345bt" xml:space="preserve"><value>蓝牙</value></data>
+  <data name="Name_dir_bcmwlwdi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_bcmwlwifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_rk3xi2sbus" xml:space="preserve"><value>音频总线</value></data>
+  <data name="Name_dir_wp-rk3xi2sbus" xml:space="preserve"><value>音频总线</value></data>
+  <data name="Name_dir_csaudiork3x" xml:space="preserve"><value>音频和 HDMI 声音</value></data>
+  <data name="Name_dir_wp-csaudiork3x" xml:space="preserve"><value>音频和 HDMI 声音</value></data>
+  <data name="Name_dir_es8323" xml:space="preserve"><value>声卡芯片（ES8388）</value></data>
+  <data name="Name_dir_wp-es8323" xml:space="preserve"><value>声卡芯片（ES8388）</value></data>
+  <data name="Name_dir_rk809codec" xml:space="preserve"><value>扬声器</value></data>
+  <data name="Name_dir_rk3576-null" xml:space="preserve"><value>无需驱动的设备</value></data>
+  <data name="Name_dir_rkcp0d20-ehci" xml:space="preserve"><value>USB 2.0 接口</value></data>
+  <data name="Name_dir_rkohci" xml:space="preserve"><value>USB 1.1 设备</value></data>
+  <data name="Name_dir_rtw8852bewifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_rtkbtusb" xml:space="preserve"><value>蓝牙</value></data>
+  <data name="Name_dir_rkvenc" xml:space="preserve"><value>视频编码器（实验性）</value></data>
+  <data name="Name_dir_rkusbcpd" xml:space="preserve"><value>USB-C 接口</value></data>
+  <data name="Name_dir_rk3xhdmirx" xml:space="preserve"><value>HDMI 输入</value></data>
+  <data name="Name_dir_maliwddm" xml:space="preserve"><value>显卡</value></data>
+  <data name="Name_dir_malivop" xml:space="preserve"><value>显示控制器</value></data>
+  <data name="Name_dir_rknpu" xml:space="preserve"><value>NPU</value></data>
+  <data name="Name_dir_rknpumcdm" xml:space="preserve"><value>NPU</value></data>
+  <data name="Name_dir_rknpu-kmdf" xml:space="preserve"><value>NPU</value></data>
 </root>

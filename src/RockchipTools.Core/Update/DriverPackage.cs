@@ -64,6 +64,10 @@ public sealed record PackageDriver(string Dir, string What, string Inf, string S
 // on the server.
 public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> Drivers)
 {
+    // The GPU table of the RK3588, since 0.9.4. Null: written down before this was looked for.
+    public const string Table = "acpi/rk3588-gpu.aml";
+    public bool? HasTable { get; init; }
+
     private const int MaxEntry = 4 << 20;
 
     // needVer says for which INF hashes the version is wanted: one more small
@@ -100,7 +104,7 @@ public sealed record DriverPackage(string Version, IReadOnlyList<PackageDriver> 
                         needVer(sha) ? DriverVer.FromInf(Entry($"drivers/{dir}/{inf}")) : null));
                 }
             }
-            return new DriverPackage(version, list);
+            return new DriverPackage(version, list) { HasTable = entries.ContainsKey(top + Table) };
         }
         catch (Exception e) when (e is InvalidDataException or JsonException or KeyNotFoundException
             or InvalidOperationException or ArgumentException)
@@ -282,11 +286,19 @@ public sealed record DriverDifference(PackageDriver Package, InstalledDriver? In
 
 public static class DriverComparison
 {
+    // worproject's USB 2.0 driver outranks ours. Where it runs the host, the
+    // package's script leaves ours out, so the staged copy of ours stays as old
+    // as it is: that is no update.
+    private const string OurUsb = "rkcp0d20-ehci.inf", TheirUsb = "usbehci_nointerlocked.inf";
+
     public static IReadOnlyList<DriverDifference> Compare(DriverPackage package, IReadOnlyList<InstalledDriver> installed)
     {
+        bool Runs(string inf) => installed.Any(i => i.InUse && i.Inf.Equals(inf, StringComparison.OrdinalIgnoreCase));
+        var theirUsb = Runs(TheirUsb) && !Runs(OurUsb);
         var list = new List<DriverDifference>();
         foreach (var p in package.Drivers)
         {
+            if (theirUsb && p.Inf.Equals(OurUsb, StringComparison.OrdinalIgnoreCase)) continue;
             var mine = installed.Where(i => i.Inf.Equals(p.Inf, StringComparison.OrdinalIgnoreCase)).ToList();
             // The one a device uses; else the newest that waits in the store.
             var now = mine.OrderByDescending(i => i.InUse).ThenByDescending(i => i.Ver).FirstOrDefault();

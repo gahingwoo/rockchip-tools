@@ -25,6 +25,32 @@ if (Get-Item2 $r firmware) { throw 'firmware for an unknown board' }
 $r = Invoke-Tool update, install, drivers
 if ($r.ok) { throw 'installed drivers on an unknown board' }
 
+$r = Invoke-Tool board
+if (-not $r.ok -or $r.data.other_board -or $r.data.open) { throw 'an RK3588 board on this computer, or that is open' }
+if ((Invoke-Tool board, setup).error.code -ne 'closed') { throw 'open without being opened' }
+Open-Feature 'other-rk3588'
+if ((Invoke-Tool board, setup).error.code -ne 'unknown_board') { throw 'set up on a computer that is no RK3588' }
+if ((Invoke-Tool board, remove).error.code -ne 'unknown_board') { throw 'removed on a computer that is no RK3588' }
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
+
+Write-Host '--- an RK3576 board that is none of ours: closed until opened'
+Invoke-AsSystem 'reg add HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\RKCP7402\0 /v DeviceDesc /d x /f || exit /b 1'
+Set-Product 'Some Board'
+if ((Get-Item2 (Invoke-Tool update, check) drivers).note -ne 'unknown_board') { throw 'drivers for a board of others while that is closed' }
+if ((Invoke-Tool update, install, drivers).error.code -ne 'unknown_board') { throw 'not refused as an unknown board' }
+if ((Invoke-Tool status).data.chip -ne 'unknown') { throw 'another chip than before while it is closed' }
+Open-Feature 'other-rk3576'
+$r = Invoke-Tool update, check
+if (Get-Item2 $r firmware) { throw 'firmware for a board of others' }
+if ((Get-Item2 $r drivers).note -eq 'no_board_in_package') {
+    # The released package is from before the list of rk3576.
+    if ((Get-Item2 $r drivers).available -or (Invoke-Tool update, install, drivers).error.code -ne 'no_board_in_package') { throw 'offered a package without this board' }
+}
+elseif ((Get-Item2 $r drivers).status -ne 'Available') { throw 'no drivers for a board of others' }
+if ((Invoke-Tool status).data.chip -ne 'rk3576') { throw 'the chip of a board of others' }
+Remove-Item 'HKLM:\SOFTWARE\Rockchip Tools' -Recurse
+Invoke-AsSystem 'reg delete HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\RKCP7402 /f || exit /b 1'
+
 Write-Host '--- as a TaishanPi 3M'
 Set-Product 'JLCLab (LCKFB) TaishanPi 3M'
 Set-ItemProperty $Bios BIOSVersion 'rk3576-TaishanPi3M-0.6.3'
@@ -34,7 +60,16 @@ if ((Get-Item2 $r drivers).status -ne 'Available') { throw 'no drivers for the b
 if ((Get-Item2 $r firmware).status -ne 'Manual') { throw 'the firmware is not left to the PC' }
 $before = @(Get-ChildItem "$env:SystemRoot\INF\oem*.inf").Count
 $r = Invoke-Tool update, install, drivers
-if (-not $r.ok) { Get-Content $log; throw 'drivers' }
+# A package that looks at the chip first does not go into this computer. Then
+# nothing may have changed, and what needs the drivers cannot be tested here.
+$refused = $r.error.code -eq 'package_refused' -and (Select-String -LiteralPath $log -Pattern 'This computer has no RK3576' -Quiet)
+if ($refused) {
+    Write-Host '::notice::the driver package refused this computer; the steps with its drivers were left out'
+    if (@(Get-ChildItem "$env:SystemRoot\INF\oem*.inf").Count -ne $before) { throw 'a refused package left drivers' }
+    if (Test-Path "$dir\packages\drivers") { throw 'a refused package was kept' }
+}
+elseif (-not $r.ok) { Get-Content $log; throw 'drivers' }
+else {
 Write-Host "$(@(Get-ChildItem "$env:SystemRoot\INF\oem*.inf").Count - $before) driver packages added"
 $r = Invoke-Tool update, check
 Write-Host 'update.log:'
@@ -77,6 +112,7 @@ $r = Invoke-Tool drivers, reinstall, $gpu
 if (-not $r.ok -or (Get-Flags RKCP7402) -ne 0x20) { Get-Content $log -Tail 40; throw 'not marked for a reinstall' }
 if (-not (Select-String -LiteralPath $log -Pattern 'again, from .*\\packages\\drivers' -Quiet)) { throw 'the package on the disk was not used' }
 if (Get-ScheduledTask -TaskName rockchip-tools-devices -ErrorAction SilentlyContinue) { throw 'the task of the devices is left' }
+}
 
 Write-Host '--- the graphics guard reads the events of a desktop that ends'
 if ((Invoke-Tool drivers, guard).data.dwm_burst) { throw 'a burst on a healthy machine' }

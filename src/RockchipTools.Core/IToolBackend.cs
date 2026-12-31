@@ -60,6 +60,14 @@ public interface IToolBackend
     Task<UpdateResult> InstallUpdatesAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
 
+    // An RK3588 board that is none of ours; null on every other computer.
+    // Setting it up asks the driver package, which refuses what does not fit.
+    Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default);
+    // "signing" or "hibernation": what has to be switched before.
+    Task PrepareOtherBoardAsync(string change, CancellationToken ct = default);
+    Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default);
+    Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default);
+
     // The devices with our drivers. What is changed starts with the next restart.
     // An UpdateException says why something was not done.
     Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default);

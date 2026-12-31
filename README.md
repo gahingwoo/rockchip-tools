@@ -21,6 +21,13 @@ Maskrom Studio (monitor and NPU tools). The monitor's settings stay.
 The files are not signed, so Windows SmartScreen warns when you open them.
 [What to do](docs/use.md#the-smartscreen-warning).
 
+## Another RK3588 board
+
+For a ROCK 5B, Orange Pi 5 and every other RK3588 or RK3588S board with Windows 11:
+install it, open **Overview** and follow the card with the name of your board. It
+installs the drivers for the GPU and the video decoder, also when the firmware has
+no GPU, and takes them out again. [Step by step](docs/use.md#another-rk3588-board).
+
 ## For developers
 
 - `src/RockchipTools.Core`: models, updates, view models (no UI)

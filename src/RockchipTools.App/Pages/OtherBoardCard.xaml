@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<UserControl
+    x:Class="RockchipTools.App.Pages.OtherBoardCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- For an RK3588 board that is none of ours: what is there, what is missing, one button.
+         The page shows and loads it, so that other boards have not even its room. -->
+    <Border Padding="16" CornerRadius="8" BorderThickness="1"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <StackPanel Spacing="8">
+            <TextBlock x:Name="NameText" AutomationProperties.AutomationId="OtherBoardName" Text="{x:Bind ViewModel.Name, Mode=OneWay}" TextWrapping="Wrap"
+                       AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
+            <StackPanel>
+                <TextBlock Text="{x:Bind ViewModel.GpuLine, Mode=OneWay}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind ViewModel.VideoLine, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Visibility="{x:Bind ViewModel.HasTitle, Mode=OneWay}"
+                       AutomationProperties.HeadingLevel="Level3" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.Text, Mode=OneWay}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind ViewModel.WayBack, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                       Visibility="{x:Bind ViewModel.HasWayBack, Mode=OneWay}"
+                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <HyperlinkButton x:Name="BackLink" Padding="0" MinHeight="24" Visibility="{x:Bind ViewModel.HasBackLink, Mode=OneWay}" />
+
+            <StackPanel Spacing="8" Margin="0,4,0,4" Visibility="{x:Bind ViewModel.IsWorking, Mode=OneWay}">
+                <TextBlock Text="{x:Bind ViewModel.StepText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar Value="{x:Bind ViewModel.Percent, Mode=OneWay}" IsIndeterminate="{x:Bind ViewModel.IsIndeterminate, Mode=OneWay}" />
+            </StackPanel>
+            <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.Result, Mode=OneWay}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="RestartButton" AutomationProperties.AutomationId="OtherBoardRestart" MinHeight="36" Click="OnRestartClick" Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{x:Bind ViewModel.NeedsRestart, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+                <Button AutomationProperties.AutomationId="OtherBoardSetUp" Content="{x:Bind ViewModel.SetUpText, Mode=OneWay}" MinHeight="36" Click="OnSetUpClick" Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{x:Bind ViewModel.CanSetUp, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+                <Button AutomationProperties.AutomationId="OtherBoardPrepare" Content="{x:Bind ViewModel.PrepareText, Mode=OneWay}" MinHeight="36" Click="OnPrepareClick" Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{x:Bind ViewModel.CanPrepare, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+                <Button x:Name="RemoveButton" AutomationProperties.AutomationId="OtherBoardRemove" MinHeight="36" Click="OnRemoveClick"
+                        Visibility="{x:Bind ViewModel.CanRemove, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel>
+                <HyperlinkButton x:Name="PageLink" Padding="0" MinHeight="28" Visibility="{x:Bind ViewModel.HasPageLink, Mode=OneWay}" />
+                <HyperlinkButton x:Name="FirmwareLink" Padding="0" MinHeight="28" Visibility="{x:Bind ViewModel.HasFirmwareLink, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

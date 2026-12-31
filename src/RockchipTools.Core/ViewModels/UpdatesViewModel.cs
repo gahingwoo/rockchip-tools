@@ -164,6 +164,9 @@ public sealed class UpdatesViewModel : ViewModelBase
 
     public string NameOf(string id) => _texts.Get("Name_" + id);
 
+    public string DriverName(DriverRow d) =>
+        _texts.Get("Name_dir_" + d.Dir.ToLowerInvariant()) is { Length: > 0 } name ? name : d.Name;
+
     public string ErrorText(string code)
     {
         var text = _texts.Get("Error_" + code);
@@ -173,7 +176,8 @@ public sealed class UpdatesViewModel : ViewModelBase
     private string FailureText(UpdateOutcome o)
     {
         var text = $"{NameOf(o.Id)}: {ErrorText(o.Error!)}";
-        return o.Undone ? text + " " + _texts.Get("ResultUndone") : text;
+        if (o.Undone) text += " " + _texts.Get("ResultUndone");
+        return o.Reason is string why ? text + "\n" + why : text;
     }
 
     private void ShowProgress(UpdateProgress p)
@@ -208,10 +212,14 @@ public sealed class UpdatesViewModel : ViewModelBase
     {
         // Graphics and NPU drivers have no button: they come with the drivers.
         var part = Products.PackageOf(i.Id) != i.Id;
-        var installs = !part && (i.Status is UpdateStatus.Available or UpdateStatus.NotInstalled);
+        // Drivers of which none is there and none would come have none either.
+        var installs = !part && (i.Status == UpdateStatus.Available ||
+            (i.Status == UpdateStatus.NotInstalled && (i.Id != Products.Drivers || i.Changes > 0)));
         var note = i.Note is not null ? _texts.Get("Note_" + i.Note)
             : part && i.Status == UpdateStatus.Available ? _texts.Get("Note_part")
             : i.Id == Products.App ? _texts.Get("Note_app") : "";
+        // The driver package would bring it.
+        if (part && i.Status == UpdateStatus.NotInstalled && i.Changes > 0) note = $"{_texts.Get("Note_part_new")}\n{note}".Trim();
         var state = i.Id == Products.Drivers && i.Status == UpdateStatus.Available && i.Changes > 0
             ? string.Format(_texts.Get("DriverChanges"), i.Changes)
             : _texts.Get("State_" + i.Status);
@@ -223,7 +231,7 @@ public sealed class UpdatesViewModel : ViewModelBase
         var closed = installs ? _backend.Control.ClosedUpdate(i.Id) : null;
         if (closed is not null) note = $"{string.Format(_texts.Get("Closed"), closed.In(_language)).Trim()}\n{note}".Trim();
         return new UpdateRow(i.Id, NameOf(i.Id), i.Installed ?? "-", i.Available ?? "-", state, note, installs,
-            _texts.Get(i.Status == UpdateStatus.NotInstalled ? "Install" : "Update"),
+            _texts.Get(i.Status != UpdateStatus.NotInstalled ? "Update" : i.Id == Products.Drivers ? "SetUp" : "Install"),
             Uri.TryCreate(i.Link, UriKind.Absolute, out var u) ? u : null,
             _texts.Get(i.HasNewer ? "LinkNew" : "LinkNotes")) { IsOpen = closed is null && IsIdle };
     }

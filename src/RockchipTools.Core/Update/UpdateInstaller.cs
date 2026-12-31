@@ -2,6 +2,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using RockchipTools.Core.Devices;
 
 namespace RockchipTools.Core.Update;
 
@@ -20,6 +21,38 @@ public interface IProgramRunner
 }
 
 public delegate Task StepReport(string step, int? percent, bool mayCancel);
+
+// How the driver package goes in. All but Update are for Boards.OtherRk3588:
+// Plain installs its drivers, Table brings the GPU table too, Remove takes out
+// what these two did.
+public enum DriverWay { Update, Plain, Table, Remove }
+
+// The last line of install.cmd with /window (README.md of the driver package).
+public sealed record PackageResult(string State, IReadOnlyList<string> Codes)
+{
+    private const string Head = "##result ";
+
+    // Those the window has a text for: Error_pkg_<code>.
+    public static readonly string[] Known =
+    [
+        "wrong_chip", "chip_unsure", "windows_old", "secure_boot", "test_signing", "no_gpu", "other_gpu_driver", "other_table",
+        "registers_used", "registers_unknown", "hibernation", "table_not_needed", "clock", "gpu_firmware",
+    ];
+
+    public string? Reason => Codes.Where(c => Known.Contains(c)).Select(c => "pkg_" + c).FirstOrDefault();
+
+    public static PackageResult? Parse(string line)
+    {
+        if (!line.StartsWith(Head, StringComparison.Ordinal)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(line[Head.Length..]);
+            return new PackageResult(doc.RootElement.GetProperty("state").GetString() ?? "",
+                doc.RootElement.GetProperty("codes").EnumerateArray().Select(c => c.GetString() ?? "").ToList());
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+    }
+}
 
 // The elevated install of each product. Everything it unpacks and runs lies
 // below the program's folder in Program Files, where only administrators
@@ -51,7 +84,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
     }
 
     // Refuses before a byte is sent.
-    public void Check(Product product, Offer offer, bool signed)
+    public void Check(Product product, Offer offer, bool signed, DriverWay way = DriverWay.Update)
     {
         ReleaseVersion? have = product.Id switch
         {
@@ -60,7 +93,8 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             _ => null,
         };
         if (have is not null && offer.Version.CompareTo(have) <= 0) throw new UpdateException("not_newer", offer.Version.ToString());
-        if (product.Id == Products.Drivers && Machine.DriverBoard is null) throw new UpdateException("unknown_board");
+        if (product.Id == Products.Drivers) BoardFor(way);
+        else if (way != DriverWay.Update) throw new UpdateException("bad_item", product.Id);
         if (product.Id == Products.Firmware)
         {
             if (Machine.Board is not Board board) throw new UpdateException("unknown_board");
@@ -74,7 +108,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
 
     // True when Windows has to restart.
     public async Task<bool> InstallAsync(
-        Product product, Offer offer, Func<Stream, Task> receive, StepReport step, CancellationToken ct)
+        Product product, Offer offer, Func<Stream, Task> receive, StepReport step, CancellationToken ct, DriverWay way = DriverWay.Update)
     {
         var work = Path.Combine(layout.Work, Guid.NewGuid().ToString("N")[..8]);
         ClearFolder(layout.Work);
@@ -91,7 +125,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             Log($"{product.Id} {offer.Version}: {offer.Asset.Name} {offer.Asset.Sha256} is right");
             return product.Id switch
             {
-                Products.Drivers => await DriversAsync(file, work, offer, step, ct).ConfigureAwait(false),
+                Products.Drivers => await DriversAsync(file, work, offer, step, way, ct).ConfigureAwait(false),
                 Products.App => await AppAsync(file, work, offer, step, ct).ConfigureAwait(false),
                 Products.Firmware => await FirmwareAsync(file, work, offer, step, ct).ConfigureAwait(false),
                 _ => throw new UpdateException("bad_item", product.Id),
@@ -105,13 +139,17 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
 
     // ---- drivers: the package's own install.cmd /online <board> ----------
 
-    private async Task<bool> DriversAsync(string file, string work, Offer offer, StepReport step, CancellationToken ct)
+    // The name the package gets. Setting up is only for a board of others, whoever asks.
+    private string BoardFor(DriverWay way) =>
+        (way == DriverWay.Update ? Machine.DriverBoard : Machine.IsOtherRk3588 ? Boards.OtherRk3588 : null) ?? throw new UpdateException("unknown_board");
+
+    private async Task<bool> DriversAsync(string file, string work, Offer offer, StepReport step, DriverWay way, CancellationToken ct)
     {
-        var board = Machine.DriverBoard ?? throw new UpdateException("unknown_board");
+        var board = BoardFor(way);
         await step("unpack", null, true).ConfigureAwait(false);
         var package = await Task.Run(() => Unpack(file, Path.Combine(work, "p"), ct), ct).ConfigureAwait(false);
         File.Delete(file);
-        await RunDriversAsync(package, board, offer.Version.ToString(), step, ct).ConfigureAwait(false);
+        await RunDriversAsync(package, board, offer.Version.ToString(), step, way, ct).ConfigureAwait(false);
         // Kept: its scripts fetch radio firmware later when there was no network,
         // and it can be installed again without one.
         Keep(package, "drivers");
@@ -125,12 +163,13 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
     public Func<string, bool> IsAdmins { get; init; } = _ => false;
 
     // The package that is on this disk already, once more. No network.
-    public async Task<bool> RepairDriversAsync(StepReport step, CancellationToken ct)
+    public async Task<bool> RepairDriversAsync(StepReport step, CancellationToken ct, DriverWay way = DriverWay.Update)
     {
-        var board = Machine.DriverBoard ?? throw new UpdateException("unknown_board");
+        var board = BoardFor(way);
         await step("verify", null, true).ConfigureAwait(false);
         var kept = Path.Combine(layout.Packages, "drivers");
-        var found = new[] { kept, SetupPackage }.Where(f => LocalPackage.VersionOf(f, board) is not null)
+        var found = new[] { kept, SetupPackage }.Where(f => LocalPackage.VersionOf(f, board) is not null &&
+                (way != DriverWay.Table || LocalPackage.HasTable(f)))
             .OrderByDescending(f => LocalPackage.VersionOf(f, board)).ToList();
         if (found.Count == 0) throw new UpdateException("no_package");
         ClearFolder(layout.Work);
@@ -157,7 +196,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
                     continue;
                 }
                 Log($"drivers {version} again, from {folder}");
-                await RunDriversAsync(package, board, version.ToString(), step, ct).ConfigureAwait(false);
+                await RunDriversAsync(package, board, version.ToString(), step, way, ct).ConfigureAwait(false);
                 if (folder != kept) Keep(package, "drivers");
                 return true;
             }
@@ -169,12 +208,35 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         }
     }
 
-    private async Task RunDriversAsync(string package, string board, string version, StepReport step, CancellationToken ct)
+    // The record install.cmd /online rk3588 keeps of what it adds, for /uninstall.
+    public string SetupRecord { get; init; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RK3576", "rk3588", "installed.json");
+
+    private async Task RunDriversAsync(string package, string board, string version, StepReport step, DriverWay way, CancellationToken ct)
     {
         var script = Path.Combine(package, "install.cmd");
         var list = Path.Combine(package, "boards", board + ".txt");
         if (!File.Exists(script)) throw new UpdateException("bad_package", "no install.cmd");
         if (!File.Exists(list)) throw new UpdateException("no_board_in_package", board);
+        // An older package takes no notice of these switches and says nothing.
+        var speaks = board is Boards.OtherRk3588 or Boards.OtherRk3576 && LocalPackage.InterfaceOf(package) >= 1;
+        if (way == DriverWay.Table && !LocalPackage.HasTable(package)) throw new UpdateException("package_old", version);
+        if (way == DriverWay.Remove)
+        {
+            await RemoveDriversAsync(script, package, board, version, step, ct).ConfigureAwait(false);
+            return;
+        }
+        // /yes: the window has asked. What /window would switch, PrepareAsync did.
+        var switches = !speaks ? (way == DriverWay.Table ? " /gputable /yes" : "") : way switch
+        {
+            // With the GPU table when ours is there. It never comes by itself.
+            DriverWay.Update => " /keep /window",
+            DriverWay.Table => " /gputable /window",
+            _ => " /window",
+        };
+        PackageResult? result = null;
+        var reasons = new List<string>();
+        var first = !File.Exists(SetupRecord);
         var hashes = Directory.EnumerateFiles(Path.Combine(package, "drivers"), "*.inf", SearchOption.AllDirectories)
             .Select(HashOf).ToHashSet();
         var total = Math.Max(1, File.ReadLines(list).Count(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith('#')));
@@ -184,19 +246,82 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         // From here on it runs to its end.
         await step("install", 0, false).ConfigureAwait(false);
         var staged = 0;
-        var code = await runner.RunAsync(CommandShell, $"/d /s /c \"\"{script}\" /online {board}\"", package, l =>
+        var code = await runner.RunAsync(CommandShell, $"/d /s /c \"\"{script}\" /online {board}{switches}\"", package, l =>
         {
             Log("  " + l);
+            if (speaks) result = PackageResult.Parse(l) ?? result;
+            if (l.StartsWith("  - ", StringComparison.Ordinal) && reasons.Count < 5) reasons.Add(l[4..].Trim());
             if (!l.Contains(": staged ", StringComparison.Ordinal)) return;
             staged++;
             _ = step("install", Math.Min(95, staged * 95 / total), false);
         }, TimeSpan.FromMinutes(30)).ConfigureAwait(false);
+        // It looked first, and the computer is not the right one or not ready.
+        if (result?.State == "restart")
+        {
+            NoteSetup("signing", version);
+            throw new UpdateException("pkg_restart", "install.cmd: test signing is on after a restart");
+        }
+        if (result?.State == "refused") throw new UpdateException(result.Reason ?? "package_refused", "install.cmd: " + string.Join(", ", result.Codes));
+        // Its own words go to the window as they are: nothing here depends on them.
+        if (code == 3) throw new UpdateException("package_refused", reasons.Count > 0 ? string.Join('\n', reasons) : "install.cmd: exit 3");
         if (code != 0)
         {
             await step("undo", null, false).ConfigureAwait(false);
-            var undone = await UndoDriversAsync(before, hashes, version).ConfigureAwait(false);
-            throw new InstallFailedException("install_failed", $"install.cmd: exit {code}", undone);
+            // The first time all of it goes again, by the package's own record.
+            var undone = way != DriverWay.Update && first
+                ? (await UninstallAsync(script, package, board).ConfigureAwait(false)).Code == 0
+                : await UndoDriversAsync(before, hashes, version).ConfigureAwait(false);
+            throw new InstallFailedException(result?.Reason ?? "install_failed", $"install.cmd: exit {code}", undone);
         }
+        if (way != DriverWay.Update) NoteSetup(way == DriverWay.Table ? "table" : "plain", version);
+    }
+
+    // What the package wants to be in place before it runs: "signing" turns test
+    // signing on from the next start of Windows, "hibernation" turns that off for
+    // the GPU table. Null when it is done, else a code.
+    public async Task<string?> PrepareAsync(string change)
+    {
+        if (!Machine.IsOtherRk3588) return "unknown_board";
+        var (file, arguments, no) = change switch
+        {
+            "signing" => ("bcdedit.exe", "/set testsigning on", "pkg_test_signing"),
+            "hibernation" => ("powercfg.exe", "/h off", "pkg_hibernation"),
+            _ => ("", "", "not_allowed"),
+        };
+        if (file.Length == 0) return no;
+        if (change == "signing" && Machine.SecureBoot) return "pkg_secure_boot";
+        var code = await runner.RunAsync(Path.Combine(System32, file), arguments, System32, l => Log("  " + l), TimeSpan.FromMinutes(1)).ConfigureAwait(false);
+        Log($"prepare {change}: exit {code}");
+        if (code != 0) return no;
+        if (change == "signing") NoteSetup("signing", "");
+        return null;
+    }
+
+    private async Task<(int Code, PackageResult? Result)> UninstallAsync(string script, string package, string board)
+    {
+        PackageResult? result = null;
+        var code = await runner.RunAsync(CommandShell, $"/d /s /c \"\"{script}\" /uninstall {board} /window\"", package, l =>
+        {
+            Log("  " + l);
+            result = PackageResult.Parse(l) ?? result;
+        }, TimeSpan.FromMinutes(15)).ConfigureAwait(false);
+        return (code, result);
+    }
+
+    private async Task RemoveDriversAsync(string script, string package, string board, string version, StepReport step, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        await step("remove", null, false).ConfigureAwait(false);
+        var (code, _) = await UninstallAsync(script, package, board).ConfigureAwait(false);
+        if (code == 2) throw new UpdateException("pkg_no_record");
+        if (code != 0) throw new InstallFailedException("remove_failed", $"install.cmd: exit {code}", false);
+        NoteSetup("removed", version);
+    }
+
+    private void NoteSetup(string change, string version)
+    {
+        try { new SetupNote(layout).Write(change, version, SetupNote.BootOf(Machine.LocalMachine)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("note: " + e.Message); }
     }
 
     // Takes out again what a failed install put into the driver store. The

@@ -36,6 +36,9 @@ internal static class Program
         };
     }
 
+    // The window asks for a board of others only where that is open.
+    private static Machine ReadMachine() => WindowsBackend.ReadMachine(AppVersion(), () => true);
+
     private static string Windows => Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 
     private static DeviceChanger Changer(AppLayout layout, Machine machine, IProgramRunner runner, Action<string> log) =>
@@ -45,7 +48,7 @@ internal static class Program
     private static int ApplyDevices(AppLayout layout)
     {
         if (!IsSystem()) return Say(Envelope.Error(ErrorCodes.NeedsElevation, "for a task of the system only"));
-        var machine = WindowsBackend.ReadMachine(AppVersion());
+        var machine = ReadMachine();
         return Changer(layout, machine, new ProgramRunner(), new UpdateInstaller(machine, layout, new ProgramRunner(), Windows).Log).Apply() ? 0 : 1;
     }
 
@@ -62,10 +65,10 @@ internal static class Program
         var log = new GuardLog(Path.Combine(layout.Logs, "graphics-guard.log"));
         try
         {
-            var machine = WindowsBackend.ReadMachine(AppVersion());
+            var machine = ReadMachine();
             using var http = new UpdateHttp(UpdateHttp.NewMachineTrustHandler());
             // Its own copy of the control file: nobody is signed in yet.
-            var control = new RemoteControlSource(http, new UpdateStore(layout.State), AppVersion(), () => LocalFeatures.Read(machine.LocalMachine));
+            var control = new RemoteControlSource(http, new UpdateStore(layout.State), AppVersion(), () => LocalFeatures.Read(machine.LocalMachine), () => machine.KnownAs);
             var runner = new ProgramRunner();
             var system = new GuardSystem(machine, new DeviceNodes(), Changer(layout, machine, runner, log.Write), runner, Windows, log.Write);
             var guard = new GraphicsGuard(system, new GuardStore(layout));
@@ -126,7 +129,7 @@ internal static class Program
         }
 
         using var http = new UpdateHttp(UpdateHttp.NewMachineTrustHandler());
-        var machine = WindowsBackend.ReadMachine(AppVersion());
+        var machine = ReadMachine();
         var runner = new ProgramRunner();
         var installer = new UpdateInstaller(machine, layout, runner, Windows) { IsAdmins = FileOwner.IsAdmins };
         var server = new HelperServer(pipe, installer, new CatalogLoader(http, []), TrustedKeys.Manifest,

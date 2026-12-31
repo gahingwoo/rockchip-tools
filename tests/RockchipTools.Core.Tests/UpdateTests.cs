@@ -254,6 +254,46 @@ public sealed class UpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task APartWithoutADriverIsNotUpToDate()
+    {
+        // The package has an NPU driver and Windows has none.
+        _rig.Driver("oem1.inf", "maliwddm.inf", NewInf);
+        _rig.Release(Woa, "0.8.3", false, ("rockchip-drivers-arm64-0.8.3.zip",
+            Rig.DriverZip("0.8.3", ("maliwddm", NewInf), ("rknpu", Rig.Inf("npu", "12/20/2026", "1.0.0.1")))));
+        var o = await _rig.Service().GetAsync(CheckMode.Now, default);
+        var npu = Item(o, "npu");
+        Assert.Equal((UpdateStatus.NotInstalled, null, "1.0.0.1", 1), (npu.Status, npu.Installed, npu.Available, npu.Changes));
+        // The drivers bring it, as before.
+        Assert.Equal((UpdateStatus.Available, 1), (Item(o, "drivers").Status, Item(o, "drivers").Changes));
+        Assert.Equal(UpdateStatus.UpToDate, Item(o, "graphics").Status);
+    }
+
+    [Fact]
+    public async Task APartThatThePackageLeavesOutIsNotUpToDateEither()
+    {
+        PublishDrivers();
+        var npu = Item(await _rig.Service().GetAsync(CheckMode.Now, default), "npu");
+        Assert.Equal((UpdateStatus.NotInstalled, null, null), (npu.Status, npu.Installed, npu.Available));
+    }
+
+    // Which of the two the USB 2.0 host runs, when an older one of ours is staged.
+    [Theory]
+    [InlineData("theirs", UpdateStatus.UpToDate, 0)]
+    [InlineData("ours", UpdateStatus.Available, 1)]
+    [InlineData("none", UpdateStatus.Available, 1)]
+    public async Task AnOutrankedUsbDriverIsNoUpdate(string runs, UpdateStatus status, int changes)
+    {
+        _rig.Driver("oem1.inf", "rkcp0d20-ehci.inf", Rig.Inf("ehci", "12/01/2026", "1.0.269.0"), runs == "ours");
+        if (runs == "theirs") _rig.Driver("oem2.inf", "usbehci_nointerlocked.inf", Rig.Inf("wp", "01/01/2025", "20.45.42.231"));
+        _rig.Release(Woa, "0.9.5", false, ("rockchip-drivers-arm64-0.9.5.zip",
+            Rig.DriverZip("0.9.5", ("rkcp0d20-ehci", Rig.Inf("ehci", "12/30/2026", "1.0.325.0")))));
+        var s = _rig.Service();
+        var d = Item(await s.GetAsync(CheckMode.Now, default), "drivers");
+        Assert.Equal((status, changes), (d.Status, d.Changes));
+        Assert.Equal(changes, Assert.Single((await s.PreviewAsync(["drivers"], default)).Items).Drivers.Count);
+    }
+
+    [Fact]
     public async Task NewerDriversThanThePackageAreNoUpdate()
     {
         PublishDrivers();
@@ -363,7 +403,8 @@ public sealed class UpdateServiceTests : IDisposable
         PublishDrivers();
         var s = _rig.Service();
         var preview = await s.PreviewAsyncAfterCheck(["graphics"]);
-        Assert.Equal(new DriverRow("What maliwddm", "3.0.0.1", "3.0.0.2"), Assert.Single(Assert.Single(preview.Items).Drivers));
+        Assert.Equal(new DriverRow("What maliwddm", "3.0.0.1", "3.0.0.2") { Dir = "maliwddm" },
+            Assert.Single(Assert.Single(preview.Items).Drivers));
         var steps = new List<UpdateProgress>();
         var r = await s.InstallAsync(Want("drivers", "0.8.3"), new Sync(steps), default);
         Assert.Null(Assert.Single(r.Items).Error);
@@ -392,6 +433,19 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.False(r.RestartWindows);
         Assert.Equal(new[] { "pnputil.exe /delete-driver oem10.inf", "schtasks.exe /delete /tn rk3576-drivers-verify /f" },
             _rig.Runner.Calls.Skip(1));
+    }
+
+    // install.cmd exits 3 when the chip is another one, or test signing is off.
+    [Fact]
+    public async Task ARefusedInstallHasNothingToTakeBack()
+    {
+        PublishDrivers();
+        _rig.Runner.OnRun = (_, _, _) => 3;
+        var r = await _rig.Service().InstallAsync(Want("drivers", "0.8.3"), null, default);
+        Assert.Equal(new UpdateOutcome("drivers", "package_refused", false), Assert.Single(r.Items));
+        Assert.False(r.RestartWindows);
+        Assert.Single(_rig.Runner.Calls);
+        Assert.False(Directory.Exists(Path.Combine(_rig.Layout.Packages, "drivers")));
     }
 
     [Fact]

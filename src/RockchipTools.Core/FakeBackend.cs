@@ -166,8 +166,9 @@ public sealed class FakeBackend : IToolBackend
             var item = Updates.Items.First(i => i.Id == id);
             return new PreviewItem(id, item.Installed, item.Available ?? "", 80293278, id is "drivers" or "firmware", id == "app",
                 id == "drivers"
-                    ? [new("GPU (Mali-G52)", "3.13.27.110", "3.13.28.844"), new("Ethernet (GMAC)", "1.0.12.13", "1.0.12.23"),
-                       new("Wi-Fi for Windows 11", null, "1.0.12.23")]
+                    ? [new("GPU (Mali-G52)", "3.13.27.110", "3.13.28.844") { Dir = "maliwddm" },
+                       new("Ethernet (GMAC)", "1.0.12.13", "1.0.12.23") { Dir = "dwc_eqos" },
+                       new("Wi-Fi for Windows 11", null, "1.0.12.23") { Dir = "bcmwlwifi" }]
                     : []);
         }).ToList()));
     }
@@ -188,6 +189,39 @@ public sealed class FakeBackend : IToolBackend
         return InstallResult ?? new UpdateResult(
             versions.Keys.Select(id => new UpdateOutcome(id, ct.IsCancellationRequested ? "cancelled" : null, false)).ToList(),
             versions.ContainsKey("drivers") && !ct.IsCancellationRequested, false);
+    }
+
+    public OtherBoardStatus? OtherBoard { get; set; }
+    // The next setup or removal ends with this.
+    public UpdateOutcome? OtherBoardOutcome { get; set; }
+
+    public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.FromResult(OtherBoard);
+
+    public async Task PrepareOtherBoardAsync(string change, CancellationToken ct = default)
+    {
+        Enter("other board prepare " + change);
+        await Task.Delay(StepDelay, ct);
+        if (OtherBoardOutcome is { Error: string bad }) throw new UpdateException(bad);
+        OtherBoard = change == "signing" ? OtherBoard! with { Last = "signing", Waits = true } : OtherBoard! with { Hibernation = false };
+    }
+
+    public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        ChangeOtherAsync(table ? "table" : "plain", "install", progress);
+
+    public Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        ChangeOtherAsync("removed", "remove", progress);
+
+    private async Task<UpdateOutcome> ChangeOtherAsync(string change, string step, IProgress<UpdateProgress>? progress)
+    {
+        Enter("other board " + change);
+        for (var p = 0; p <= 100 && StepDelay > TimeSpan.Zero; p += 10)
+        {
+            progress?.Report(new UpdateProgress(Products.Drivers, p < 50 ? "download" : step, p, false));
+            await Task.Delay(StepDelay);
+        }
+        if (OtherBoardOutcome is { Error: not null } bad) return bad;
+        OtherBoard = OtherBoard! with { Last = change, Waits = true };
+        return new UpdateOutcome(Products.Drivers, null, false);
     }
 
     private static DriverDevice Device(string id, string name, string? inf, string? version, uint flags = 0, uint problem = 0) =>

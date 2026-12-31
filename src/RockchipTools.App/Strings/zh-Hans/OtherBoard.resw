@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Head" xml:space="preserve"><value>{0}，RK3588 板子</value></data>
+  <data name="LineGpu" xml:space="preserve"><value>显卡：{0}</value></data>
+  <data name="LineVideo" xml:space="preserve"><value>视频解码器：{0}</value></data>
+  <data name="Part_Missing" xml:space="preserve"><value>固件里没有</value></data>
+  <data name="Part_NoDriver" xml:space="preserve"><value>有，但没有驱动</value></data>
+  <data name="Part_Works" xml:space="preserve"><value>正常</value></data>
+  <data name="Part_Failed" xml:space="preserve"><value>没有启动</value></data>
+  <data name="Part_Foreign" xml:space="preserve"><value>用的是别人的驱动</value></data>
+  <data name="TitleTable" xml:space="preserve"><value>不用刷固件的显卡和视频</value></data>
+  <data name="TitleDrivers" xml:space="preserve"><value>这块板子的驱动</value></data>
+  <data name="Text_LinkOnly" xml:space="preserve"><value>不换固件，显卡也能用起来。做法见下面的页面。</value></data>
+  <data name="Text_OfferTable" xml:space="preserve"><value>Windows 从一张小表里得到显卡和视频解码器，并装上它们的驱动。桌面 60 帧，3D 大约是一半的速度，视频由芯片解码。这种办法没有 NPU。</value></data>
+  <data name="Text_OfferDrivers" xml:space="preserve"><value>固件里有显卡。显卡、视频解码器、NPU 和 USB 2.0 口的驱动还没有装齐。</value></data>
+  <data name="Text_Works" xml:space="preserve"><value>显卡驱动工作正常。</value></data>
+  <data name="Text_WorksTable" xml:space="preserve"><value>显卡驱动工作正常，用的是那张表。请不要打开休眠和快速启动。</value></data>
+  <data name="Text_NotStarted" xml:space="preserve"><value>显卡没有启动。请再重启一次。如果还是不行，可以把它移除，或在“帮助”页保存诊断信息告诉我们。</value></data>
+  <data name="Text_Foreign" xml:space="preserve"><value>显卡已经在用别人的驱动，所以这里不做任何改动。</value></data>
+  <data name="Text_WaitsSetUp" xml:space="preserve"><value>已经装好，下次重启后生效。</value></data>
+  <data name="Text_WaitsRemoved" xml:space="preserve"><value>已经移除。请现在重启 Windows 来完成。</value></data>
+  <data name="Text_WaitsSigning" xml:space="preserve"><value>测试签名从下次启动起生效。请重启；之后这个窗口会再次打开，接着往下做。</value></data>
+  <data name="Closed" xml:space="preserve"><value>暂时停用。{0}</value></data>
+  <data name="BackTable" xml:space="preserve"><value>如果之后 Windows 没有画面：反复断电再开机，直到出现“自动修复”，在它的命令提示符里删除 Windows\System32\acpitabl.dat。</value></data>
+  <data name="BackDrivers" xml:space="preserve"><value>如果之后一直黑屏，恢复的办法在这个页面里。开始之前，请先在另一台设备上打开它。</value></data>
+  <data name="BackLink" xml:space="preserve"><value>黑屏时怎么办</value></data>
+  <data name="PageLink" xml:space="preserve"><value>不刷固件用显卡：做法和说明</value></data>
+  <data name="FirmwareLink" xml:space="preserve"><value>另一种办法：给这块板子刷我们的固件。速度更快，其中 15 种板子还有 NPU</value></data>
+  <data name="SetUp" xml:space="preserve"><value>开始设置</value></data>
+  <data name="SetUpAgain" xml:space="preserve"><value>重新设置</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>安装驱动</value></data>
+  <data name="Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Restart" xml:space="preserve"><value>重启 Windows</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="AskTableTitle" xml:space="preserve"><value>设置显卡和视频？</value></data>
+  <data name="AskDriversTitle" xml:space="preserve"><value>安装驱动？</value></data>
+  <data name="AskRemoveTitle" xml:space="preserve"><value>移除？</value></data>
+  <data name="AskTable" xml:space="preserve"><value>显卡运行在 297 MHz：桌面 60 帧，3D 大约是一半的速度。
+显卡的温度没有测量，芯片过热时也不会自动停下。请装上散热片。
+休眠和快速启动要保持关闭。
+要下载大约 75 MB。Windows 会要求管理员权限。下次重启后生效。</value></data>
+  <data name="AskDrivers" xml:space="preserve"><value>请装上散热片：有了这些驱动，芯片的负担更重。
+要下载大约 75 MB。Windows 会要求管理员权限。下次重启后生效。</value></data>
+  <data name="AskRemove" xml:space="preserve"><value>显卡驱动会在桌面运行时移除。请先保存好工作，完成后马上重启。
+USB 2.0 口可能会停止工作。请把键盘和鼠标插在 USB 3 口上。
+测试签名保持打开。</value></data>
+  <data name="TitleBefore" xml:space="preserve"><value>显卡和视频：先做一件事</value></data>
+  <data name="Text_NeedsSecureBootOff" xml:space="preserve"><value>安全启动是打开的，Windows 会拒绝这些驱动。请重启并进入固件设置（看到 logo 时按 Esc），打开 "Device Manager"、"Secure Boot Configuration"，关掉 "Attempt Secure Boot"，保存后启动 Windows，再回到这里继续。</value></data>
+  <data name="Text_NeedsSigning" xml:space="preserve"><value>这些驱动是测试签名的，Windows 只有打开测试签名才接受它们。之后桌面右下角会显示“测试模式”。需要重启一次；重启后这个窗口会再次打开，接着往下做。</value></data>
+  <data name="Text_NeedsNoHibernation" xml:space="preserve"><value>休眠是打开的。从休眠醒来后显卡没有供电，所以要关闭休眠，快速启动也会一起关闭。不会丢失任何东西，打开的程序保持不变。</value></data>
+  <data name="Prepare_signing" xml:space="preserve"><value>打开测试签名</value></data>
+  <data name="Prepare_hibernation" xml:space="preserve"><value>关闭休眠</value></data>
+</root>

@@ -34,12 +34,13 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
 
     // Returns what needs a restart of Windows and how it went.
     public Task<(UpdateOutcome Outcome, bool Restart)> InstallAsync(
-        string id, string version, string file, IProgress<UpdateProgress>? progress, CancellationToken ct) =>
-        RunAsync(new JsonObject { ["do"] = "install", ["id"] = id, ["version"] = version }, id, file, progress, ct);
+        string id, string version, string file, IProgress<UpdateProgress>? progress, CancellationToken ct, DriverWay way = DriverWay.Update) =>
+        RunAsync(new JsonObject { ["do"] = "install", ["id"] = id, ["version"] = version, ["way"] = way.ToString() }, id, file, progress, ct);
 
     // The driver package that is on this disk already.
-    public Task<(UpdateOutcome Outcome, bool Restart)> RepairAsync(IProgress<UpdateProgress>? progress, CancellationToken ct) =>
-        RunAsync(new JsonObject { ["do"] = "repair" }, Products.Drivers, null, progress, ct);
+    public Task<(UpdateOutcome Outcome, bool Restart)> RepairAsync(
+        IProgress<UpdateProgress>? progress, CancellationToken ct, DriverWay way = DriverWay.Update) =>
+        RunAsync(new JsonObject { ["do"] = "repair", ["way"] = way.ToString() }, Products.Drivers, null, progress, ct);
 
     private async Task<(UpdateOutcome Outcome, bool Restart)> RunAsync(
         JsonObject question, string id, string? file, IProgress<UpdateProgress>? progress, CancellationToken ct)
@@ -68,7 +69,11 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
                             m.TryGetProperty("restart", out var r) && r.ValueKind == JsonValueKind.True);
                     case "failed":
                         return (new UpdateOutcome(id, Text(m, "code") ?? "internal",
-                            m.TryGetProperty("undone", out var u) && u.ValueKind == JsonValueKind.True), false);
+                            m.TryGetProperty("undone", out var u) && u.ValueKind == JsonValueKind.True) 
+                            {
+                                Reason = Text(m, "code") == "package_refused" && Text(m, "detail") is { Length: > 0 } d &&
+                                    !d.StartsWith("install.cmd:", StringComparison.Ordinal) ? d : null,
+                            }, false);
                 }
             }
         }
@@ -91,6 +96,10 @@ public sealed class HelperClient(Stream stream) : IAsyncDisposable
         var answer = await AskAsync(new JsonObject { ["do"] = "devices", ["change"] = change, ["ids"] = list }).ConfigureAwait(false);
         return answer switch { "ok" => null, null => "helper_gone", _ => answer };
     }
+
+    // Null when it was done, else a code.
+    public async Task<string?> PrepareAsync(string change) =>
+        await AskAsync(new JsonObject { ["do"] = "prepare", ["change"] = change }).ConfigureAwait(false) switch { "ok" => null, null => "helper_gone", var code => code };
 
     private async Task<string?> AskAsync(JsonObject question)
     {

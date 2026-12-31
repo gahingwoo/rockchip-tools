@@ -55,15 +55,25 @@ public static class ChipMap
 public sealed class RegistrySystemInfo : ISystemInfo
 {
     private readonly IRegistry _reg;
+    private readonly string? _otherChip;
 
-    public RegistrySystemInfo(IRegistry reg)
+    // otherChip: for a board whose product name says nothing of its chip.
+    public RegistrySystemInfo(IRegistry reg, string? otherChip = null)
     {
         _reg = reg;
+        _otherChip = otherChip;
     }
 
     public string Board => Read(RegistryPaths.Bios, "SystemProductName") ?? ChipMap.Unknown;
 
-    public string Chip => ChipMap.Detect(Read(RegistryPaths.Bios, "SystemProductName"));
+    public string Chip
+    {
+        get
+        {
+            string chip = ChipMap.Detect(Read(RegistryPaths.Bios, "SystemProductName"));
+            return chip == ChipMap.Unknown ? _otherChip ?? chip : chip;
+        }
+    }
 
     public string FirmwareVersion => Read(RegistryPaths.Bios, "BIOSVersion") ?? ChipMap.Unknown;
 

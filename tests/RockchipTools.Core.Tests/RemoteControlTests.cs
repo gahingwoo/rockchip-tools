@@ -126,6 +126,112 @@ public sealed class RemoteControlTests : IDisposable
         Assert.Equal("two", s.Current.Notice!.Id);
     }
 
+    // ---- for one kind of board -------------------------------------------------
+
+    private const string OnBoards = """
+        {"schema":1,
+         "withdrawn":[{"product":"app","version":"0.0.9"}],
+         "closed":[{"function":"wifi-fix","reason":{"en":"All."}},{"function":"ssh","reason":{"en":"All."}}],
+         "open":[{"function":"driver-off"}],
+         "boards":{
+           "rk3588":{"closed":[{"function":"update-drivers","reason":{"en":"Here."}},{"function":"driver-off"},{"function":"ssh","reason":{"en":"Here."}}],
+                     "withdrawn":[{"product":"drivers","version":"0.9.3"}]},
+           "tspi3m":{"open":[{"function":"driver-reinstall"},{"function":"wifi-fix"},{"function":"graphics-guard","from":"0.3.0"}],
+                     "closed":[{"function":"update-app","below":"0.1.0"}]},
+           "rk3576":{"open":[{"function":"other-rk3576"}]}}}
+        """;
+
+    [Fact]
+    public void ABoardCanHaveItsOwnEntries()
+    {
+        var all = Parse(OnBoards)!;
+        // Without a board, or on one that is not named, only what is for all.
+        foreach (var c in new[] { all, all.For(null), all.For("cm5io"), all.For("nonsense") })
+        {
+            Assert.Equal(new[] { "ssh", "wifi-fix" }, c.Closed.Keys.Order());
+            Assert.Equal(new[] { RemoteControl.DriverOff }, c.Opened);
+            Assert.Single(c.Withdrawn);
+            Assert.True(c.IsOpen("update-drivers"));
+            Assert.True(c.IsHidden(RemoteControl.AnyRk3576));
+        }
+        // Closed on one board only, with its own reason, also what is open for all.
+        var rk = all.For("rk3588");
+        Assert.Equal("Here.", rk.ClosedUpdate("graphics")?.En);
+        Assert.Equal("Here.", rk.Closed["ssh"].En);
+        Assert.Equal((false, false), (rk.IsOpen(RemoteControl.DriverOff), rk.IsHidden(RemoteControl.DriverOff)));
+        Assert.Equal(new[] { "0.0.9", "0.9.3" }, rk.Withdrawn.Select(w => w.Version.ToString()).Order());
+        // Opened on one board only, also what is closed for all.
+        var t = all.For("tspi3m");
+        Assert.Equal((true, true, true), (t.IsOpen(RemoteControl.DriverReinstall), t.IsOpen(RemoteControl.WifiFix), t.IsOpen(RemoteControl.DriverOff)));
+        Assert.Equal((false, true), (t.IsOpen(RemoteControl.Ssh), t.IsHidden(RemoteControl.GraphicsGuard)));
+        // below and from count here too.
+        Assert.True(t.IsOpen("update-app"));
+        Assert.True(Parse(OnBoards, "0.3.0")!.For("tspi3m").IsOpen(RemoteControl.GraphicsGuard));
+        Assert.True(all.For("rk3576").IsOpen(RemoteControl.AnyRk3576));
+    }
+
+    [Fact]
+    public void ClosedGoesBeforeOpenAndThisComputerBeforeAll()
+    {
+        var c = Parse("""{"schema":1,"boards":{"tspi3m":{"open":[{"function":"driver-off"}],"closed":[{"function":"driver-off"}]}}}""")!.For("tspi3m");
+        Assert.False(c.IsOpen(RemoteControl.DriverOff));
+        Assert.True(c.With(new Dictionary<string, bool> { [RemoteControl.DriverOff] = true }).IsOpen(RemoteControl.DriverOff));
+        c = Parse(OnBoards)!.For("tspi3m").With(new Dictionary<string, bool> { [RemoteControl.DriverReinstall] = false });
+        Assert.False(c.IsOpen(RemoteControl.DriverReinstall));
+    }
+
+    [Theory]
+    [InlineData("7")]
+    [InlineData("null")]
+    [InlineData("[{\"rk3588\":{}}]")]
+    [InlineData("""{"rk3588":7,"tspi3m":["ssh"],"rk3576":null}""")]
+    [InlineData("""{"rk3588":{"closed":7,"open":{},"withdrawn":"x"},"tspi3m":{"closed":[7,null,{"function":"format"},{"function":"ssh","below":"soon"}],"open":[{"function":"format"}]}}""")]
+    [InlineData("""{"RK3588":{"closed":[{"function":"ssh"}]},"tspi9":{"closed":[{"function":"ssh"}]},"":{"closed":[{"function":"ssh"}]}}""")]
+    public void NonsenseForABoardLeavesTheRest(string boards)
+    {
+        var all = Parse($$"""{"schema":1,"closed":[{"function":"wifi-fix"}],"boards":{{boards}}}""")!;
+        foreach (var id in Boards.Ids.Append("tspi9").Append(""))
+        {
+            Assert.Equal(new[] { "wifi-fix" }, all.For(id).Closed.Keys);
+            Assert.Empty(all.For(id).Opened);
+            Assert.Empty(all.For(id).Withdrawn);
+        }
+    }
+
+    // As the window, rktool and the graphics guard read it.
+    [Fact]
+    public async Task TheSourceTakesTheEntriesOfItsBoard()
+    {
+        Publish(OnBoards);
+        var http = new UpdateHttp(_rig.Net);
+        Assert.Equal("tspi3m", _rig.Machine.KnownAs);
+        var here = new RemoteControlSource(http, _rig.Store, "0.1.0", () => LocalFeatures.Read(_rig.Registry), () => _rig.Machine.KnownAs);
+        Assert.True(here.Current.IsHidden(RemoteControl.DriverReinstall));
+        Assert.True(await here.RefreshAsync(default));
+        Assert.True(here.Current.IsOpen(RemoteControl.DriverReinstall));
+        // The kept copy too, and the choice on this computer first.
+        _rig.Registry.SetDword(LocalFeatures.Key, RemoteControl.DriverReinstall, 0);
+        Assert.False(new RemoteControlSource(http, _rig.Store, "0.1.0", () => LocalFeatures.Read(_rig.Registry), () => _rig.Machine.KnownAs)
+            .Current.IsOpen(RemoteControl.DriverReinstall));
+        // The name of a board of others is known before it is open.
+        _rig.Registry.SetString(RegistryPaths.Bios, "SystemProductName", "Some Board");
+        _rig.Registry.SetString(RegistryPaths.Enum + @"\ACPI\RKCP7402\0", "DeviceDesc", "x");
+        Assert.Equal((null, "rk3576"), (_rig.Machine.DriverBoard, _rig.Machine.KnownAs));
+        Assert.True(new RemoteControlSource(http, _rig.Store, "0.1.0", null, () => _rig.Machine.KnownAs).Current.IsOpen(RemoteControl.AnyRk3576));
+    }
+
+    [Fact]
+    public async Task AVersionCanBeWithdrawnForOneBoard()
+    {
+        foreach (var v in new[] { "0.9.2", "0.9.3" })
+            _rig.Release(Products.DriverRepo, v, false, ($"rockchip-drivers-arm64-{v}.zip", Rig.DriverZip(v, ("maliwddm", Rig.Inf("gpu", "12/20/2026", "3.0.0.2")))));
+        foreach (var (board, version) in new[] { ("tspi3m", "0.9.2"), ("cm5io", "0.9.3") })
+        {
+            var c = Parse("""{"schema":1,"boards":{"tspi3m":{"withdrawn":[{"product":"drivers","version":"0.9.3"}]}}}""")!.For(board);
+            Assert.Equal(version, (await Service(c).GetAsync(CheckMode.Now, default)).Items.Single(i => i.Id == "drivers").Available);
+        }
+    }
+
     // The release that holds the file is no version of the program.
     [Fact]
     public async Task TheReleaseOfTheFileIsNoUpdate()

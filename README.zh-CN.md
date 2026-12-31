@@ -19,4 +19,9 @@ ARM64 版 Windows 10（19041 及以上）或 Windows 11。
 
 文件没有代码签名，打开时 Windows SmartScreen 会提示。[怎么处理](docs/use.zh-CN.md#smartscreen-提示)。
 
+## 其他 RK3588 板子
+
+ROCK 5B、Orange Pi 5 和其他所有装了 Windows 11 的 RK3588、RK3588S 板子：安装后打开“概览”页，按写着你的板子名字的那张卡片做。
+它会装上显卡和视频解码器的驱动，固件里没有显卡也可以，还能再移除。[一步一步来](docs/use.zh-CN.md#其他-rk3588-板子)。
+
 许可证：GPL-2.0-only。

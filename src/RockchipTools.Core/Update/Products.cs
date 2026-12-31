@@ -25,6 +25,9 @@ public static class Boards
 
     // Any other RK3588 board: the SoC's own drivers, no firmware of ours.
     public const string OtherRk3588 = "rk3588";
+    // Any other RK3576 board whose firmware is built from edk2-rk3576: the
+    // same, with the drivers it boots from.
+    public const string OtherRk3576 = "rk3576";
 
     public static readonly IReadOnlyList<Board> All =
     [
@@ -37,6 +40,9 @@ public static class Boards
         new("tspi4m", "JLCLab (LCKFB) TaishanPi 4M", "RK3588", "TaishanPi 4M", "gahingwoo/edk2-rk3588",
             new("tspi-4m_UEFI_Release_", ".img", "from-lba34"), true),
     ];
+
+    // Every name a DriverBoard can have.
+    public static IReadOnlyList<string> Ids { get; } = [.. All.Select(b => b.Id), OtherRk3588, OtherRk3576];
 
     // By the product name the firmware gives. Null when it is none of ours.
     public static Board? Find(string? product) =>

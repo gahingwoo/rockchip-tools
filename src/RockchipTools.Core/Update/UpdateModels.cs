@@ -39,7 +39,12 @@ public sealed record UpdateOverview(IReadOnlyList<UpdateItem> Items, DateTimeOff
     public static readonly UpdateOverview Empty = new([], null, null);
 }
 
-public sealed record DriverRow(string Name, string? From, string To);
+// Name is what the package says, in English. Dir, the driver's folder there,
+// finds a shorter name in the window's language.
+public sealed record DriverRow(string Name, string? From, string To)
+{
+    public string Dir { get; init; } = "";
+}
 
 public sealed record PreviewItem(
     string Id, string? From, string To, long Size, bool RestartWindows, bool RestartApp, IReadOnlyList<DriverRow> Drivers);
@@ -49,6 +54,10 @@ public sealed record UpdatePreview(IReadOnlyList<PreviewItem> Items);
 // Step: download, rights, send, receive, verify, unpack, check, install, write, undo.
 public sealed record UpdateProgress(string Id, string Step, int? Percent, bool CanCancel);
 
-public sealed record UpdateOutcome(string Id, string? Error, bool Undone);
+public sealed record UpdateOutcome(string Id, string? Error, bool Undone)
+{
+    // For package_refused: why, in the words of the package.
+    public string? Reason { get; init; }
+}
 
 public sealed record UpdateResult(IReadOnlyList<UpdateOutcome> Items, bool RestartWindows, bool RestartApp);

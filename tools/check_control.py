@@ -32,6 +32,13 @@ def known(name):
     return [i.strip().strip('"') if '"' in i else consts[i.strip().split('.')[-1]] for i in items]
 
 
+def boards():
+    """The names below "boards": those of Products.cs."""
+    with open(os.path.join(CORE, 'Products.cs'), encoding='utf-8') as h:
+        code = h.read()
+    return re.findall(r'new\("(\w+)", "[^"]+", "RK\d+"', code) + re.findall(r'const string OtherRk\d+ = "(\w+)"', code)
+
+
 def keys(where, o, need, may=()):
     if not isinstance(o, dict):
         err(where, 'must be an object')
@@ -71,20 +78,44 @@ def once(pairs):
 
 
 def check(doc):
-    if not keys('-', doc, ('schema', 'withdrawn', 'closed', 'notice'), ('open',)):
+    if not keys('-', doc, ('schema', 'withdrawn', 'closed', 'notice'), ('open', 'boards')):
         return
     if doc['schema'] != 1 or isinstance(doc['schema'], bool):
         err('-', 'schema must be 1')
+    lists('', doc, known('ClosedByDefault'))
+    if 'boards' in doc and not isinstance(doc['boards'], dict):
+        err('boards', 'must be an object')
+    elif 'boards' in doc:
+        for board, own in doc['boards'].items():
+            if board not in boards():
+                err('boards', f'no board {board!r}, only {", ".join(boards())}')
+            elif keys(f'boards {board}', own, (), ('withdrawn', 'closed', 'open')):
+                if not own:
+                    err(f'boards {board}', 'says nothing')
+                # a board may open what is closed for all
+                lists(f'boards {board} ', own, known('KnownFunctions'))
+    n = doc['notice']
+    if n is not None and keys('notice', n, ('id', 'text'), ('url',)):
+        if not isinstance(n['id'], str) or not re.fullmatch('[a-z0-9-]{1,40}', n['id']):
+            err('notice', 'id must be a-z, 0-9 and -, up to 40')
+        text('notice text', n['text'])
+        if 'url' in n and (not isinstance(n['url'], str) or '..' in n['url'] or
+                           not re.fullmatch(r'https://github\.com/gahingwoo/[A-Za-z0-9._/#-]+', n['url'])):
+            err('notice', 'url must begin with https://github.com/gahingwoo/')
+
+
+def lists(at, doc, can_open):
     for name, field, words in (('withdrawn', 'product', known('KnownProducts')), ('closed', 'function', known('KnownFunctions')),
-                               ('open', 'function', known('ClosedByDefault'))):
-        if name == 'open' and name not in doc:
+                               ('open', 'function', can_open)):
+        # keys() has asked for the ones that have to be there
+        if name not in doc:
             continue
         if not isinstance(doc[name], list) or len(doc[name]) > 100:
-            err(name, 'must be a list of up to 100')
+            err(at + name, 'must be a list of up to 100')
             continue
         seen = set()
         for i, e in enumerate(doc[name], 1):
-            where = f'{name} {i}'
+            where = f'{at}{name} {i}'
             need, may = {'withdrawn': ((field, 'version', 'reason'), ()), 'closed': ((field, 'reason'), ('below',)), 'open': ((field,), ('from',))}[name]
             if not keys(where, e, need, may):
                 continue
@@ -99,14 +130,6 @@ def check(doc):
             seen.add(me)
             if 'reason' in need:
                 text(where + ' reason', e['reason'])
-    n = doc['notice']
-    if n is not None and keys('notice', n, ('id', 'text'), ('url',)):
-        if not isinstance(n['id'], str) or not re.fullmatch('[a-z0-9-]{1,40}', n['id']):
-            err('notice', 'id must be a-z, 0-9 and -, up to 40')
-        text('notice text', n['text'])
-        if 'url' in n and (not isinstance(n['url'], str) or '..' in n['url'] or
-                           not re.fullmatch(r'https://github\.com/gahingwoo/[A-Za-z0-9._/#-]+', n['url'])):
-            err('notice', 'url must begin with https://github.com/gahingwoo/')
 
 
 def main():

@@ -27,39 +27,50 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly HelperStarter _helper;
     private readonly LastView _last;
     private readonly DriverService _devices;
+    private readonly OtherBoard _other;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
     {
-        _machine = ReadMachine(appVersion);
+        var store = new UpdateStore(userFolder);
+        _http = new UpdateHttp();
+        RemoteControlSource? control = null;
+        var machine = ReadMachine(appVersion, () => control?.Current.IsOpen(RemoteControl.AnyRk3576) ?? false);
+        _control = control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(machine.LocalMachine), () => machine.KnownAs);
+        _machine = machine;
         _layout = AppLayout.Of(programFolder, _machine.ProgramFiles);
         _userFolder = userFolder;
-        _http = new UpdateHttp();
         _helper = new HelperStarter(_layout, programFolder);
         _wifi = new WifiFix(new ProgramRunner(false) { InBackground = true }, Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _ssh = new SshScript(new ProgramRunner(false), Path.Combine(programFolder, "fixes"),
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-        var store = new UpdateStore(userFolder);
         _last = new LastView(userFolder, () => $"{appVersion}|{_machine.Product}|{_machine.FirmwareText}|{_machine.WindowsBuild}");
-        _control = new RemoteControlSource(_http, store, appVersion, () => LocalFeatures.Read(_machine.LocalMachine));
         _updates = new UpdateService(_machine, _http, store,
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
+        _other = new OtherBoard(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
-    public static Machine ReadMachine(string appVersion) => new()
+    // Without takesOtherRk3576 such a board is none of ours.
+    public static Machine ReadMachine(string appVersion, Func<bool>? takesOtherRk3576 = null) => new()
     {
+        TakesOtherRk3576 = takesOtherRk3576 ?? (() => false),
         LocalMachine = new WindowsRegistry(),
         CurrentUser = new WindowsRegistry(RegistryHive.CurrentUser),
         InfFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF"),
         DriverStore = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
             "System32", "DriverStore", "FileRepository"),
+        SystemDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)),
+        AcpiTable = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "acpitabl.dat"),
         ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         Arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64",
         AppVersion = appVersion,
         Memory = new InfMemory(),
     };
+
+    // The chip of a board whose name does not say it (rktool status, settings).
+    public string? OtherChip => _machine.DriverBoard == Boards.OtherRk3576 ? Boards.OtherRk3576 : null;
 
     // Starts the program anew, in the version that is current now.
     public bool RestartApp()
@@ -168,6 +179,11 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Section("Devices with these drivers");
         foreach (var d in _devices.Get().Devices)
             report.Append($"{d.Id} {d.State} {(d.Node?.Problem is > 0 and var p ? $"problem {p} " : "")}flags {d.Flags:x} {d.Inf} {d.Version} {d.Name}\n");
+        if (_other.Get() is OtherBoardStatus other)
+        {
+            Section("Board of others");
+            report.Append($"GPU {other.Gpu}, video {other.Video}, from the table {other.FromTable}, last {other.Last}, waits {other.Waits}, open {Control.IsOpen(RemoteControl.AnyRk3588)}, acpitabl.dat {File.Exists(_machine.AcpiTable)}\n");
+        }
         Section("Graphics guard");
         var g = GetGuard();
         report.Append($"open {g.Open}, good {g.State.Good}, acted {g.State.Acted}, off {g.State.Off}, fails {g.State.Fails}, crashes {g.State.Crashes}\n");
@@ -223,20 +239,17 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Setup", "Scripts",
         $"woa-{id}.ps1");
 
-    // The Wi-Fi chip of the ROCK 4D has no driver the fix could put right, and of
-    // a board we do not know the chip is not known.
-    private bool HasWifiFix => _machine.Board?.Id is not (null or "rock4d");
-
     public Task<FixOffer> GetFixesAsync(CancellationToken ct = default) => Task.Run(() => new FixOffer(
-        HasWifiFix && _wifi.IsThere && _helper.IsAvailable,
+        _machine.HasWifiFix && _wifi.IsThere && _helper.IsAvailable,
         File.Exists(SetupScript("selftest"))), ct);
 
     public async Task<WifiReport?> CheckWifiAsync(string language, CancellationToken ct = default) =>
-        await Task.Run(() => !HasWifiFix ? Task.FromResult<string?>(null) : _wifi.CheckAsync(language), ct)
+        await Task.Run(() => _machine.HasWifiFix ? _wifi.CheckAsync(language) : Task.FromResult<string?>(null), ct)
             .ConfigureAwait(false) is string json ? WifiReport.Parse(json) : null;
 
     public Task<WifiReport?> FixWifiAsync(string language, CancellationToken ct = default) => Task.Run(async () =>
     {
+        if (!_machine.HasWifiFix) return null;
         await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
         return WifiReport.Parse(await client.FixAsync("wifi", language).ConfigureAwait(false));
     }, ct);
@@ -324,6 +337,29 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<UpdateResult> InstallUpdatesAsync(
         IReadOnlyDictionary<string, string> versions, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Task.Run(() => _updates.InstallAsync(versions, progress, ct));
+
+    public Task<OtherBoardStatus?> GetOtherBoardAsync(CancellationToken ct = default) => Task.Run(_other.Get, ct);
+
+    public Task PrepareOtherBoardAsync(string change, CancellationToken ct = default) =>
+        !Control.IsOpen(RemoteControl.AnyRk3588) ? throw new UpdateException("closed") : Task.Run(async () =>
+        {
+            await _other.PrepareAsync(change, ct).ConfigureAwait(false);
+            // After the restart the window opens once by itself, to go on.
+            if (change != "signing" || _layout is null) return;
+            try
+            {
+                using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce");
+                run.SetValue("Rockchip Tools", $"\"{_layout.Starter}\"");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }, ct);
+
+    public Task<UpdateOutcome> SetUpOtherBoardAsync(bool table, IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        Control.IsOpen(RemoteControl.AnyRk3588) ? Task.Run(() => _other.SetUpAsync(table, progress, ct)) : throw new UpdateException("closed");
+
+    // Always: who set it up must get rid of it, also when that is closed by now.
+    public Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
+        Task.Run(() => _other.RemoveAsync(progress, ct));
 
     public Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default) => Task.Run(_devices.Get, ct);
 
