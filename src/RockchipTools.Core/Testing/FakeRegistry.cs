@@ -9,6 +9,8 @@ public sealed class FakeRegistry : IRegistry
 
     public bool DenyWrite { get; set; }
     public bool DenyRead { get; set; }
+    // This value alone cannot be written.
+    public string? DenyValue { get; set; }
 
     public void AddKey(string key)
     {
@@ -59,13 +61,13 @@ public sealed class FakeRegistry : IRegistry
 
     public void WriteDword(string key, string name, uint value)
     {
-        CheckWrite();
+        CheckWrite(name);
         Key(key)[name] = value;
     }
 
     public void DeleteValue(string key, string name)
     {
-        CheckWrite();
+        CheckWrite(name);
         if (_keys.TryGetValue(key, out var k))
         {
             k.Remove(name);
@@ -113,9 +115,9 @@ public sealed class FakeRegistry : IRegistry
         }
     }
 
-    private void CheckWrite()
+    private void CheckWrite(string name)
     {
-        if (DenyWrite)
+        if (DenyWrite || string.Equals(name, DenyValue, StringComparison.OrdinalIgnoreCase))
         {
             throw new UnauthorizedAccessException("simulated");
         }

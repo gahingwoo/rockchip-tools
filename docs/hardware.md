@@ -10,7 +10,7 @@ Every setting is closed in the program. The page is in the list on the left whil
 is open that fits the computer. A setting is a function of the control file, by its id
 ([updates.md](updates.md#the-control-file)), for everybody or for one board:
 
-    "boards": { "tspi4m": { "open": [ { "function": "gpu.ddc_ci", "from": "0.1.2" } ] } }
+    "boards": { "tspi4m": { "open": [ { "function": "gpu.ddc_ci", "from": "0.1.4" } ] } }
 
 On one computer, as administrator (0 closes it); then start the window again:
 
@@ -31,7 +31,8 @@ Closing one only hides it: a value somebody has chosen stays in the registry.
 
 1. The helper notes in `state\display-trial.json` what was there before, writes the change and
    makes the task `rockchip-tools-display-trial`, which runs `rktool-helper.exe settings trial` as SYSTEM
-   at the start of Windows. When the task cannot be made, nothing is changed.
+   at the start of Windows. When the task or one of the values cannot be written, all of the change
+   goes back.
 2. After the restart the window opens once by itself and asks "Keep these display settings?" for
    30 seconds. The answer goes through `HKCU\Software\Rockchip Tools\DisplayTrial`.
 3. Without a yes the old values come back and Windows restarts, once. So it does when no window

@@ -62,16 +62,48 @@ public sealed class HardwareSettings(Machine machine, DisplayTrial? trial = null
         {
             if (!fitting.TryGetValue(id, out var d) || (value is long v && !SettingsService.IsAllowed(d, v))) return "not_allowed";
         }
+        var earlier = trial?.Read();
+        Dictionary<string, long?>? before = null;
         try
         {
-            var before = values.Keys.Where(id => GroupOf(fitting[id]) == HardwareSetting.Display)
-                .ToDictionary(id => id, id => _service.Stored(fitting[id]));
+            before = values.Keys.ToDictionary(id => id, id => _service.Stored(fitting[id]));
+            var display = before.Where(b => GroupOf(fitting[b.Key]) == HardwareSetting.Display).ToDictionary(b => b.Key, b => b.Value);
             // First the way back, then the change.
-            if (before.Count > 0) trial?.Begin(before);
+            if (display.Count > 0) trial?.Begin(display);
             foreach (var (id, value) in values) Write(id, value);
+            _before = before;
             return null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or RkException) { return "change_failed"; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or RkException)
+        {
+            if (before is not null) Undo(before, earlier);
+            return "change_failed";
+        }
+    }
+
+    private Dictionary<string, long?>? _before;
+
+    // Takes the last change back, all of it. earlier: the trial there was before it.
+    public void Undo(DisplayTrial.Trial? earlier)
+    {
+        if (_before is not null) Undo(_before, earlier);
+        _before = null;
+    }
+
+    private void Undo(Dictionary<string, long?> before, DisplayTrial.Trial? earlier)
+    {
+        foreach (var (id, value) in before)
+        {
+            // One that cannot be written does not keep the others from going back.
+            try { Write(id, value); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or RkException) { }
+        }
+        try
+        {
+            if (earlier is null) trial?.End();
+            else trial?.Write(earlier);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     public void Write(string id, long? value)
@@ -181,8 +213,7 @@ public sealed class HardwareChanger(HardwareSettings settings, DisplayTrial tria
         log($"settings: {string.Join(", ", values.Select(v => $"{v.Key} {v.Value?.ToString() ?? "default"}"))}: {code ?? "done"}");
         if (code is not null || trial.Read() is not DisplayTrial.Trial t || t.Id == before?.Id) return code;
         if (await RunAsync($"/create /tn {TaskName} /ru SYSTEM /sc onstart /f /tr \"\\\"{helperFile}\\\" {HelperCommands.SettingsTrial}\"").ConfigureAwait(false) == 0) return null;
-        foreach (var (id, value) in t.Before) settings.Write(id, value);
-        trial.End();
+        settings.Undo(before);
         return "change_failed";
     }
 

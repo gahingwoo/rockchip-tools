@@ -106,6 +106,27 @@ public sealed class HardwareTests : IDisposable
         Assert.Null(_trial.Read());
     }
 
+    [Fact]
+    public async Task AChangeThatFailsHalfwayGoesBackAsAWhole()
+    {
+        _rig.Registry.SetDword(Parameters, "DdcCi", 1);
+        _rig.Registry.DenyValue = "HwCursor";
+        Assert.Equal("change_failed", await _changer.ApplyAsync(Set(("gpu.vulkan", 1), ("gpu.ddc_ci", 0), ("gpu.hw_cursor", 1))));
+        Assert.Equal((null, 1u, null), (Value("G610Vulkan"), Value("DdcCi"), Value("HwCursor")));
+        // Nothing changed, so there is nothing to ask about after a restart.
+        Assert.Null(_trial.Read());
+        Assert.Empty(_rig.Runner.Calls);
+        _rig.Registry.DenyValue = null;
+        // Without the task the other settings of the same change go back too,
+        // and an earlier change that is watched stays as it was.
+        Assert.Null(await _changer.ApplyAsync(Set(("gpu.ddc_ci", 0))));
+        var first = _trial.Read()!;
+        _rig.Runner.OnRun = (_, _, _) => 1;
+        Assert.Equal("change_failed", await _changer.ApplyAsync(Set(("gpu.vulkan", 1), ("gpu.hw_cursor", 1))));
+        Assert.Equal((null, 0u, null), (Value("G610Vulkan"), Value("DdcCi"), Value("HwCursor")));
+        Assert.Equal((first.Id, 1), (_trial.Read()!.Id, _trial.Read()!.Before.Count));
+    }
+
     private sealed class FakeSystem : ITrialSystem
     {
         public Func<TimeSpan, uint> Says { get; init; } = _ => 0;
