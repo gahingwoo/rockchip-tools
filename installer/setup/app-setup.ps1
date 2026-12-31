@@ -40,6 +40,17 @@ $AppArp    = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RockchipTools'
 $StartMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
 $PublicDesktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
 $GuardTask = 'Graphics guard'
+# The charsiu command's folder on the machine Path, written out. Windows builds
+# the Path of a sign-in or a task before it knows %ProgramFiles%, so an entry
+# with that variable, which the bundle's script and 0.1.2 wrote, is not found.
+$NpuFolder = Join-Path $env:ProgramFiles 'Rockchip Tools\npu\bin'
+function Set-NpuPath {
+    $old = Get-MachinePath
+    if (@($old -split ';') -contains $NpuFolder -and $old -notmatch '%ProgramFiles%\\(Rockchip Tools|RK3576)\\npu\\bin') { Say "Path: $NpuFolder already there"; return }
+    # Remove-PathEntry compares with the variables put in, so it takes both spellings.
+    Set-MachinePath (Add-PathEntry (Remove-PathEntry (Remove-PathEntry $old $OldNpuBin) $NpuBin) $NpuFolder)
+    Say "Path: $NpuFolder added (charsiu in any new console)"
+}
 # What a bundle has in its folder, besides setup.
 $BundleFiles = 'rk-monitor.exe', 'VERSION.txt', 'README.md', 'BROWSER-GPU.md', 'LICENSE.txt', 'LICENSES.txt', 'THIRD_PARTY.md', 'npu', 'browser-gpu'
 

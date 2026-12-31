@@ -78,6 +78,9 @@ function Assert-Installed([string]$Version, [bool]$Monitor, [bool]$Npu) {
     if ((Test-Path "$Dir\rk-monitor.exe") -ne $Monitor) { $bad += "rk-monitor.exe: not $Monitor" }
     if ((Test-Path "$Dir\npu\bin\charsiu.cmd") -ne $Npu) { $bad += "npu: not $Npu" }
     if (((Get-MachinePath) -match '(Rockchip Tools|RK3576)\\npu\\bin') -ne $Npu) { $bad += "Path: not $Npu" }
+    # From 0.1.3 on without a variable, which a sign-in does not put in.
+    $written = Select-String -LiteralPath "$Dir\setup\app-setup.ps1" -Pattern 'NpuFolder' -Quiet
+    if ($Npu -and $written -and @((Get-MachinePath) -split ';' | Where-Object { $_ -match 'npu\\bin' }) -join '|' -ne "$env:ProgramW6432\Rockchip Tools\npu\bin") { $bad += "Path: $(Get-MachinePath)" }
     if ($Monitor) {
         # Charsiu Desktop and scripts look here
         if (-not ((Get-Item $OldDir).Attributes -band [IO.FileAttributes]::ReparsePoint)) { $bad += 'RK3576 is not a junction' }
