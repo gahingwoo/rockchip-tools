@@ -34,7 +34,7 @@ jobs:
           fetch() {
             git init -q "$3"
             git -C "$3" remote add origin "https://x-access-token:${SRC_REPOS_TOKEN}@github.com/$1.git"
-            git -C "$3" sparse-checkout set drivers tools
+            git -C "$3" sparse-checkout set drivers include tools
             git -C "$3" fetch -q --depth 1 --filter=blob:none origin "$2"
             git -C "$3" checkout -q FETCH_HEAD
           }

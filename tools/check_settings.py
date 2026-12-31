@@ -219,6 +219,20 @@ def source_defaults(text, name):
     return found, defaults, unparsed
 
 
+# Defaults the driver has as a name, not as a number: the file and the name.
+DEFINES = {"gpu.vulkan": ("include/maliwddm_abi.h", "MW_G610_VULKAN_DEFAULT")}
+
+
+def defined(base, sid):
+    file, name = DEFINES[sid]
+    path = os.path.join(base, file)
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8", errors="replace") as f:
+        m = re.search(r"(?m)^\s*#\s*define\s+%s\s+(\w+)" % name, f.read())
+    return parse_int(m.group(1).rstrip("uUlL")) if m else None
+
+
 def check_sources(settings, dirs, err):
     verified, name_only = [], []
     for s in settings:
@@ -243,6 +257,12 @@ def check_sources(settings, dirs, err):
         found, defaults, unparsed = source_defaults(text, src["symbol"])
         if not found:
             continue
+        if sid in DEFINES:
+            v = defined(base, sid)
+            if v is None:
+                err(sid, "%s not found in %s" % (DEFINES[sid][1], DEFINES[sid][0]))
+                continue
+            defaults, unparsed = {v}, 0
         if not defaults or unparsed:
             name_only.append(sid)
             continue

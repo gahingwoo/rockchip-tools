@@ -73,8 +73,9 @@ public sealed class HardwareRow : ViewModelBase
     // Null: the default, so the value goes away.
     public long? Wanted => _values[_selected] == _s.Default ? null : _values[_selected];
     public bool IsStored => _s.Stored is not null;
-    // The driver runs with something else than what is chosen here.
-    public bool WaitsForRestart => _s.InForce is long now && _s.Chosen is long c && c != now;
+    // The driver runs with something else than what is chosen here. Where nothing
+    // is chosen it is no news: an older driver can have another default.
+    public bool WaitsForRestart => _s.InForce is long now && _s.Stored is long c && c != now;
     public string Group => _s.Group;
 }
 

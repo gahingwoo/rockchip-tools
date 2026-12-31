@@ -685,18 +685,18 @@
      ],
      "min_build": 0,
      "max_build": null,
-     "value": 0
+     "value": 1
     }
    ],
    "restart": "reboot",
-   "experimental": true,
+   "experimental": false,
    "title": {
     "en": "Vulkan",
     "zh": "Vulkan 图形接口"
    },
    "description": {
-    "en": "For programs that draw or compute with Vulkan. Off by default, for trying out.",
-    "zh": "给用 Vulkan 绘图或计算的程序。默认关闭，供试用。"
+    "en": "For programs that draw or compute with Vulkan.",
+    "zh": "给用 Vulkan 绘图或计算的程序。"
    },
    "in_force": { "value": "G610Vulkan", "map": [[0, 0], [1, 1]] },
    "source": {

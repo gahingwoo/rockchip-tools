@@ -59,7 +59,7 @@ public sealed class HardwareTests : IDisposable
         _rig.Registry.SetDword(Parameters + @"\maliwddm", "Dp_Setting", 3);
         _rig.Registry.SetDword(Parameters + @"\maliwddm", "Vx_Cursor", 77);
         var v = One(_settings, "gpu.vulkan");
-        Assert.Equal((1L, 0L, 0L), (v.Stored, v.Default, v.InForce));
+        Assert.Equal((1L, 1L, 0L), (v.Stored, v.Default, v.InForce));
         // The driver chose by the board: there is no default to name.
         var dp = One(_settings, "gpu.usbc_dp");
         Assert.Equal((null, null, 2L), (dp.Stored, dp.Default, dp.InForce));
@@ -226,26 +226,26 @@ public sealed class HardwareTests : IDisposable
         Assert.Equal(new[] { "Group_display", "Group_video", "Group_graphics" }, page.Groups.Select(g => g.Name));
         HardwareRow Row(string id) => page.Groups.SelectMany(g => g.Rows).Single(r => r.Id == id);
         Assert.Equal((false, false, false), (page.CanSave, page.CanReset, page.NeedsRestart));
-        Assert.Equal((true, false, "DefaultIs Off InForce Off", true), (Row("gpu.vulkan").IsSwitch, Row("gpu.vulkan").IsOn, Row("gpu.vulkan").State, Row("gpu.vulkan").HasRuntimeLink));
+        Assert.Equal((true, true, "DefaultIs On InForce On", true), (Row("gpu.vulkan").IsSwitch, Row("gpu.vulkan").IsOn, Row("gpu.vulkan").State, Row("gpu.vulkan").HasRuntimeLink));
         Assert.Equal(new[] { "DriverDecides", "Off", "On", "On, with hot plug" }, Row("gpu.usbc_dp").Options);
         Assert.Equal(new[] { "Off", "IsDefault On" }, Row("gpu.video_decode").Options);
-        Row("gpu.vulkan").IsOn = true;
+        Row("gpu.vulkan").IsOn = false;
         Row("gpu.usbc_dp").Selected = 1;
         Assert.True(page.CanSave);
         // Opened again before it is saved: the choice is still there.
         await page.LoadAsync();
-        Assert.True(Row("gpu.vulkan").IsOn);
+        Assert.False(Row("gpu.vulkan").IsOn);
         backend.HardwareError = "rights_refused";
         await page.SaveAsync();
         Assert.Equal(("Error_rights_refused", false, true), (page.Result, page.NeedsRestart, page.CanSave));
         backend.HardwareError = null;
         await page.SaveAsync();
-        Assert.Contains("hardware gpu.usbc_dp=0 gpu.vulkan=1", backend.Calls);
+        Assert.Contains("hardware gpu.usbc_dp=0 gpu.vulkan=0", backend.Calls);
         Assert.Equal((true, false, true), (page.NeedsRestart, page.CanSave, page.CanReset));
-        Assert.True(Row("gpu.vulkan").IsOn && Row("gpu.vulkan").WaitsForRestart);
+        Assert.True(!Row("gpu.vulkan").IsOn && Row("gpu.vulkan").WaitsForRestart);
         await page.ResetAsync();
         Assert.Contains("hardware gpu.usbc_dp=default gpu.vulkan=default", backend.Calls);
-        Assert.False(Row("gpu.vulkan").IsOn);
+        Assert.True(Row("gpu.vulkan").IsOn);
         // Closed: not there, and nothing is written.
         backend.Control = RemoteControl.Empty;
         await page.LoadAsync();

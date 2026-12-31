@@ -13,9 +13,6 @@ public sealed record HardwareSetting(
     long? Stored, long? Default, long? InForce)
 {
     public const string Display = "display", Video = "video", Graphics = "graphics";
-
-    // What the next start of the driver will use, as far as it is known.
-    public long? Chosen => Stored ?? Default ?? InForce;
 }
 
 // WasTakenBack: the last change of display settings went back by itself.
