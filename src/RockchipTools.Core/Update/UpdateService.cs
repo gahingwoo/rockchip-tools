@@ -154,7 +154,7 @@ public sealed class UpdateService(
             for (var i = 0; i < items.Count; i++)
             {
                 if ((items[i].Status == UpdateStatus.Available && items[i].Id != Products.Charsiu) ||
-                    (items[i].Status == UpdateStatus.NotInstalled && items[i].Id == Products.Drivers))
+                    (items[i].Status == UpdateStatus.NotInstalled && items[i].Id == Products.Drivers && items[i].Changes > 0))
                     items[i] = items[i] with { Status = UpdateStatus.Manual, Note = items[i].Note ?? "needs_setup" };
             }
         }
@@ -239,7 +239,9 @@ public sealed class UpdateService(
                 : offer is null ? NoOffer(Products.Drivers)
                 : part is null ? UpdateStatus.Unknown
                 : first && id == Products.Drivers ? UpdateStatus.NotInstalled
-                : first && part.All(d => d.Installed is null) ? UpdateStatus.NotInstalled
+                // No driver there is never "up to date". The package as a
+                // whole, with something of it to install, stays an update.
+                : known.Count == 0 && (id != Products.Drivers || (changes == 0 && part.Count > 0)) ? UpdateStatus.NotInstalled
                 : changes > 0 ? UpdateStatus.Available
                 : waiting ? UpdateStatus.RestartPending
                 : UpdateStatus.UpToDate;
@@ -367,7 +369,8 @@ public sealed class UpdateService(
                 {
                     drivers.AddRange(DriverComparison.Compare(package, installed)
                         .Where(IsChange)
-                        .Select(d => new DriverRow(d.Package.What, d.Installed?.Ver?.ToString(), d.Package.Ver?.ToString() ?? "")));
+                        .Select(d => new DriverRow(d.Package.What, d.Installed?.Ver?.ToString(), d.Package.Ver?.ToString() ?? "")
+                            { Dir = d.Package.Dir }));
                 }
             }
             items.Add(new PreviewItem(id, item.Installed, offer.Version.ToString(), offer.Asset.Size,

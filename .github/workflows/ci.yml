@@ -29,7 +29,12 @@ permissions:
 env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
-  # The NPU tools, as released.
+  # charsiu for Windows, built here from this commit of woa-rockchip-npu
+  # (win/mkpkg.sh): the program, its front door, the list of step tables.
+  NPU_REF: 'ac7a3d25104c98af214ae7f244ff0909f9a17039'
+  LLVM_MINGW_TAG: '20261020'
+  LLVM_MINGW_SHA256: '55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335'
+  # The rest of the NPU tools (rknputest, licences), as released.
   NPU_BUNDLE: rk3576-tools-arm64-0.8.3.zip
   NPU_BUNDLE_URL: https://github.com/gahingwoo/woa-rockchip/releases/download/0.8.3/rk3576-tools-arm64-0.8.3.zip
   NPU_BUNDLE_SHA256: 165a56dcbfee175356d7e60a93b84e061285a070a467e3850e113d445fcfea89
@@ -72,10 +77,45 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet test tests/RockchipTools.Core.Tests -c Release --blame-hang --blame-hang-timeout 60s --blame-hang-dump-type none
 
+  charsiu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: gahingwoo/woa-rockchip-npu
+          ref: ${{ env.NPU_REF }}
+          submodules: true
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -eux
+          f=llvm-mingw-${LLVM_MINGW_TAG}-ucrt-ubuntu-22.04-x86_64.tar.xz
+          curl -fsSL -o "$RUNNER_TEMP/$f" "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW_TAG}/$f"
+          echo "${LLVM_MINGW_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/$f"
+          make -C port win LLVM_MINGW="$RUNNER_TEMP/${f%.tar.xz}"
+          sh win/mkpkg.sh port/build/win "$RUNNER_TEMP/pkg"
+          # the tools are updated as a whole, not by charsiu's own installer
+          cd "$RUNNER_TEMP/pkg/charsiu-windows-arm64"
+          rm charsiu-install.ps1 README.txt SHA256SUMS
+          mkdir licenses
+          mv LICENSE.txt licenses/woa-rockchip-npu-LICENSE.txt
+          mv LICENSE.optimized-routines licenses/optimized-routines-LICENSE.txt
+          mv LICENSES-RUNTIME.txt THIRD_PARTY.md licenses/
+          cp "$GITHUB_WORKSPACE/external/charsiu/LICENSE" licenses/charsiu-LICENSE.txt
+          cat VERSION
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: charsiu
+          path: ${{ runner.temp }}/pkg/charsiu-windows-arm64/
+          retention-days: 7
+
   # What the older bundles of woa-rockchip brought: rk-monitor, the NPU tools
   # and the setup functions. Also such a bundle as it will be in the next
   # release there, for the upgrade test.
   tools:
+    needs: charsiu
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -87,6 +127,10 @@ jobs:
           ref: 4d3917a5da89d3d0252d852b71e35cb4c4ac3bca
           path: woa
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: charsiu
+          path: charsiu
       - uses: microsoft/setup-msbuild@v2
       - name: Build rk-monitor, take the NPU tools
         shell: pwsh
@@ -99,8 +143,17 @@ jobs:
           Invoke-WebRequest $env:NPU_BUNDLE_URL -OutFile $env:NPU_BUNDLE
           if ((Get-FileHash $env:NPU_BUNDLE).Hash -ne $env:NPU_BUNDLE_SHA256) { throw 'the NPU tools have another SHA-256' }
           Expand-Archive $env:NPU_BUNDLE bundle
+          # charsiu of NPU_REF over the bundle's. aclip.txt is the list of step
+          # tables: without it no model gets 4-bit weights, and nothing says so.
+          $npu = 'bundle\rk3576-tools\RK3576\npu'
+          Copy-Item charsiu\* $npu -Recurse -Force
+          foreach ($f in 'charsiu.ps1', 'charsiu_run.exe', 'charsiu_serve.exe', 'charsiu_check.exe', 'charsiu_calibrate.exe', 'aclip.txt', 'zoo.txt', 'config.ini', 'VERSION', 'bin\charsiu.cmd', 'rknputest.exe') {
+            if (-not (Test-Path "$npu\$f")) { throw "the NPU tools lack $f" }
+          }
+          if (@(Get-Content "$npu\aclip.txt" | Where-Object { $_ -match '\.gguf$' }).Count -lt 10) { throw 'aclip.txt lists hardly any step table' }
+          if ((Get-Content "$npu\VERSION" -Raw).Trim() -notlike "*-win-$($env:NPU_REF.Substring(0, 12))") { throw "charsiu is not from $env:NPU_REF" }
           $rev = git -C woa rev-parse HEAD
-          $from = "woa-rockchip $rev", 'npu: woa-rockchip 0.8.3'
+          $from = "woa-rockchip $rev", "charsiu: woa-rockchip-npu $env:NPU_REF", 'the other NPU tools: woa-rockchip 0.8.3'
           foreach ($a in 'arm64', 'x64') {
             $t = "out\tools-$a"
             New-Item -ItemType Directory "$t\setup" -Force | Out-Null

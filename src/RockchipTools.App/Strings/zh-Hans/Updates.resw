@@ -326,4 +326,48 @@
   <data name="Error_pkg_clock" xml:space="preserve"><value>时钟不对，也无法自动校准。请在 Windows 里设好日期和时间再试。</value></data>
   <data name="Error_pkg_gpu_firmware" xml:space="preserve"><value>显卡的固件文件下载不了。请连接网络后重试。</value></data>
   <data name="SetUp" xml:space="preserve"><value>开始设置</value></data>
+  <data name="Note_part_new" xml:space="preserve"><value>随驱动一起安装。</value></data>
+  <data name="Name_dir_dwcsdhc" xml:space="preserve"><value>eMMC</value></data>
+  <data name="Name_dir_dwcmshc" xml:space="preserve"><value>SD 卡和 SDIO</value></data>
+  <data name="Name_dir_wp-dwcmshc" xml:space="preserve"><value>SD 卡</value></data>
+  <data name="Name_dir_rk3xnvme" xml:space="preserve"><value>NVMe 固态硬盘</value></data>
+  <data name="Name_dir_rk3xnvme11" xml:space="preserve"><value>NVMe 固态硬盘</value></data>
+  <data name="Name_dir_rk3xgpio" xml:space="preserve"><value>GPIO</value></data>
+  <data name="Name_dir_rk3xi2c" xml:space="preserve"><value>I2C</value></data>
+  <data name="Name_dir_pl330dma" xml:space="preserve"><value>DMA</value></data>
+  <data name="Name_dir_dwc_eqos" xml:space="preserve"><value>有线网络</value></data>
+  <data name="Name_dir_dwc_eqos10" xml:space="preserve"><value>有线网络</value></data>
+  <data name="Name_dir_rk3xspi" xml:space="preserve"><value>SPI</value></data>
+  <data name="Name_dir_vdpu383" xml:space="preserve"><value>视频解码器</value></data>
+  <data name="Name_dir_rk3xsaradc" xml:space="preserve"><value>按键和耳机检测</value></data>
+  <data name="Name_dir_rk3xuart" xml:space="preserve"><value>串口（40 针）</value></data>
+  <data name="Name_dir_rk806pwrkey" xml:space="preserve"><value>电源键</value></data>
+  <data name="Name_dir_rkled" xml:space="preserve"><value>板载指示灯</value></data>
+  <data name="Name_dir_rkeeprom" xml:space="preserve"><value>扩展板 EEPROM</value></data>
+  <data name="Name_dir_gt9271" xml:space="preserve"><value>触摸屏</value></data>
+  <data name="Name_dir_ft5x06" xml:space="preserve"><value>触摸屏</value></data>
+  <data name="Name_dir_gp7101" xml:space="preserve"><value>屏幕背光</value></data>
+  <data name="Name_dir_bcm4345bt" xml:space="preserve"><value>蓝牙</value></data>
+  <data name="Name_dir_bcmwlwdi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_bcmwlwifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_rk3xi2sbus" xml:space="preserve"><value>音频总线</value></data>
+  <data name="Name_dir_wp-rk3xi2sbus" xml:space="preserve"><value>音频总线</value></data>
+  <data name="Name_dir_csaudiork3x" xml:space="preserve"><value>音频和 HDMI 声音</value></data>
+  <data name="Name_dir_wp-csaudiork3x" xml:space="preserve"><value>音频和 HDMI 声音</value></data>
+  <data name="Name_dir_es8323" xml:space="preserve"><value>声卡芯片（ES8388）</value></data>
+  <data name="Name_dir_wp-es8323" xml:space="preserve"><value>声卡芯片（ES8388）</value></data>
+  <data name="Name_dir_rk809codec" xml:space="preserve"><value>扬声器</value></data>
+  <data name="Name_dir_rk3576-null" xml:space="preserve"><value>无需驱动的设备</value></data>
+  <data name="Name_dir_rkcp0d20-ehci" xml:space="preserve"><value>USB 2.0 接口</value></data>
+  <data name="Name_dir_rkohci" xml:space="preserve"><value>USB 1.1 设备</value></data>
+  <data name="Name_dir_rtw8852bewifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_rtkbtusb" xml:space="preserve"><value>蓝牙</value></data>
+  <data name="Name_dir_rkvenc" xml:space="preserve"><value>视频编码器（实验性）</value></data>
+  <data name="Name_dir_rkusbcpd" xml:space="preserve"><value>USB-C 接口</value></data>
+  <data name="Name_dir_rk3xhdmirx" xml:space="preserve"><value>HDMI 输入</value></data>
+  <data name="Name_dir_maliwddm" xml:space="preserve"><value>显卡</value></data>
+  <data name="Name_dir_malivop" xml:space="preserve"><value>显示控制器</value></data>
+  <data name="Name_dir_rknpu" xml:space="preserve"><value>NPU</value></data>
+  <data name="Name_dir_rknpumcdm" xml:space="preserve"><value>NPU</value></data>
+  <data name="Name_dir_rknpu-kmdf" xml:space="preserve"><value>NPU</value></data>
 </root>

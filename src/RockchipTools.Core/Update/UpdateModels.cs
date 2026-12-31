@@ -39,7 +39,12 @@ public sealed record UpdateOverview(IReadOnlyList<UpdateItem> Items, DateTimeOff
     public static readonly UpdateOverview Empty = new([], null, null);
 }
 
-public sealed record DriverRow(string Name, string? From, string To);
+// Name is what the package says, in English. Dir, the driver's folder there,
+// finds a shorter name in the window's language.
+public sealed record DriverRow(string Name, string? From, string To)
+{
+    public string Dir { get; init; } = "";
+}
 
 public sealed record PreviewItem(
     string Id, string? From, string To, long Size, bool RestartWindows, bool RestartApp, IReadOnlyList<DriverRow> Drivers);

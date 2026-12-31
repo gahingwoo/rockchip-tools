@@ -326,4 +326,48 @@
   <data name="Error_pkg_clock" xml:space="preserve"><value>The clock is wrong and could not be set. Set date and time in Windows and try again.</value></data>
   <data name="Error_pkg_gpu_firmware" xml:space="preserve"><value>The firmware file of the GPU could not be downloaded. Connect to a network and try again.</value></data>
   <data name="SetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="Note_part_new" xml:space="preserve"><value>Installed with the drivers.</value></data>
+  <data name="Name_dir_dwcsdhc" xml:space="preserve"><value>eMMC</value></data>
+  <data name="Name_dir_dwcmshc" xml:space="preserve"><value>SD card and SDIO</value></data>
+  <data name="Name_dir_wp-dwcmshc" xml:space="preserve"><value>SD card</value></data>
+  <data name="Name_dir_rk3xnvme" xml:space="preserve"><value>NVMe drive</value></data>
+  <data name="Name_dir_rk3xnvme11" xml:space="preserve"><value>NVMe drive</value></data>
+  <data name="Name_dir_rk3xgpio" xml:space="preserve"><value>GPIO</value></data>
+  <data name="Name_dir_rk3xi2c" xml:space="preserve"><value>I2C</value></data>
+  <data name="Name_dir_pl330dma" xml:space="preserve"><value>DMA</value></data>
+  <data name="Name_dir_dwc_eqos" xml:space="preserve"><value>Ethernet</value></data>
+  <data name="Name_dir_dwc_eqos10" xml:space="preserve"><value>Ethernet</value></data>
+  <data name="Name_dir_rk3xspi" xml:space="preserve"><value>SPI</value></data>
+  <data name="Name_dir_vdpu383" xml:space="preserve"><value>Video decoder</value></data>
+  <data name="Name_dir_rk3xsaradc" xml:space="preserve"><value>Keys and headphone detection</value></data>
+  <data name="Name_dir_rk3xuart" xml:space="preserve"><value>Serial port (40-pin)</value></data>
+  <data name="Name_dir_rk806pwrkey" xml:space="preserve"><value>Power button</value></data>
+  <data name="Name_dir_rkled" xml:space="preserve"><value>Board LEDs</value></data>
+  <data name="Name_dir_rkeeprom" xml:space="preserve"><value>HAT EEPROM</value></data>
+  <data name="Name_dir_gt9271" xml:space="preserve"><value>Touch screen</value></data>
+  <data name="Name_dir_ft5x06" xml:space="preserve"><value>Touch screen</value></data>
+  <data name="Name_dir_gp7101" xml:space="preserve"><value>Screen backlight</value></data>
+  <data name="Name_dir_bcm4345bt" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="Name_dir_bcmwlwdi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_bcmwlwifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_rk3xi2sbus" xml:space="preserve"><value>Audio bus</value></data>
+  <data name="Name_dir_wp-rk3xi2sbus" xml:space="preserve"><value>Audio bus</value></data>
+  <data name="Name_dir_csaudiork3x" xml:space="preserve"><value>Audio and HDMI audio</value></data>
+  <data name="Name_dir_wp-csaudiork3x" xml:space="preserve"><value>Audio and HDMI audio</value></data>
+  <data name="Name_dir_es8323" xml:space="preserve"><value>Audio codec (ES8388)</value></data>
+  <data name="Name_dir_wp-es8323" xml:space="preserve"><value>Audio codec (ES8388)</value></data>
+  <data name="Name_dir_rk809codec" xml:space="preserve"><value>Speaker</value></data>
+  <data name="Name_dir_rk3576-null" xml:space="preserve"><value>Devices that need no driver</value></data>
+  <data name="Name_dir_rkcp0d20-ehci" xml:space="preserve"><value>USB 2.0 ports</value></data>
+  <data name="Name_dir_rkohci" xml:space="preserve"><value>USB 1.1 devices</value></data>
+  <data name="Name_dir_rtw8852bewifi" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Name_dir_rtkbtusb" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="Name_dir_rkvenc" xml:space="preserve"><value>Video encoder (experimental)</value></data>
+  <data name="Name_dir_rkusbcpd" xml:space="preserve"><value>USB-C port</value></data>
+  <data name="Name_dir_rk3xhdmirx" xml:space="preserve"><value>HDMI input</value></data>
+  <data name="Name_dir_maliwddm" xml:space="preserve"><value>Graphics (GPU)</value></data>
+  <data name="Name_dir_malivop" xml:space="preserve"><value>Display controller</value></data>
+  <data name="Name_dir_rknpu" xml:space="preserve"><value>NPU</value></data>
+  <data name="Name_dir_rknpumcdm" xml:space="preserve"><value>NPU</value></data>
+  <data name="Name_dir_rknpu-kmdf" xml:space="preserve"><value>NPU</value></data>
 </root>

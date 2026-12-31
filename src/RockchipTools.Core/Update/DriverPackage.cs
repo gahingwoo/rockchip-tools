@@ -286,11 +286,19 @@ public sealed record DriverDifference(PackageDriver Package, InstalledDriver? In
 
 public static class DriverComparison
 {
+    // worproject's USB 2.0 driver outranks ours. Where it runs the host, the
+    // package's script leaves ours out, so the staged copy of ours stays as old
+    // as it is: that is no update.
+    private const string OurUsb = "rkcp0d20-ehci.inf", TheirUsb = "usbehci_nointerlocked.inf";
+
     public static IReadOnlyList<DriverDifference> Compare(DriverPackage package, IReadOnlyList<InstalledDriver> installed)
     {
+        bool Runs(string inf) => installed.Any(i => i.InUse && i.Inf.Equals(inf, StringComparison.OrdinalIgnoreCase));
+        var theirUsb = Runs(TheirUsb) && !Runs(OurUsb);
         var list = new List<DriverDifference>();
         foreach (var p in package.Drivers)
         {
+            if (theirUsb && p.Inf.Equals(OurUsb, StringComparison.OrdinalIgnoreCase)) continue;
             var mine = installed.Where(i => i.Inf.Equals(p.Inf, StringComparison.OrdinalIgnoreCase)).ToList();
             // The one a device uses; else the newest that waits in the store.
             var now = mine.OrderByDescending(i => i.InUse).ThenByDescending(i => i.Ver).FirstOrDefault();

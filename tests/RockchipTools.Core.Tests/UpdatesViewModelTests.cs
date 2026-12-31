@@ -117,6 +117,68 @@ public class UpdatesViewModelTests
         Assert.True(vm.CanInstallAll);
     }
 
+    [Theory]
+    [InlineData("en-US", "Not installed", "Installed with the drivers.", "Graphics (GPU)")]
+    [InlineData("zh-Hans", "未安装", "随驱动一起安装。", "显卡")]
+    public async Task APartWithoutADriverSaysSo(string language, string state, string how, string graphics)
+    {
+        var b = new FakeBackend
+        {
+            Updates = new UpdateOverview(
+            [
+                new("drivers", UpdateStatus.Available, "2026-12-13", "0.9.5", 2, null, null),
+                new("graphics", UpdateStatus.NotInstalled, null, "3.13.28.844", 1, null, null),
+                new("npu", UpdateStatus.NotInstalled, null, "8.12.15.369", 1, "npu", null),
+            ], null, null),
+        };
+        var texts = new RealTexts(language);
+        var vm = new UpdatesViewModel(b, texts);
+        await vm.LoadAsync();
+        var npu = vm.Rows.Single(r => r.Id == "npu");
+        Assert.Equal(("-", state, false), (npu.Installed, npu.State, npu.CanInstall));
+        Assert.Equal($"{how}\n{texts.Get("Note_npu")}", npu.Note);
+        Assert.Equal(how, vm.Rows.Single(r => r.Id == "graphics").Note);
+        // "Update all" reaches it through the drivers.
+        Assert.Equal(["drivers"], vm.AllIds);
+        Assert.Equal(graphics, vm.DriverName(new DriverRow("long", null, "1") { Dir = "maliwddm" }));
+    }
+
+    [Fact]
+    public async Task DriversOfWhichNoneWouldComeHaveNoButton()
+    {
+        var b = new FakeBackend
+        {
+            Updates = new UpdateOverview([new("drivers", UpdateStatus.NotInstalled, null, "0.9.5", 0, null, null)], null, null),
+        };
+        var vm = Make(b);
+        await vm.LoadAsync();
+        Assert.Equal(("State_NotInstalled", false), (vm.Rows[0].State, vm.Rows[0].CanInstall));
+    }
+
+    // The folders of the driver package: tools/rk3576-drivers/drivers.tsv of woa-rockchip.
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("zh-Hans")]
+    public void EveryDriverHasAShortName(string language)
+    {
+        var vm = new UpdatesViewModel(new FakeBackend(), new RealTexts(language));
+        foreach (var dir in ("dwcsdhc dwcmshc wp-dwcmshc rk3xnvme rk3xnvme11 rk3xgpio rk3xi2c pl330dma dwc_eqos dwc_eqos10 " +
+            "rk3xspi vdpu383 rk3xsaradc rk3xuart rk806pwrkey rkled rkeeprom gt9271 ft5x06 gp7101 bcm4345bt bcmwlwdi bcmwlwifi " +
+            "rk3xi2sbus wp-rk3xi2sbus wp-csaudiork3x wp-es8323 csaudiork3x es8323 rk809codec rk3576-null rkcp0d20-ehci rkohci " +
+            "rtw8852bewifi rtkbtusb rkvenc rkusbcpd rk3xhdmirx maliwddm malivop rknpu rknpumcdm rknpu-kmdf").Split(' '))
+        {
+            var name = vm.DriverName(new DriverRow("long", null, "1") { Dir = dir });
+            Assert.True(name != "long" && name.Length <= 30, $"{dir}: {name}");
+        }
+    }
+
+    [Fact]
+    public void ADriverWithoutAShortNameKeepsItsText()
+    {
+        var vm = new UpdatesViewModel(new FakeBackend(), new RealTexts("zh-Hans"));
+        Assert.Equal("Something new (SoC)", vm.DriverName(new DriverRow("Something new (SoC)", null, "1") { Dir = "newthing" }));
+    }
+
     // The texts of the window itself.
     private sealed class RealTexts(string language) : IUpdateTexts
     {
