@@ -46,6 +46,10 @@
     {
       "function": "hardware-npu",
       "from": "0.1.4"
+    },
+    {
+      "function": "gpu.ddc_ci",
+      "from": "0.1.4"
     }
   ],
   "notice": null
