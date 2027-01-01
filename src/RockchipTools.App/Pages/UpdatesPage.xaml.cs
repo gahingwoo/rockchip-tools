@@ -158,7 +158,7 @@ public sealed partial class UpdatesPage : Page
                     : string.Format(_texts.Get("ConfirmDriver"), name, d.From, d.To), "CaptionTextBlockStyle");
             }
         }
-        if (preview.Items.Any(i => i.Id != Products.Charsiu)) Add(_texts.Get("ConfirmRights"), "BodyTextBlockStyle");
+        if (preview.Items.Count > 0) Add(_texts.Get("ConfirmRights"), "BodyTextBlockStyle");
         if (preview.Items.Any(i => i.RestartWindows)) Add(_texts.Get("ConfirmRestart"), "BodyTextBlockStyle");
         if (preview.Items.Any(i => i.RestartApp)) Add(_texts.Get("ConfirmApp"), "BodyTextBlockStyle");
         return panel;

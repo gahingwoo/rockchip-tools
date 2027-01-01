@@ -208,7 +208,7 @@ public sealed class OtherRk3588Tests : IDisposable
         _rig.Registry.SetString(Enum + @"RKCP7410\0", "DeviceDesc", "x");
         _rig.Release(Products.DriverRepo, "0.9.4", false, ("rockchip-drivers-arm64-0.9.4.zip",
             Rig.DriverZipFor("rk3588", "0.9.4", 0, ("maliwddm", Gpu), ("rkohci", Rig.Inf("ohci", "12/20/2026", "1.0.0.1")))));
-        var s = new UpdateService(_rig.Machine, new UpdateHttp(_rig.Net), _rig.Store, _rig.Helper, _rig.UserInstaller, _rig.Keys, () => _rig.Now) { Control = () => open ? Open : RemoteControl.Empty };
+        var s = new UpdateService(_rig.Machine, new UpdateHttp(_rig.Net), _rig.Store, _rig.Helper, _rig.Keys, () => _rig.Now) { Control = () => open ? Open : RemoteControl.Empty };
         UpdateItem One(UpdateOverview o, string id) => o.Items.Single(i => i.Id == id);
         var o = await s.GetAsync(CheckMode.Now, default);
         Assert.Equal((UpdateStatus.NotInstalled, 2, null), (One(o, "drivers").Status, One(o, "drivers").Changes, One(o, "drivers").Note));

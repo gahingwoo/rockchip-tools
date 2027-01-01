@@ -51,7 +51,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             Environment.GetFolderPath(Environment.SpecialFolder.Windows));
         _last = new LastView(userFolder, () => $"{appVersion}|{_machine.Product}|{_machine.FirmwareText}|{_machine.WindowsBuild}");
         _updates = new UpdateService(_machine, _http, store,
-            _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
+            _helper, TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
         _hardware = new HardwareSettings(_machine);
         _server = new CharsiuServer(userFolder);

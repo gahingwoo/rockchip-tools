@@ -168,6 +168,20 @@ public sealed class NpuTests : IDisposable
         Assert.Equal((true, "DesktopNote"), (page.CanDesktop, page.DesktopNote));
     }
 
+    // Two programs cannot have the NPU: the second one waits for the first.
+    [Fact]
+    public async Task OpeningCharsiuDesktopEndsTheService()
+    {
+        var backend = Backend();
+        backend.Npu = backend.Npu with { HasDesktop = true };
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
+        await page.LoadAsync();
+        await page.ServeAsync(true);
+        Assert.True(page.IsServing);
+        await page.DesktopAsync();
+        Assert.Equal((false, "ServerStopped", "", "npu desktop"), (page.IsServing, page.Result, page.Error, backend.Calls[^1]));
+    }
+
     [Fact]
     public async Task AStoppedTestSaysNothing()
     {

@@ -103,16 +103,6 @@ internal sealed class FakeHelperStarter(Rig rig) : IHelperStarter
     }
 }
 
-internal sealed class FakeUserInstaller : IUserInstaller
-{
-    public List<string> Calls { get; } = [];
-    public Task<int> RunAsync(string file, string arguments, CancellationToken ct)
-    {
-        Calls.Add(Path.GetFileName(file) + " " + arguments);
-        return Task.FromResult(0);
-    }
-}
-
 // A TaishanPi 3M with some drivers, in a folder of its own.
 internal sealed class Rig : IDisposable
 {
@@ -123,7 +113,6 @@ internal sealed class Rig : IDisposable
     // What the helper sees; the same net unless a test says otherwise.
     public FakeNet HelperNet { get; set; }
     public FakeRunner Runner { get; } = new();
-    public FakeUserInstaller UserInstaller { get; } = new();
     public List<string> Keys { get; } = [];
     public WifiFix? Wifi { get; set; }
     public Devices.DeviceChanger? Devices { get; set; }
@@ -179,7 +168,7 @@ internal sealed class Rig : IDisposable
 
     public UpdateStore Store => new(Path.Combine(Root, "user"));
 
-    public UpdateService Service() => new(Machine, new UpdateHttp(Net), Store, Helper, UserInstaller, Keys, () => Now)
+    public UpdateService Service() => new(Machine, new UpdateHttp(Net), Store, Helper, Keys, () => Now)
     {
         RetryDelay = TimeSpan.Zero,
     };

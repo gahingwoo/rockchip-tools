@@ -144,7 +144,7 @@ public sealed class HelperServer(
     private Task InstallAsync(string id, string version, DriverWay way) => RunAsync($"{id} {version}", async ct =>
     {
         var product = Products.Find(id, installer.Machine.Board, installer.Machine.Arch);
-        if (product is null || !product.NeedsRights) throw new UpdateException("bad_item", id);
+        if (product is null) throw new UpdateException("bad_item", id);
         var catalog = await CatalogAsync(product.Repo, ct).ConfigureAwait(false);
         var offer = catalog.Exact(product, version) ?? throw new UpdateException("not_in_list", version);
         installer.Check(product, offer, catalog.Signed, way);

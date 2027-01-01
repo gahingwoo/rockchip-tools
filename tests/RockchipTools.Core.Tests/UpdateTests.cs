@@ -595,14 +595,42 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.Null(_rig.Layout.ReadState());
     }
 
-    [Fact]
-    public async Task CharsiuInstallsWithoutMoreRights()
+    // Its setup is for the whole computer: the helper runs it, from its own folder.
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(2, "install_failed")]
+    public async Task TheHelperInstallsCharsiuDesktop(int exit, string? error)
     {
         _rig.Release(Products.CharsiuRepo, "v0.4.0", false, ("charsiu-desktop_0.4.0_arm64-setup.exe", "x"u8.ToArray()));
+        var from = "";
+        _rig.Runner.OnRun = (file, _, _) => { from = file; return exit; };
         var r = await _rig.Service().InstallAsync(Want("charsiu", "0.4.0"), null, default);
-        Assert.Null(Assert.Single(r.Items).Error);
-        Assert.EndsWith("charsiu-desktop_0.4.0_arm64-setup.exe /S", Assert.Single(_rig.UserInstaller.Calls));
-        Assert.Null(_rig.Helper.Server);
+        Assert.Equal(error, Assert.Single(r.Items).Error);
+        Assert.Equal("charsiu-desktop_0.4.0_arm64-setup.exe /S", Assert.Single(_rig.Runner.Calls));
+        Assert.StartsWith(_rig.Layout.Work, from);
+        Assert.NotNull(_rig.Helper.Server);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CharsiuDesktopIsFoundForEverybodyAndForOneUser(bool everybody)
+    {
+        Assert.Null(_rig.Machine.CharsiuProgram);
+        var folder = Path.Combine(_rig.Root, "Charsiu Desktop");
+        var registry = everybody ? _rig.Registry : _rig.User;
+        const string key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Charsiu Desktop";
+        registry.SetString(key, "InstallLocation", $"\"{folder}\"");
+        registry.SetString(key, "DisplayVersion", "0.4.1");
+        // An entry whose program has gone is none.
+        Assert.Null(_rig.Machine.CharsiuVersion);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "charsiu-desktop.exe"), "");
+        Assert.Equal(("0.4.1", Path.Combine(folder, "charsiu-desktop.exe")), (_rig.Machine.CharsiuVersion, _rig.Machine.CharsiuProgram));
+        _rig.Release(Products.CharsiuRepo, "v0.4.2", false, ("charsiu-desktop_0.4.2_arm64-setup.exe", "x"u8.ToArray()));
+        var o = await _rig.Service().GetAsync(CheckMode.Now, default);
+        var item = o.Items.Single(i => i.Id == "charsiu");
+        Assert.Equal((UpdateStatus.Available, "0.4.1", "0.4.2"), (item.Status, item.Installed, item.Available));
     }
 
     public void Dispose() => _rig.Dispose();
@@ -669,7 +697,7 @@ public sealed class FirmwareTests
 
     private static async Task<string?> Install(Rig rig, string version, bool on = true)
     {
-        var s = new UpdateService(rig.Machine, new UpdateHttp(rig.Net), rig.Store, rig.Helper, rig.UserInstaller, rig.Keys, () => rig.Now)
+        var s = new UpdateService(rig.Machine, new UpdateHttp(rig.Net), rig.Store, rig.Helper, rig.Keys, () => rig.Now)
         {
             RetryDelay = TimeSpan.Zero, WritesFirmware = on,
         };

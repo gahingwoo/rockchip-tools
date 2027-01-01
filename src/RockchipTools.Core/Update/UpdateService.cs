@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 namespace RockchipTools.Core.Update;
 
-// Runs the setup of Charsiu Desktop, which installs for this user and needs
-// no more rights than the user has.
-public interface IUserInstaller
-{
-    Task<int> RunAsync(string file, string arguments, CancellationToken ct);
-}
-
 // Everything the Updates page does, as the normal user.
 public sealed class UpdateService(
-    Machine machine, UpdateHttp http, UpdateStore store, IHelperStarter helper, IUserInstaller userInstaller,
+    Machine machine, UpdateHttp http, UpdateStore store, IHelperStarter helper,
     IReadOnlyList<string> publicKeys, Func<DateTimeOffset>? clock = null)
 {
     // On every board; they stand for the package while its list is not known.
@@ -153,7 +146,7 @@ public sealed class UpdateService(
         {
             for (var i = 0; i < items.Count; i++)
             {
-                if ((items[i].Status == UpdateStatus.Available && items[i].Id != Products.Charsiu) ||
+                if (items[i].Status == UpdateStatus.Available ||
                     (items[i].Status == UpdateStatus.NotInstalled && items[i].Id == Products.Drivers && items[i].Changes > 0))
                     items[i] = items[i] with { Status = UpdateStatus.Manual, Note = items[i].Note ?? "needs_setup" };
             }
@@ -405,7 +398,7 @@ public sealed class UpdateService(
                     var product = Products.Find(id, machine.Board, machine.Arch) ?? throw new UpdateException("bad_item", id);
                     if (id == Products.Firmware && !WritesFirmware) throw new UpdateException("firmware_off");
                     if (id == Products.Firmware && !list.Catalog.Signed) throw new UpdateException("firmware_not_signed");
-                    if (product.NeedsRights && !helper.IsAvailable) throw new UpdateException("needs_setup");
+                    if (!helper.IsAvailable) throw new UpdateException("needs_setup");
                     var offer = (list.Catalog with { Withdrawn = Control().Withdrawn }).Exact(product, version) ?? throw new UpdateException("not_in_list", version);
                     if (id == Products.Drivers) await CheckBoardAsync(offer, way, ct).ConfigureAwait(false);
                     progress?.Report(new UpdateProgress(id, "download", 0, true));
@@ -419,28 +412,13 @@ public sealed class UpdateService(
                 }
             }
 
-            foreach (var w in work.Where(w => !w.Product.NeedsRights))
+            if (work.Count > 0)
             {
                 ct.ThrowIfCancellationRequested();
-                progress?.Report(new UpdateProgress(w.Product.Id, "install", null, false));
-                // Hashed again right before it runs.
-                if (await Downloader.HashAsync(w.File, ct).ConfigureAwait(false) != w.Offer.Asset.Sha256)
-                {
-                    outcomes.Add(new UpdateOutcome(w.Product.Id, "hash_mismatch", false));
-                    continue;
-                }
-                var code = await userInstaller.RunAsync(w.File, "/S", CancellationToken.None).ConfigureAwait(false);
-                outcomes.Add(new UpdateOutcome(w.Product.Id, code == 0 ? null : "install_failed", false));
-            }
-
-            var elevated = work.Where(w => w.Product.NeedsRights).ToList();
-            if (elevated.Count > 0)
-            {
-                ct.ThrowIfCancellationRequested();
-                progress?.Report(new UpdateProgress(elevated[0].Product.Id, "rights", null, false));
+                progress?.Report(new UpdateProgress(work[0].Product.Id, "rights", null, false));
                 await using var client = new HelperClient(await helper.StartAsync(ct).ConfigureAwait(false));
                 await client.SendListAsync(list, ct).ConfigureAwait(false);
-                foreach (var w in elevated)
+                foreach (var w in work)
                 {
                     if (ct.IsCancellationRequested)
                     {

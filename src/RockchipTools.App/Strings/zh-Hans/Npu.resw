@@ -19,7 +19,7 @@
   <data name="Why_Restart" xml:space="preserve"><value>重启 Windows 后，NPU 就可以用了。</value></data>
   <data name="ModelsHeader.Text" xml:space="preserve"><value>模型</value></data>
   <data name="Free" xml:space="preserve"><value>这块硬盘还剩 {0}。</value></data>
-  <data name="InUse" xml:space="preserve"><value>{0}，正在使用</value></data>
+  <data name="InUse" xml:space="preserve"><value>{0}，默认模型</value></data>
   <data name="NoTools.Text" xml:space="preserve"><value>没有安装 charsiu。请重新运行 Rockchip Tools 的安装程序。</value></data>
   <data name="Test" xml:space="preserve"><value>测速</value></data>
   <data name="Remove" xml:space="preserve"><value>删除</value></data>
@@ -54,7 +54,8 @@
   <data name="ServerStarts" xml:space="preserve"><value>正在用 {0} 启动服务</value></data>
   <data name="ServerCharsiu" xml:space="preserve"><value>这个地址上已经有 charsiu 在运行，是在命令行里启动的。请先关掉它。</value></data>
   <data name="ServerOther" xml:space="preserve"><value>这个地址被其他程序占用了，例如 Ollama。请先关掉它。</value></data>
-  <data name="ServerNote.Text" xml:space="preserve"><value>把这个地址填进软件里，密钥随便填。只有这台电脑能访问。关掉这个窗口后服务会继续，注销 Windows 时结束。</value></data>
+  <data name="ServerNote.Text" xml:space="preserve"><value>把这个地址填进软件里，密钥随便填。只有这台电脑能访问。关掉这个窗口后服务会继续，注销 Windows 时结束。NPU 一次只能给一个程序用，所以服务打开时 Charsiu Desktop 用不了。</value></data>
+  <data name="ServerStopped" xml:space="preserve"><value>给其他软件用的服务已经关闭：NPU 一次只能给一个程序用，现在给 Charsiu Desktop。</value></data>
   <data name="Copy.Content" xml:space="preserve"><value>复制</value></data>
   <data name="Error_serve_failed" xml:space="preserve"><value>服务没有启动。请关掉一些程序腾出内存，或者换一个小一点的模型。</value></data>
   <data name="Error_port_taken" xml:space="preserve"><value>这个地址被其他程序占用了。请先关掉它，再试一次。</value></data>

@@ -52,7 +52,7 @@ public static class Boards
 }
 
 // Something this program can update. Ids are fixed; the helper takes no other.
-public sealed record Product(string Id, string Repo, IReadOnlyList<AssetName> Files, bool NeedsRights);
+public sealed record Product(string Id, string Repo, IReadOnlyList<AssetName> Files);
 
 public static class Products
 {
@@ -73,11 +73,11 @@ public static class Products
     // arch is "arm64" or "x64"; only the program itself exists for both.
     public static Product? Find(string id, Board? board, string arch) => id switch
     {
-        App => new(id, AppRepo, [new("rockchip-tools-", $"-windows-{arch}.zip")], true),
+        App => new(id, AppRepo, [new("rockchip-tools-", $"-windows-{arch}.zip")]),
         Drivers => new(id, DriverRepo,
-            [new("rockchip-drivers-arm64-", ".zip"), new("rk3576-drivers-arm64-", ".zip")], true),
-        Charsiu => new(id, CharsiuRepo, [new("charsiu-desktop_", "_arm64-setup.exe")], false),
-        Firmware when board is { FirmwareRepo: string repo, Firmware: AssetName file } => new(id, repo, [file], true),
+            [new("rockchip-drivers-arm64-", ".zip"), new("rk3576-drivers-arm64-", ".zip")]),
+        Charsiu => new(id, CharsiuRepo, [new("charsiu-desktop_", "_arm64-setup.exe")]),
+        Firmware when board is { FirmwareRepo: string repo, Firmware: AssetName file } => new(id, repo, [file]),
         _ => null,
     };
 

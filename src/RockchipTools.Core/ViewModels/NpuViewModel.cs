@@ -161,6 +161,8 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
             if (await backend.TestNpuAsync(path, stop) is not { } speed) return;
             IsSlow = !speed.OnNpu;
             Result = string.Format(texts.Get(speed.OnNpu ? "Speed" : "SpeedCpu"), model.Name, speed.PerSecond.ToString("0.0", CultureInfo.InvariantCulture));
+            // The temperature, and what charsiu keeps for the model now.
+            await ReadAsync();
         });
     }
 
@@ -177,7 +179,22 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
         Changed();
     }
 
-    public Task DesktopAsync() => HasDesktop ? OpenAsync(backend.OpenDesktop) : InstallDesktopAsync();
+    public async Task DesktopAsync()
+    {
+        if (!HasDesktop)
+        {
+            await InstallDesktopAsync();
+            return;
+        }
+        // One program at a time has the NPU: Charsiu Desktop would wait for the service without an end.
+        var served = IsServing;
+        if (served) await ServeAsync(false);
+        if (HasError || IsServing) return;
+        await OpenAsync(backend.OpenDesktop);
+        if (!served || HasError) return;
+        IsSlow = false;
+        Result = texts.Get("ServerStopped");
+    }
 
     public Task ConsoleAsync() => OpenAsync(backend.OpenConsole);
 

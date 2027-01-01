@@ -55,22 +55,3 @@ public sealed class HelperStarter(AppLayout? layout, string programFolder) : IHe
         }
     }
 }
-
-[SupportedOSPlatform("windows")]
-public sealed class UserInstaller : IUserInstaller
-{
-    public async Task<int> RunAsync(string file, string arguments, CancellationToken ct)
-    {
-        try
-        {
-            using var process = Process.Start(new ProcessStartInfo(file, arguments) { UseShellExecute = false });
-            if (process is null) return -1;
-            await process.WaitForExitAsync(ct).ConfigureAwait(false);
-            return process.ExitCode;
-        }
-        catch (Win32Exception)
-        {
-            return -1;
-        }
-    }
-}

@@ -7,7 +7,7 @@
 | --- | --- | --- |
 | Rockchip Tools itself, with the monitor and the NPU tools | rockchip-tools, `rockchip-tools-*-windows-arm64.zip` | the helper; the new version goes beside the old one, then its `app-setup.ps1` runs |
 | Drivers, with the graphics and NPU drivers | woa-rockchip, `rockchip-drivers-arm64-*.zip` | the package's own `install.cmd /online <board>` |
-| Charsiu Desktop | charsiu-desktop | its setup program, as the user |
+| Charsiu Desktop | charsiu-desktop | its setup program with `/S`, from the helper: it installs for the whole computer |
 | Firmware | edk2-rk3576, edk2-rk3588, quartz64_uefi | shown only; see below |
 
 The program knows its five boards by the product name the firmware gives. Any

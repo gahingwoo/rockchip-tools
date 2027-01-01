@@ -89,6 +89,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         ReleaseVersion? have = product.Id switch
         {
             Products.App => ReleaseVersion.Parse(Machine.AppVersion),
+            Products.Charsiu => ReleaseVersion.Parse(Machine.CharsiuVersion),
             Products.Firmware => ReleaseVersion.ParseFirmware(Machine.FirmwareText),
             _ => null,
         };
@@ -127,6 +128,7 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
             {
                 Products.Drivers => await DriversAsync(file, work, offer, step, way, ct).ConfigureAwait(false),
                 Products.App => await AppAsync(file, work, offer, step, ct).ConfigureAwait(false),
+                Products.Charsiu => await CharsiuAsync(file, work, step, ct).ConfigureAwait(false),
                 Products.Firmware => await FirmwareAsync(file, work, offer, step, ct).ConfigureAwait(false),
                 _ => throw new UpdateException("bad_item", product.Id),
             };
@@ -430,6 +432,17 @@ public sealed class UpdateInstaller(Machine machine, AppLayout layout, IProgramR
         return runner.RunAsync(Programs.PowerShell(windowsFolder),
             $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Do Apply", versionFolder,
             l => Log("  " + l), TimeSpan.FromMinutes(10));
+    }
+
+    // ---- Charsiu Desktop: its own setup, without questions ------------------
+
+    private async Task<bool> CharsiuAsync(string file, string work, StepReport step, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        await step("install", null, false).ConfigureAwait(false);
+        var code = await runner.RunAsync(file, "/S", work, l => Log("  " + l), TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+        Log($"charsiu: exit {code}");
+        return code == 0 ? false : throw new UpdateException("install_failed", $"{Path.GetFileName(file)}: exit {code}");
     }
 
     // ---- firmware -----------------------------------------------------------

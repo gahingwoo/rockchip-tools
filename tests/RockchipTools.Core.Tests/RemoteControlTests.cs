@@ -24,7 +24,7 @@ public sealed class RemoteControlTests : IDisposable
         Lists($$"""{"product":"{{product}}","version":"{{version}}",{{Reason}}}""");
 
     private UpdateService Service(RemoteControl c) =>
-        new(_rig.Machine, new UpdateHttp(_rig.Net), _rig.Store, _rig.Helper, _rig.UserInstaller, _rig.Keys, () => _rig.Now)
+        new(_rig.Machine, new UpdateHttp(_rig.Net), _rig.Store, _rig.Helper, _rig.Keys, () => _rig.Now)
         {
             RetryDelay = TimeSpan.Zero, Control = () => c,
         };
