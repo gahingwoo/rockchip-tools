@@ -21,7 +21,7 @@ Closing one only hides it: a value somebody has chosen stays in the registry.
 ## The NPU
 
 Below the settings, to look at only: the state of the NPU's device as on the Drivers page, the version of its
-driver, and how many cores the chip has. The function is `hardware-npu`, closed in the program; the page is there for it alone too.
+driver, and how many cores the chip has. It is there when the NPU has a driver. The function is `hardware-npu`, closed in the program; the page is there for it alone too.
 
 ## What is shown and written
 

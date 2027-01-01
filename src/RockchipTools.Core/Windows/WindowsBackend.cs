@@ -343,7 +343,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<HardwareState> GetHardwareAsync(CancellationToken ct = default) => Task.Run(() => new HardwareState(_hardware.Read(),
         _layout is not null && new DisplayTrial(_layout).WasTakenBack,
         !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "vulkan-1.dll")),
-        Control.IsOpen(RemoteControl.HardwareNpu) ? NpuInfo.Of(_devices.Get().Devices, _machine.Soc) : null), ct);
+        Control.IsOpen(RemoteControl.HardwareNpu) ? NpuInfo.Of(_machine, new DeviceNodes()) : null), ct);
 
     public Task SetHardwareAsync(IReadOnlyDictionary<string, long?> values, CancellationToken ct = default) =>
         values.Keys.Any(id => !Control.IsOpen(id)) ? throw new UpdateException("closed") : Task.Run(async () =>

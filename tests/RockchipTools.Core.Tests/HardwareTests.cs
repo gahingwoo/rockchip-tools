@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using RockchipTools.Core.Devices;
 using RockchipTools.Core.Update;
 using RockchipTools.Core.ViewModels;
 
@@ -293,7 +294,23 @@ public sealed class HardwareTests : IDisposable
         backend.Control = RemoteControl.Empty;
         await page.LoadAsync();
         Assert.Equal((true, false, ""), (page.IsEmpty, page.HasNpu, page.NpuState));
-        Assert.Null(NpuInfo.Of([], "RK3588"));
+    }
+
+    [Fact]
+    public void TheNpuIsTheDeviceOfItsDriver()
+    {
+        const string id = @"ACPI\RKCP3588\0", driver = @"{f01a9d53-3ff6-48d2-9f97-c8a7004be10c}\0000";
+        var nodes = new FakeNodes();
+        Assert.Null(NpuInfo.Of(_rig.Machine, nodes));
+        _rig.Registry.SetString(RegistryPaths.Services + @"\rknpumcdm\Enum", "0", id);
+        _rig.Registry.SetString(RegistryPaths.Enum + @"\" + id, "Driver", driver);
+        _rig.Registry.SetString(InstalledDrivers.Classes + @"\" + driver, "DriverVersion", "8.12.15.369");
+        // In the registry, but not there.
+        Assert.Null(NpuInfo.Of(_rig.Machine, nodes));
+        nodes.All[id] = new DeviceNode(true, 0);
+        Assert.Equal(new NpuInfo(DeviceState.Works, 0, "8.12.15.369", 3), NpuInfo.Of(_rig.Machine, nodes));
+        nodes.All[id] = new DeviceNode(false, 10);
+        Assert.Equal((DeviceState.Error, 10u), (NpuInfo.Of(_rig.Machine, nodes)!.State, NpuInfo.Of(_rig.Machine, nodes)!.Problem));
     }
 
     public void Dispose() => _rig.Dispose();
