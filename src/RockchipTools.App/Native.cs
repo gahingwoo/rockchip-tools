@@ -16,4 +16,6 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<HardwareRow>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(HardwareRow[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(HardwareRow))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<NpuModelRow>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(NpuModelRow[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<string>))]

@@ -71,7 +71,7 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
     public const string CharsiuAddress = "http://127.0.0.1:11434/v1";
     public bool IsServing => _server.State is ServerState.Ours;
     public bool IsNotServing => !IsServing;
-    public IReadOnlyList<string> ServerModels => [.. Models.Select(m => m.Name)];
+    public IReadOnlyList<string> ServerModels => Models.Select(m => m.Name).ToList();
     // A list that is being filled says -1.
     public int ServedModel { get => _served; set { if (value >= 0) Set(ref _served, value); } }
     public bool CanServe => CanStart && (IsServing || (HasModels && _overview is { HasTools: true } && _server.State == ServerState.Off));
