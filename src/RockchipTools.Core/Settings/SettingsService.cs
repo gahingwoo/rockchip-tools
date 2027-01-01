@@ -37,6 +37,19 @@ public sealed class SettingsService
         }
     }
 
+    /// <summary>Does the driver run in a way in which it does not read the setting?</summary>
+    public bool IsIgnored(SettingDef d)
+    {
+        try
+        {
+            return d.NotWithValue.Length > 0 && ResolveKey(d) is string key && _reg.ReadDword(key + "\\" + d.Driver, d.NotWithValue) == d.NotWithIs;
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException || e is SecurityException || e is IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>What is stored; null when the driver decides by itself.</summary>
     public long? Stored(SettingDef d) => ResolveKey(d) is string key ? _reg.ReadDword(key, d.ValueName) : null;
 

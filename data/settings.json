@@ -47,6 +47,7 @@
     "en": "Use the built-in screen and an HDMI monitor as separate displays.",
     "zh": "小屏和 HDMI 显示器作为两个独立的屏幕使用。"
    },
+   "not_with": { "value": "D4_Setting", "is": 1 },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/hpd.c",
@@ -99,6 +100,7 @@
     "en": "Show a picture on an HDMI monitor that is connected after Windows has started.",
     "zh": "Windows 启动后才接上的 HDMI 显示器也能显示画面。"
    },
+   "not_with": { "value": "D4_Setting", "is": 1 },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/hdmi.c",
@@ -212,6 +214,7 @@
     "zh": "Windows 关闭屏幕时停止输出信号，显示器可以进入休眠。"
    },
    "in_force": { "value": "Sig_Setting", "map": [[0, 0], [1, 1]] },
+   "not_with": { "value": "D4_Setting", "is": 1 },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/hpd.c",
@@ -377,6 +380,7 @@
     "zh": "由显示硬件绘制鼠标指针。"
    },
    "in_force": { "value": "Vx_Cursor", "map": [[0, 0], [1, 1]] },
+   "not_with": { "value": "D4_Setting", "is": 1 },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/vop2x.c",
@@ -432,6 +436,7 @@
     "zh": "夜间模式和颜色校准由显示硬件完成。"
    },
    "in_force": { "value": "Vx_Gamma", "map": [[0, 0], [1, 1]] },
+   "not_with": { "value": "D4_Setting", "is": 1 },
    "source": {
     "repo": "wddm-mali",
     "file": "drivers/maliwddm/vop2x.c",

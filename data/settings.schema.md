@@ -20,6 +20,7 @@ python3 tools/check_settings.py data/settings.json [--wddm-mali DIR] [--woa DIR]
 | `restart` | none, app, device, reboot |
 | `experimental` | true if the feature has not run on a board |
 | `in_force` | optional: what the driver says it runs with. `value`: a DWORD below `Device Parameters\\maliwddm`; `map`: pairs of its number and the setting's |
+| `not_with` | optional: the setting is not shown while the DWORD `value` below `Device Parameters\\maliwddm` is `is`, because the driver then does not read it. `D4_Setting` 1: four displays at once (`Displays4`, the default on the TaishanPi 4M) |
 | `title`, `description` | `en` and `zh` (Simplified Chinese) |
 | `source` | `repo` (wddm-mali, woa-rockchip), `file`, `symbol`: where the checker finds the name and default |
 

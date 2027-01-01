@@ -30,9 +30,9 @@ public sealed class HardwareSettings(Machine machine, DisplayTrial? trial = null
 
     private static string GroupOf(SettingDef d) => d.Page == "video_ai" ? HardwareSetting.Video : d.Page;
 
-    // Those that fit the chip and the driver that is installed.
+    // Those that fit the chip and the driver that is installed, as it runs.
     private IEnumerable<SettingDef> Fitting() => machine.DriverBoard is null ? []
-        : _service.All.Where(d => _service.IsSupported(d) && _service.HasDevice(d));
+        : _service.All.Where(d => _service.IsSupported(d) && _service.HasDevice(d) && !_service.IsIgnored(d));
 
     public IReadOnlyList<HardwareSetting> Read()
     {
@@ -228,6 +228,8 @@ public interface ITrialSystem
 {
     uint Answer(uint trial);
     bool IsSignedIn();
+    // The program, on the desktop of who is signed in.
+    void OpenWindow();
     TimeSpan Clock { get; }
     Task WaitAsync(TimeSpan time);
     void Restart();
@@ -243,6 +245,8 @@ public sealed class DisplayTrialWatch(ITrialSystem system, DisplayTrial store, H
     public static readonly TimeSpan AnswerIn = TimeSpan.FromSeconds(30);
     // The window counts down by itself; a little later nobody answers any more.
     private static readonly TimeSpan Late = TimeSpan.FromSeconds(8), Step = TimeSpan.FromSeconds(1);
+    // The desktop is there. Windows itself can take two minutes to what RunOnce has.
+    private static readonly TimeSpan Desktop = TimeSpan.FromSeconds(5);
     // The window has not even opened this long after the sign-in.
     private static readonly TimeSpan NoWindow = TimeSpan.FromMinutes(3), Longest = TimeSpan.FromHours(24);
 
@@ -253,6 +257,7 @@ public sealed class DisplayTrialWatch(ITrialSystem system, DisplayTrial store, H
         store.Write(t = t with { Starts = t.Starts + 1 });
         if (t.Starts > 1) return GoBack(t, "a second start and no answer");
         TimeSpan? signedIn = null, asked = null;
+        var opened = false;
         for (var began = system.Clock; system.Clock - began < Longest; await system.WaitAsync(Step).ConfigureAwait(false))
         {
             var answer = system.Answer(t.Id);
@@ -265,6 +270,11 @@ public sealed class DisplayTrialWatch(ITrialSystem system, DisplayTrial store, H
             if (answer == TrialAnswer.GoBack) return GoBack(t, "the user said so");
             if (answer == TrialAnswer.Asked) asked ??= system.Clock;
             if (signedIn is null && system.IsSignedIn()) signedIn = system.Clock;
+            if (!opened && asked is null && signedIn is TimeSpan d && system.Clock - d >= Desktop)
+            {
+                opened = true;
+                system.OpenWindow();
+            }
             if (asked is TimeSpan a && system.Clock - a > AnswerIn + Late) return GoBack(t, "no answer");
             if (asked is null && signedIn is TimeSpan s && system.Clock - s > NoWindow) return GoBack(t, "no window asked");
         }

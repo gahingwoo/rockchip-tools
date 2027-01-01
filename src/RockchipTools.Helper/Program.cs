@@ -73,7 +73,7 @@ internal static class Program
         var log = new UpdateInstaller(machine, layout, new ProgramRunner(), Windows).Log;
         try
         {
-            await new DisplayTrialWatch(new TrialSystem(Windows, log), new DisplayTrial(layout), new HardwareSettings(machine)).RunAsync();
+            await new DisplayTrialWatch(new TrialSystem(Windows, layout.Starter, log), new DisplayTrial(layout), new HardwareSettings(machine)).RunAsync();
             if (new DisplayTrial(layout).Read() is null) await Hardware(layout, machine, new ProgramRunner(), log).RemoveTaskAsync();
             return 0;
         }

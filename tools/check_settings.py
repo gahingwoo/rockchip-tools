@@ -112,7 +112,10 @@ def check_structure(doc, err):
         if r is not None and (not isinstance(r, dict) or set(r) != {"value", "map"} or not re.match(r"^[A-Za-z0-9_]+$", str(r["value"]))
                 or not r["map"] or not all(isinstance(p, list) and len(p) == 2 and all(is_int(x) for x in p) for p in r["map"])):
             err(sid, "in_force needs value and map")
-        if set(s) - {"in_force"} != want:
+        n = s.get("not_with")
+        if n is not None and (not isinstance(n, dict) or set(n) != {"value", "is"} or not re.match(r"^[A-Za-z0-9_]+$", str(n["value"])) or not is_int(n["is"])):
+            err(sid, "not_with needs value and is")
+        if set(s) - {"in_force", "not_with"} != want:
             err(sid, "keys differ: missing %s, extra %s"
                 % (sorted(want - set(s)), sorted(set(s) - want)))
             continue
@@ -249,11 +252,11 @@ def check_sources(settings, dirs, err):
         for name in {s["registry"]["value"], src["symbol"]}:
             if not source_defaults(text, name)[0]:
                 err(sid, "%s not found in %s" % (name, src["file"]))
-        if "in_force" in s:
+        for what in (s[k]["value"] for k in ("in_force", "not_with") if k in s):
             folder = os.path.dirname(path)
-            if not any('L"%s"' % s["in_force"]["value"] in open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
+            if not any('L"%s"' % what in open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
                        for f in os.listdir(folder) if f.endswith(".c")):
-                err(sid, "the driver writes no %s" % s["in_force"]["value"])
+                err(sid, "the driver writes no %s" % what)
         found, defaults, unparsed = source_defaults(text, src["symbol"])
         if not found:
             continue

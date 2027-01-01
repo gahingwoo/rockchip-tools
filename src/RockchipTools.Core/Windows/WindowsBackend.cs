@@ -349,8 +349,6 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         {
             await using var client = new HelperClient(await _helper.StartAsync(ct).ConfigureAwait(false));
             if (await client.SettingsAsync(values).ConfigureAwait(false) is string code) throw new UpdateException(code);
-            // Somebody has to be asked after the restart.
-            if (_layout is not null && new DisplayTrial(_layout).Read() is not null) OpenAfterRestart();
         }, ct);
 
     // Not before the restart: there is nothing to look at yet.

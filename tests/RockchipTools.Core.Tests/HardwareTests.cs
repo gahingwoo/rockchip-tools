@@ -51,6 +51,18 @@ public sealed class HardwareTests : IDisposable
         Assert.Empty(new HardwareSettings(pc.Machine).Read());
     }
 
+    // Four displays at once: the driver does not read five of them.
+    [Fact]
+    public async Task WhatTheDriverDoesNotReadIsNotThere()
+    {
+        _rig.Registry.SetDword(Parameters + @"\maliwddm", "D4_Setting", 1);
+        Assert.Equal(new[] { "gpu.usbc_dp", "gpu.hdmi_10bit", "gpu.ddc_ci", "gpu.video_decode", "gpu.video_av1", "gpu.video_10bit", "gpu.video_processor", "gpu.vulkan" },
+            _settings.Read().Select(s => s.Id));
+        Assert.Equal("not_allowed", await _changer.ApplyAsync(Set(("gpu.hw_cursor", 1))));
+        _rig.Registry.SetDword(Parameters + @"\maliwddm", "D4_Setting", 0);
+        Assert.Equal(13, _settings.Read().Count);
+    }
+
     [Fact]
     public void WhatTheDriverSaysIsInForce()
     {
@@ -132,6 +144,8 @@ public sealed class HardwareTests : IDisposable
         public Func<TimeSpan, uint> Says { get; init; } = _ => 0;
         public TimeSpan SignIn { get; init; } = TimeSpan.FromSeconds(20);
         public int Restarts { get; private set; }
+        public List<double> Opened { get; } = [];
+        public void OpenWindow() => Opened.Add(Clock.TotalSeconds);
         public uint Answer(uint trial) => Says(Clock);
         public bool IsSignedIn() => Clock >= SignIn;
         public TimeSpan Clock { get; private set; }
@@ -151,6 +165,8 @@ public sealed class HardwareTests : IDisposable
     {
         var (r, s) = await WatchAsync(new() { Says = t => t.TotalSeconds > 60 ? TrialAnswer.Keep : t.TotalSeconds > 45 ? TrialAnswer.Asked : 0u });
         Assert.Equal(("kept", 0, 1u), (r, s.Restarts, Value("HwCursor")));
+        // Once, soon after the sign-in.
+        Assert.Equal(25, Assert.Single(s.Opened));
         Assert.Null(_trial.Read());
         Assert.False(_trial.WasTakenBack);
         Assert.Null(await new DisplayTrialWatch(s, _trial, _settings).RunAsync());
@@ -180,6 +196,16 @@ public sealed class HardwareTests : IDisposable
         var s = new FakeSystem();
         Assert.Equal("back", await new DisplayTrialWatch(s, _trial, _settings).RunAsync());
         Assert.Equal((1, TimeSpan.Zero), (s.Restarts, s.Clock));
+        Assert.Empty(s.Opened);
+    }
+
+    // The user was faster.
+    [Fact]
+    public async Task AWindowThatAsksIsNotOpenedAgain()
+    {
+        var (r, s) = await WatchAsync(new() { Says = t => t.TotalSeconds > 30 ? TrialAnswer.Keep : t.TotalSeconds > 22 ? TrialAnswer.Asked : 0u });
+        Assert.Equal("kept", r);
+        Assert.Empty(s.Opened);
     }
 
     [Fact]

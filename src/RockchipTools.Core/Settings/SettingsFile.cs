@@ -35,6 +35,9 @@ public sealed class SettingDef
     // What the driver writes down when it starts, and what each number means here.
     public string InForceValue { get; init; } = "";
     public IReadOnlyDictionary<long, long> InForceMap { get; init; } = new Dictionary<long, long>();
+    // While the driver has this number there, it does not read the setting.
+    public string NotWithValue { get; init; } = "";
+    public long NotWithIs { get; init; }
 }
 
 /// <summary>The settings table. Anything malformed is refused at load.</summary>
@@ -272,6 +275,16 @@ public sealed class SettingsFile
             }
         }
 
+        string notWith = "";
+        long notWithIs = 0;
+        if (e.TryGetProperty("not_with", out JsonElement n))
+        {
+            if (n.ValueKind != JsonValueKind.Object) throw Bad(id + ": not_with is not an object");
+            notWith = Str(n, "value", id, true);
+            notWithIs = Dword(n, "is", id);
+            if (location != "device_parameters" || !IsPlainName(notWith)) throw Bad(id + ": bad not_with");
+        }
+
         var def = new SettingDef
         {
             Id = id,
@@ -292,6 +305,8 @@ public sealed class SettingsFile
             Description = Text(e, "description", id),
             InForceValue = inForce,
             InForceMap = map,
+            NotWithValue = notWith,
+            NotWithIs = notWithIs,
         };
         foreach (SettingDefault d in defaults)
         {
