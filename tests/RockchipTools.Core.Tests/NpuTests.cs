@@ -100,7 +100,7 @@ public sealed class NpuTests : IDisposable
 
     private sealed class Texts : IUpdateTexts
     {
-        public string Get(string key) => key is "Speed" or "SpeedCpu" ? key + " {0} {1}" : key is "Cores" or "Driver" or "Temperature" or "State_Error" ? key + " {0}" : key;
+        public string Get(string key) => key is "Speed" or "SpeedCpu" ? key + " {0} {1}" : key is "Cores" or "Driver" or "Temperature" or "State_Error" or "InUse" ? key + " {0}" : key;
     }
 
     private static FakeBackend Backend(bool open = true) => new()
@@ -121,7 +121,7 @@ public sealed class NpuTests : IDisposable
         await page.LoadAsync();
         Assert.Equal((true, "State_Works", "", "Cores 3 Driver 1.10.16.24 Temperature 51"), (page.Works, page.State, page.Why, page.Details));
         Assert.DoesNotContain("npu find", backend.Calls);
-        Assert.Equal((2, "2.6 GB InUse", "InstallDesktop", true), (page.Models.Count, page.Models[0].Details, page.DesktopText, page.CanConsole));
+        Assert.Equal((2, "InUse 2.6 GB", "InstallDesktop", true), (page.Models.Count, page.Models[0].Details, page.DesktopText, page.CanConsole));
         var path = page.Models[1].Path;
         await page.TestAsync(path);
         Assert.Equal(("Speed Qwen3-0.6B-Q4_0 27.9", false, false), (page.Result, page.IsSlow, page.IsTesting));

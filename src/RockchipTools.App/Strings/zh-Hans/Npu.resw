@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Header.Text" xml:space="preserve"><value>NPU</value></data>
-  <data name="Intro.Text" xml:space="preserve"><value>神经网络处理器可以用 charsiu 运行语言模型。Copilot 等其他 AI 程序用不了。</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>神经网络处理器可以用 charsiu 运行语言模型。Copilot 用不了它。</value></data>
   <data name="Looking" xml:space="preserve"><value>正在查找 NPU</value></data>
   <data name="NotThere" xml:space="preserve"><value>没有找到 NPU</value></data>
   <data name="Cores" xml:space="preserve"><value>{0} 个核。</value></data>
@@ -19,7 +19,7 @@
   <data name="Why_Restart" xml:space="preserve"><value>重启 Windows 后，NPU 就可以用了。</value></data>
   <data name="ModelsHeader.Text" xml:space="preserve"><value>模型</value></data>
   <data name="Free" xml:space="preserve"><value>这块硬盘还剩 {0}。</value></data>
-  <data name="InUse" xml:space="preserve"><value>正在使用。</value></data>
+  <data name="InUse" xml:space="preserve"><value>{0}，正在使用</value></data>
   <data name="NoTools.Text" xml:space="preserve"><value>没有安装 charsiu。请重新运行 Rockchip Tools 的安装程序。</value></data>
   <data name="Test" xml:space="preserve"><value>测速</value></data>
   <data name="Remove" xml:space="preserve"><value>删除</value></data>

@@ -157,7 +157,7 @@ function Test-HardwarePage([string]$lang) {
 function Test-NpuPage([string]$lang) {
     $p = Start-Window @('--demo', '--page', 'Npu', '--lang', $lang) 6
     foreach ($id in 'NpuState', 'NpuDesktop', 'NpuConsole') { if (-not (Find-Ui $p $UI::AutomationIdProperty $id)) { throw "no $id on the NPU page" } }
-    $test, $delete = if ($lang -eq 'en-US') { 'Test speed', 'Delete' } else { [string][char[]](0x6D4B, 0x901F) -replace ' ', [string][char[]](0x5220, 0x9664) -replace ' ' }
+    $test, $delete = if ($lang -eq 'en-US') { 'Test speed', 'Delete' } else { (-join [char[]](0x6D4B, 0x901F)), (-join [char[]](0x5220, 0x9664)) }
     $name = 'Qwen3-0.6B-Q4_0'
     (Find-Ui $p $UI::NameProperty "$test $name").GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Seconds 1

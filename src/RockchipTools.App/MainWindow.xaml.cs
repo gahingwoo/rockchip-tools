@@ -93,7 +93,12 @@ public sealed partial class MainWindow : Window
         Nav.SelectedItem = Items().FirstOrDefault(i => (string)i.Tag == page) ?? Nav.MenuItems[0];
         if (ContentFrame.Content is FrameworkElement first) first.Loaded += Once;
         _ = Startup.TourAsync(Items().Select(i => (string)i.Tag).ToList(),
-            tag => Nav.SelectedItem = Items().First(i => (string)i.Tag == tag), Close);
+            tag =>
+            {
+                if (Items().FirstOrDefault(i => (string)i.Tag == tag) is not { } item) return false;
+                Nav.SelectedItem = item;
+                return true;
+            }, Close);
 
         void Once(object sender, RoutedEventArgs e)
         {

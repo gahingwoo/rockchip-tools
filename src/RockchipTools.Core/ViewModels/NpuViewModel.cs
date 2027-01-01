@@ -143,7 +143,7 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
         _overview = await backend.GetNpuAsync();
         _device = _overview.Device ?? _device;
         Models = _overview.Models.Select(m => new NpuModelRow(m.Name,
-            ValueFormat.Bytes(m.Bytes) + (m.InUse ? " " + texts.Get("InUse") : ""), m.Path, texts.Get("Test"), texts.Get("Remove"))).ToList();
+            m.InUse ? string.Format(texts.Get("InUse"), ValueFormat.Bytes(m.Bytes)) : ValueFormat.Bytes(m.Bytes), m.Path, texts.Get("Test"), texts.Get("Remove"))).ToList();
         _server = await backend.GetServerAsync();
         // The choice stays; else what runs now, else what charsiu takes by itself.
         var all = _overview.Models.ToList();

@@ -93,8 +93,9 @@ internal static class Startup
         if (page == s_page) s_ready?.TrySetResult(page);
     }
 
-    // open: selects a page as a click does.
-    public static async Task TourAsync(IReadOnlyList<string> pages, Action<string> open, Action end)
+    // open: selects a page as a click does; false when it is not there any more,
+    // such as the Hardware page on a computer without a setting for it.
+    public static async Task TourAsync(IReadOnlyList<string> pages, Func<string, bool> open, Action end)
     {
         if (!s_tour) return;
         s_ready = new TaskCompletionSource<string>();
@@ -104,7 +105,7 @@ internal static class Startup
         {
             await Task.Delay(700);
             s_ready = new TaskCompletionSource<string>();
-            open(page);
+            if (!open(page)) continue;
             await Task.WhenAny(s_ready.Task, Task.Delay(TimeSpan.FromSeconds(60)));
         }
         await Task.Delay(700);
