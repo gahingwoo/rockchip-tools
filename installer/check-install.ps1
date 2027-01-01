@@ -153,6 +153,28 @@ function Test-HardwarePage([string]$lang) {
     Save-Picture $p "Hardware-3-question-$lang"
     Stop-Window $p
 }
+# The NPU: a made-up test, and the question before a model goes.
+function Test-NpuPage([string]$lang) {
+    $p = Start-Window @('--demo', '--page', 'Npu', '--lang', $lang) 6
+    foreach ($id in 'NpuState', 'NpuChat') { if (-not (Find-Ui $p $UI::AutomationIdProperty $id)) { throw "no $id on the NPU page" } }
+    $test, $delete = if ($lang -eq 'en-US') { 'Test speed', 'Delete' } else { [string][char[]](0x6D4B, 0x901F) -replace ' ', [string][char[]](0x5220, 0x9664) -replace ' ' }
+    $name = 'Qwen3-0.6B-Q4_0'
+    (Find-Ui $p $UI::NameProperty "$test $name").GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 1
+    Save-Picture $p "Npu-1-test-$lang"
+    if (-not (Find-Ui $p $UI::AutomationIdProperty 'NpuStop')) { throw 'the test cannot be stopped' }
+    Start-Sleep -Seconds 5
+    Save-Picture $p "Npu-2-result-$lang"
+    (Find-Ui $p $UI::NameProperty "$delete $name").GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 2
+    Save-Picture $p "Npu-3-delete-$lang"
+    (Find-Ui $p $UI::AutomationIdProperty 'PrimaryButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 2
+    if (Find-Ui $p $UI::NameProperty "$test $name") { throw 'the model is still there' }
+    $p.Refresh()
+    if ($p.HasExited -or (Test-Path -LiteralPath $log)) { throw 'the window failed on the NPU page' }
+    Stop-Window $p
+}
 # Nothing sticks out of the window on the left or the right.
 function Assert-Inside($p, [string]$name) {
     $w = $UI::FromHandle($p.MainWindowHandle)
@@ -185,10 +207,10 @@ Test-Scaling
 
 if ($Pictures) {
     foreach ($lang in 'en-US', 'zh-Hans') {
-        if ($demo) { Test-UpdatesPage $lang; Test-OtherBoardCard $lang; Test-HardwarePage $lang }
+        if ($demo) { Test-UpdatesPage $lang; Test-OtherBoardCard $lang; Test-HardwarePage $lang; Test-NpuPage $lang }
         foreach ($light in $true, $false) {
             Set-Theme $light
-            foreach ($page in 'Overview', 'Updates', 'Drivers', 'Hardware', 'Monitor', 'Ssh', 'Help', 'About') {
+            foreach ($page in 'Overview', 'Updates', 'Drivers', 'Hardware', 'Npu', 'Monitor', 'Ssh', 'Help', 'About') {
                 $p = Start-Window ($demo + '--page', $page, '--lang', $lang) 6
                 foreach ($s in 100, 125, 150, 175, 200) {
                     Save-Picture $p "$page-$lang-$(if ($light) { 'light' } else { 'dark' })-$s" (1280 * 100 / $s) (800 * 100 / $s)

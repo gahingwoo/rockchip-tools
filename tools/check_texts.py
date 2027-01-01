@@ -66,8 +66,9 @@ for page, uid in sorted(uids - used):
     yield_error(f'/{page}/{uid} has no text')
 # Every error code the program can give has a text.
 texts = read('en-US', 'Updates.resw')
+npu = read('en-US', 'Npu.resw')
 for c in sorted(set(re.findall(r'UpdateException\("(\w+)"', code))):
-    if not c.startswith('firmware_') and 'Error_' + c not in texts and c not in ('bad_transfer', 'bad_item', 'bad_signature', 'internal'):
+    if not c.startswith('firmware_') and 'Error_' + c not in texts and 'Error_' + c not in npu and c not in ('bad_transfer', 'bad_item', 'bad_signature', 'internal'):
         yield_error(f'Updates.resw: no Error_{c}')
 # And every reason of the driver package that is passed on.
 known = re.search(r'string\[\] Known =\s*\[(.*?)\];', code, re.S).group(1)

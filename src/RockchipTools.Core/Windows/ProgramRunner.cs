@@ -16,6 +16,9 @@ public sealed class ProgramRunner(bool ownEnvironment = true) : IProgramRunner
     // For what the user did not ask for: the window and its pages go first.
     public bool InBackground { get; init; }
 
+    // Ends the program, and what it started, when the user has had enough.
+    public CancellationToken Stop { get; init; }
+
     private static string Folder(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
 
     public async Task<int> RunAsync(string file, string arguments, string folder, Action<string> line, TimeSpan limit)
@@ -89,14 +92,15 @@ public sealed class ProgramRunner(bool ownEnvironment = true) : IProgramRunner
         process.StandardInput.Close();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        using var timer = new CancellationTokenSource(limit);
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(Stop);
+        timer.CancelAfter(limit);
         try
         {
             await process.WaitForExitAsync(timer.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            line("stopped: no end after " + limit);
+            line(Stop.IsCancellationRequested ? "stopped by the user" : "stopped: no end after " + limit);
             try { process.Kill(true); }
             catch (Exception e) when (e is Win32Exception or InvalidOperationException) { }
             return -2;

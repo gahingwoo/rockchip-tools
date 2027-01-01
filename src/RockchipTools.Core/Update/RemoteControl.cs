@@ -37,11 +37,13 @@ public sealed partial record RemoteControl(
     public const string AnyRk3588 = "other-rk3588";
     // What the Hardware page says about the NPU.
     public const string HardwareNpu = "hardware-npu";
+    // The page about the NPU and its models, instead of that.
+    public const string NpuPage = "npu-page";
     // Each setting of data/settings.json by its id, such as gpu.vulkan: closed
     // until it is opened, for everybody or for one kind of board.
     public static readonly string[] Settings = [.. SettingsFile.LoadEmbedded().Settings.Select(s => s.Id)];
-    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix, Ssh, DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588, HardwareNpu, .. Settings];
-    public static readonly string[] ClosedByDefault = [DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588, HardwareNpu, .. Settings];
+    private static readonly string[] KnownFunctions = ["update-app", "update-drivers", "update-charsiu", WifiFix, Ssh, DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588, HardwareNpu, NpuPage, .. Settings];
+    public static readonly string[] ClosedByDefault = [DriverReinstall, DriverOff, GraphicsGuard, AnyRk3576, AnyRk3588, HardwareNpu, NpuPage, .. Settings];
     private static readonly string[] KnownProducts = [Products.App, Products.Drivers, Products.Charsiu, Products.Firmware];
 
     private const int MaxEntries = 100;

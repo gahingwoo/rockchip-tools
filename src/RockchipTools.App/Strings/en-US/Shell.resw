@@ -14,5 +14,6 @@
   <data name="NavAbout.Content" xml:space="preserve"><value>Settings and about</value></data>
   <data name="Language" xml:space="preserve"><value>en-US</value></data>
   <data name="DemoTitle" xml:space="preserve"><value>Rockchip Tools (made-up data)</value></data>
+  <data name="NavNpu.Content" xml:space="preserve"><value>NPU</value></data>
   <data name="NavHardware.Content" xml:space="preserve"><value>Hardware</value></data>
 </root>

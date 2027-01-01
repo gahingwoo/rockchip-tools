@@ -14,5 +14,6 @@
   <data name="NavAbout.Content" xml:space="preserve"><value>设置和关于</value></data>
   <data name="Language" xml:space="preserve"><value>zh-Hans</value></data>
   <data name="DemoTitle" xml:space="preserve"><value>Rockchip Tools（虚构数据）</value></data>
+  <data name="NavNpu.Content" xml:space="preserve"><value>NPU</value></data>
   <data name="NavHardware.Content" xml:space="preserve"><value>硬件</value></data>
 </root>

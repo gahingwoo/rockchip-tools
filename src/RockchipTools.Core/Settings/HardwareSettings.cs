@@ -18,6 +18,11 @@ public sealed record HardwareSetting(
 // The neural processor, to look at only. Problem: a CM_PROB number.
 public sealed record NpuInfo(Devices.DeviceState State, uint Problem, string? Version, int Cores)
 {
+    private static int CoresOf(string? soc) => soc switch { "RK3588" => 3, "RK3576" => 2, _ => 0 };
+
+    public static NpuInfo? Of(IEnumerable<Devices.DriverDevice> devices, string? soc) =>
+        devices.FirstOrDefault(d => d.Rule.Kind == "npu") is { } d ? new NpuInfo(d.State, d.Node?.Problem ?? 0, d.Version, CoresOf(soc)) : null;
+
     // The device that runs with one of the two drivers. The list of the Drivers
     // page knows more, but the first time after a start it takes ten seconds.
     public static NpuInfo? Of(Machine machine, Devices.IDeviceNodes nodes)
@@ -29,7 +34,7 @@ public sealed record NpuInfo(Devices.DeviceState State, uint Problem, string? Ve
             var key = $@"{RegistryPaths.Enum}\{id}";
             var version = registry.ReadString(key, "Driver") is string driver ? registry.ReadString($@"{InstalledDrivers.Classes}\{driver}", "DriverVersion") : null;
             return new NpuInfo(Devices.DriverDevice.StateOf(registry.ReadDword(key, Devices.ConfigFlags.Value) ?? 0, node), node.Problem, version,
-                machine.Soc switch { "RK3588" => 3, "RK3576" => 2, _ => 0 });
+                CoresOf(machine.Soc));
         }
         return null;
     }

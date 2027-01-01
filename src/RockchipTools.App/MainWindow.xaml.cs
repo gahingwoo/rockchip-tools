@@ -26,6 +26,16 @@ public sealed partial class MainWindow : Window
         App.ControlChanged += ShowDriversItem;
         HardwareItem.Visibility = HardwareViewModel.MayShow(App.Backend.Control) ? Visibility.Visible : Visibility.Collapsed;
         App.ControlChanged += ShowHardwareItem;
+        ShowNpuItem();
+        App.ControlChanged += ShowNpuItem;
+    }
+
+    // There on a board with an NPU, while the control file opens it.
+    private void ShowNpuItem()
+    {
+        var there = NpuViewModel.MayShow(App.Backend);
+        NpuItem.Visibility = there ? Visibility.Visible : Visibility.Collapsed;
+        if (!there && ReferenceEquals(Nav.SelectedItem, NpuItem)) Nav.SelectedItem = Nav.MenuItems[0];
     }
 
     // There only while the control file, or this computer, opens the page.
@@ -114,6 +124,7 @@ public sealed partial class MainWindow : Window
             "Updates" => typeof(UpdatesPage),
             "Drivers" => typeof(DriversPage),
             "Hardware" => typeof(HardwarePage),
+            "Npu" => typeof(NpuPage),
             "Monitor" => typeof(MonitorPage),
             "Ssh" => typeof(SshPage),
             "Help" => typeof(HelpPage),

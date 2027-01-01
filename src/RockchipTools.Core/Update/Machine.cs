@@ -127,17 +127,12 @@ public sealed class Machine
     public IReadOnlyList<InstalledDriver> Drivers() => InstalledDrivers.Read(LocalMachine, InfFolder, DriverStore, Memory);
 
     // Charsiu Desktop installs itself for one user.
-    public string? CharsiuVersion
-    {
-        get
-        {
-            const string key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Charsiu Desktop";
-            var folder = CurrentUser.ReadString(key, "InstallLocation")?.Trim('"');
-            return folder is not null && File.Exists(Path.Combine(folder, "charsiu-desktop.exe"))
-                ? CurrentUser.ReadString(key, "DisplayVersion")
-                : null;
-        }
-    }
+    private const string CharsiuKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Charsiu Desktop";
+
+    public string? CharsiuVersion => CharsiuProgram is null ? null : CurrentUser.ReadString(CharsiuKey, "DisplayVersion");
+
+    public string? CharsiuProgram => CurrentUser.ReadString(CharsiuKey, "InstallLocation")?.Trim('"') is { Length: > 0 } folder &&
+        Path.Combine(folder, "charsiu-desktop.exe") is var file && File.Exists(file) ? file : null;
 
     public static bool IsBelow(string path, string parent)
     {

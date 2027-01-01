@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using RockchipTools.Core.Devices;
+using RockchipTools.Core.Npu;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
@@ -248,6 +249,38 @@ public sealed class FakeBackend : IToolBackend
 
     private static DriverDevice Device(string id, string name, string? inf, string? version, uint flags = 0, uint problem = 0) =>
         new(id, name, inf, version, null, DeviceRules.Of(inf, null, id), flags, new DeviceNode(problem == 0, problem));
+
+    public bool HasNpu { get; set; } = true;
+    public NpuOverview Npu { get; set; } = new(new NpuInfo(DeviceState.Works, 0, "1.10.16.24", 3), 51000, true, false,
+    [
+        new("Llama-3.2-1B-Instruct-Q4_0", @"C:\m\Llama-3.2-1B-Instruct-Q4_0.gguf", 2791728742, true),
+        new("Qwen3-0.6B-Q4_0", @"C:\m\Qwen3-0.6B-Q4_0.gguf", 1073741824, false),
+    ], 21474836480);
+    public NpuInfo? NpuFound { get; set; }
+    // The next test or removal ends with this.
+    public string? NpuError { get; set; }
+    public NpuSpeed Speed { get; set; } = new(27.93, true);
+
+    public Task<NpuOverview> GetNpuAsync(CancellationToken ct = default) => PartAsync("npu", Npu);
+    public Task<NpuInfo?> FindNpuAsync(CancellationToken ct = default) => PartAsync("npu find", NpuFound);
+
+    public async Task<NpuSpeed?> TestNpuAsync(string model, CancellationToken ct = default)
+    {
+        Enter("npu test " + model);
+        try { await Task.Delay(StepDelay * 10, ct); }
+        catch (OperationCanceledException) { return null; }
+        return NpuError is null ? Speed : throw new UpdateException(NpuError);
+    }
+
+    public Task RemoveModelAsync(string model, CancellationToken ct = default)
+    {
+        Enter("npu remove " + model);
+        if (NpuError is not null) throw new UpdateException(NpuError);
+        Npu = Npu with { Models = [.. Npu.Models.Where(m => m.Path != model)] };
+        return Task.CompletedTask;
+    }
+
+    public void OpenChat() => Enter("npu chat");
 
     public DeviceOverview Devices { get; set; } = new(
     [

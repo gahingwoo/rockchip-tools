@@ -1,0 +1,81 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="RockchipTools.App.Pages.NpuPage"
+    NavigationCacheMode="Enabled"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RockchipTools.App.Pages"
+    xmlns:vm="using:RockchipTools.Core.ViewModels">
+
+    <Page.Resources>
+        <DataTemplate x:Key="ModelTemplate" x:DataType="vm:NpuModelRow">
+            <Grid ColumnSpacing="12" Padding="0,8,0,8"
+                  BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="96" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind Details}" TextWrapping="Wrap"
+                               Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{x:Bind TestText}" Tag="{x:Bind Path}" AutomationProperties.Name="{x:Bind SpokenTest}"
+                        MinHeight="36" HorizontalAlignment="Stretch" VerticalAlignment="Top" Padding="4,5" Click="OnTestClick" />
+                <Button Grid.Column="2" Content="{x:Bind RemoveText}" Tag="{x:Bind Path}" AutomationProperties.Name="{x:Bind SpokenRemove}"
+                        MinHeight="36" HorizontalAlignment="Stretch" VerticalAlignment="Top" Padding="4,5" Click="OnRemoveClick" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+        <!-- As on the other pages: from the left, up to 960 wide. -->
+        <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="960" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Padding="24" Spacing="12">
+            <TextBlock x:Uid="/Npu/Header" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock x:Uid="/Npu/Intro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <StackPanel Spacing="2">
+                <TextBlock Text="{x:Bind ViewModel.State, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="NpuState" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.Details, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="NpuDetails"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Closed bars take no room here. -->
+            <StackPanel>
+                <InfoBar Severity="Warning" IsClosable="False" IsOpen="{x:Bind ViewModel.HasWhy, Mode=OneWay}" Message="{x:Bind ViewModel.Why, Mode=OneWay}" />
+                <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" Message="{x:Bind ViewModel.Error, Mode=OneWay}" />
+                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.IsTesting, Mode=OneWay}">
+                    <TextBlock Text="{x:Bind ViewModel.Testing, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar IsIndeterminate="{x:Bind ViewModel.IsTesting, Mode=OneWay}" />
+                    <Button x:Uid="/Npu/Stop" AutomationProperties.AutomationId="NpuStop" MinHeight="36" Click="OnStopClick" />
+                </StackPanel>
+                <InfoBar Severity="{x:Bind local:NpuPage.Of(ViewModel.IsSlow), Mode=OneWay}" IsClosable="False" AutomationProperties.AutomationId="NpuResult"
+                         IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}" Message="{x:Bind ViewModel.Result, Mode=OneWay}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.CanChat, Mode=OneWay}">
+                <Button Content="{x:Bind ViewModel.ChatText, Mode=OneWay}" AutomationProperties.AutomationId="NpuChat" MinHeight="40" Style="{ThemeResource AccentButtonStyle}"
+                        IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}" Click="OnChatClick" />
+                <TextBlock x:Uid="/Npu/DesktopNote" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.LacksDesktop, Mode=OneWay}"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Margin="0,12,0,0" Spacing="4">
+                <TextBlock x:Uid="/Npu/ModelsHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.Space, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Uid="/Npu/NoModels" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasNoModels, Mode=OneWay}" />
+                <TextBlock x:Uid="/Npu/NoTools" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasNoTools, Mode=OneWay}" />
+                <ItemsControl x:Name="ModelList" ItemsSource="{x:Bind ViewModel.Models, Mode=OneWay}" ItemTemplate="{StaticResource ModelTemplate}"
+                              IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}" />
+                <TextBlock x:Uid="/Npu/TestNote" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasModels, Mode=OneWay}"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 using RockchipTools.Core.Devices;
+using RockchipTools.Core.Npu;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
@@ -29,6 +30,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly DriverService _devices;
     private readonly OtherBoard _other;
     private readonly HardwareSettings _hardware;
+    private readonly Charsiu _charsiu;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -51,6 +53,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
         _hardware = new HardwareSettings(_machine);
+        _charsiu = Charsiu.Of(Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         _other = new OtherBoard(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
 
@@ -343,7 +346,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<HardwareState> GetHardwareAsync(CancellationToken ct = default) => Task.Run(() => new HardwareState(_hardware.Read(),
         _layout is not null && new DisplayTrial(_layout).WasTakenBack,
         !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "vulkan-1.dll")),
-        Control.IsOpen(RemoteControl.HardwareNpu) ? NpuInfo.Of(_machine, new DeviceNodes()) : null), ct);
+        // The page about it says more.
+        Control.IsOpen(RemoteControl.HardwareNpu) && !Control.IsOpen(RemoteControl.NpuPage) ? NpuInfo.Of(_machine, new DeviceNodes()) : null), ct);
 
     public Task SetHardwareAsync(IReadOnlyDictionary<string, long?> values, CancellationToken ct = default) =>
         values.Keys.Any(id => !Control.IsOpen(id)) ? throw new UpdateException("closed") : Task.Run(async () =>
@@ -387,6 +391,67 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     // Always: who set it up must get rid of it, also when that is closed by now.
     public Task<UpdateOutcome> RemoveOtherBoardAsync(IProgress<UpdateProgress>? progress, CancellationToken ct = default) =>
         Task.Run(() => _other.RemoveAsync(progress, ct));
+
+    public bool HasNpu => _machine.HasNpu;
+
+    private string? CharsiuScript => _layout is not null && Path.Combine(_layout.Root, "npu", Charsiu.Script) is var file && File.Exists(file) ? file : null;
+
+    public Task<NpuOverview> GetNpuAsync(CancellationToken ct = default) => Task.Run(() => new NpuOverview(
+        NpuInfo.Of(_machine, new DeviceNodes()),
+        Temperatures().FirstOrDefault(t => t.Place == "npu")?.Millicelsius,
+        CharsiuScript is not null, _machine.CharsiuProgram is not null, _charsiu.Models(), _charsiu.FreeBytes()), ct);
+
+    public Task<NpuInfo?> FindNpuAsync(CancellationToken ct = default) => Task.Run(() => NpuInfo.Of(_devices.Get().Devices, _machine.Soc), ct);
+
+    private async Task<(int Code, List<string> Lines)> CharsiuAsync(string words, TimeSpan limit, CancellationToken ct)
+    {
+        var script = CharsiuScript ?? throw new UpdateException("no_charsiu");
+        var lines = new List<string>();
+        var code = await new ProgramRunner(false) { Stop = ct }.RunAsync(
+            Programs.PowerShell(Environment.GetFolderPath(Environment.SpecialFolder.Windows)), Charsiu.Arguments(script, words),
+            Path.GetDirectoryName(script)!, lines.Add, limit).ConfigureAwait(false);
+        return (code, lines);
+    }
+
+    // Two models at once do not fit into the memory of a board.
+    private static void NothingElseRuns()
+    {
+        foreach (var name in new[] { "charsiu_run", "charsiu_serve" })
+        {
+            var running = Process.GetProcessesByName(name);
+            foreach (var p in running) p.Dispose();
+            if (running.Length > 0) throw new UpdateException("npu_busy");
+        }
+    }
+
+    public Task<NpuSpeed?> TestNpuAsync(string model, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        var path = _charsiu.Known(model);
+        NothingElseRuns();
+        var (code, lines) = await CharsiuAsync(Charsiu.TestWords(path), TimeSpan.FromMinutes(20), ct).ConfigureAwait(false);
+        if (ct.IsCancellationRequested) return null;
+        return (code == 0 ? Charsiu.Speed(lines) : null) ?? throw new UpdateException("test_failed", string.Join(" | ", lines.TakeLast(5)));
+    });
+
+    public Task RemoveModelAsync(string model, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        var path = _charsiu.Known(model);
+        NothingElseRuns();
+        var (code, lines) = await CharsiuAsync(Charsiu.RemoveWords(path), TimeSpan.FromMinutes(2), ct).ConfigureAwait(false);
+        if (code != 0 || File.Exists(path)) throw new UpdateException("model_stays", string.Join(" | ", lines.TakeLast(3)));
+    }, ct);
+
+    public void OpenChat()
+    {
+        if (_machine.CharsiuProgram is string program)
+        {
+            Process.Start(new ProcessStartInfo(program) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(program)! })?.Dispose();
+            return;
+        }
+        var command = Path.Combine(Path.GetDirectoryName(CharsiuScript ?? throw new UpdateException("no_charsiu"))!, "bin", "charsiu.cmd");
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), $"/k \"{command}\"")
+            { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })?.Dispose();
+    }
 
     public Task<DeviceOverview> GetDevicesAsync(CancellationToken ct = default) => Task.Run(_devices.Get, ct);
 

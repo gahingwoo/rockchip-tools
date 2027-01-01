@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Header.Text" xml:space="preserve"><value>NPU</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>神经网络处理器可以用 charsiu 运行语言模型。Copilot 等其他 AI 程序用不了。</value></data>
+  <data name="Looking" xml:space="preserve"><value>正在查找 NPU</value></data>
+  <data name="NotThere" xml:space="preserve"><value>没有找到 NPU</value></data>
+  <data name="Cores" xml:space="preserve"><value>{0} 个核。</value></data>
+  <data name="Driver" xml:space="preserve"><value>驱动 {0}。</value></data>
+  <data name="Temperature" xml:space="preserve"><value>{0} °C。</value></data>
+  <data name="Why_NotThere" xml:space="preserve"><value>Windows 里没有 NPU。请更新固件，并在固件设置里看 NPU 是否打开。</value></data>
+  <data name="Why_NoDriver" xml:space="preserve"><value>NPU 没有驱动。请在“更新”页安装驱动，然后重启 Windows。</value></data>
+  <data name="Why_FirmwareOff" xml:space="preserve"><value>NPU 在固件设置里是关着的，请到那里打开。</value></data>
+  <data name="Why_Off" xml:space="preserve"><value>有人在 Windows 里关掉了 NPU。请在设备管理器里启用。</value></data>
+  <data name="Why_Error" xml:space="preserve"><value>驱动没有启动。请重启 Windows。还不行的话，在“更新”页更新驱动。</value></data>
+  <data name="Why_Restart" xml:space="preserve"><value>重启 Windows 后，NPU 就可以用了。</value></data>
+  <data name="ChatDesktop" xml:space="preserve"><value>打开 Charsiu Desktop</value></data>
+  <data name="ChatConsole" xml:space="preserve"><value>在命令行里聊天</value></data>
+  <data name="DesktopNote.Text" xml:space="preserve"><value>Charsiu Desktop 是带窗口的聊天程序，可以在“更新”页安装。</value></data>
+  <data name="ModelsHeader.Text" xml:space="preserve"><value>模型</value></data>
+  <data name="Free" xml:space="preserve"><value>这块硬盘还剩 {0}。</value></data>
+  <data name="InUse" xml:space="preserve"><value>正在使用。</value></data>
+  <data name="NoModels.Text" xml:space="preserve"><value>还没有模型。打开聊天后，可以从列表里选一个下载。</value></data>
+  <data name="NoTools.Text" xml:space="preserve"><value>没有安装 charsiu。请重新运行 Rockchip Tools 的安装程序。</value></data>
+  <data name="Test" xml:space="preserve"><value>测速</value></data>
+  <data name="Remove" xml:space="preserve"><value>删除</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Stop.Content" xml:space="preserve"><value>停止</value></data>
+  <data name="TestNote.Text" xml:space="preserve"><value>测速会生成 64 个 token。每个模型第一次要 1 到 2 分钟，因为要先准备权重。</value></data>
+  <data name="Testing" xml:space="preserve"><value>正在测 {0}</value></data>
+  <data name="Speed" xml:space="preserve"><value>{0}：在 NPU 上每秒 {1} 个 token。</value></data>
+  <data name="SpeedCpu" xml:space="preserve"><value>{0}：每秒 {1} 个 token，但用的是 CPU。模型在 NPU 上放不下，或者 NPU 没有准备好。</value></data>
+  <data name="AskRemove" xml:space="preserve"><value>会从硬盘上删除这个模型，以及 charsiu 为它保存的所有文件。以后可以重新下载。</value></data>
+  <data name="Error_npu_busy" xml:space="preserve"><value>charsiu 已经在运行。请关掉 Charsiu Desktop 和运行 charsiu 的命令行窗口，再试一次。</value></data>
+  <data name="Error_model_gone" xml:space="preserve"><value>这个模型已经不在了。</value></data>
+  <data name="Error_model_stays" xml:space="preserve"><value>模型没能删除。请关掉正在使用它的程序，再试一次。</value></data>
+  <data name="Error_test_failed" xml:space="preserve"><value>没有测出结果。请用这个模型聊天，charsiu 会说明哪里有问题。</value></data>
+  <data name="Error_no_charsiu" xml:space="preserve"><value>没有安装 charsiu。请重新运行 Rockchip Tools 的安装程序。</value></data>
+  <data name="ErrorOther" xml:space="preserve"><value>没有成功（{0}）。</value></data>
+</root>

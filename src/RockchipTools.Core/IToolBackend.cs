@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using RockchipTools.Core.Devices;
+using RockchipTools.Core.Npu;
 using RockchipTools.Core.Update;
 
 namespace RockchipTools.Core;
@@ -76,6 +77,17 @@ public interface IToolBackend
     Task<uint?> GetDisplayTrialAsync(CancellationToken ct = default);
     // A constant of TrialAnswer.
     Task AnswerDisplayTrialAsync(uint trial, uint answer, CancellationToken ct = default);
+
+    // The NPU and the language models on this disk. HasNpu: of the board, with or without a driver.
+    bool HasNpu { get; }
+    Task<NpuOverview> GetNpuAsync(CancellationToken ct = default);
+    // Why no NPU runs: looks at every device, which takes seconds. Null: Windows has none.
+    Task<NpuInfo?> FindNpuAsync(CancellationToken ct = default);
+    // A short answer from that model. Minutes, the first time. Cancelled: null.
+    Task<NpuSpeed?> TestNpuAsync(string model, CancellationToken ct = default);
+    Task RemoveModelAsync(string model, CancellationToken ct = default);
+    // Charsiu Desktop, else charsiu in a console.
+    void OpenChat();
 
     // The devices with our drivers. What is changed starts with the next restart.
     // An UpdateException says why something was not done.

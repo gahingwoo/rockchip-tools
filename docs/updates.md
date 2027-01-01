@@ -108,7 +108,8 @@ It can
   ([drivers.md](drivers.md)), `other-rk3576` ([above](#what-is-updated-and-from-where)) and
   `other-rk3588` ([above](#an-rk3588-board-of-others)).
   `closed` goes before `open`,
-- open what the Hardware page says about the NPU: `hardware-npu`,
+- open what the Hardware page says about the NPU: `hardware-npu`, and the page about it that takes its
+  place: `npu-page` ([npu.md](npu.md)),
 - open a setting of the Hardware page by its id in `data/settings.json`, such as `gpu.vulkan`:
   all of them are closed in the program ([hardware.md](hardware.md)),
 - do the first four for one kind of board only (`boards`),

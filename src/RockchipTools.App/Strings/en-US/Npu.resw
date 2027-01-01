@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Header.Text" xml:space="preserve"><value>NPU</value></data>
+  <data name="Intro.Text" xml:space="preserve"><value>The neural processor runs language models with charsiu. Copilot and other AI programs cannot use it.</value></data>
+  <data name="Looking" xml:space="preserve"><value>Looking for the NPU</value></data>
+  <data name="NotThere" xml:space="preserve"><value>No NPU found</value></data>
+  <data name="Cores" xml:space="preserve"><value>{0} cores.</value></data>
+  <data name="Driver" xml:space="preserve"><value>Driver {0}.</value></data>
+  <data name="Temperature" xml:space="preserve"><value>{0} °C.</value></data>
+  <data name="Why_NotThere" xml:space="preserve"><value>Windows does not see an NPU. Update the firmware, and look in the firmware settings whether the NPU is on.</value></data>
+  <data name="Why_NoDriver" xml:space="preserve"><value>The NPU has no driver. Install the drivers on the page Updates, then restart Windows.</value></data>
+  <data name="Why_FirmwareOff" xml:space="preserve"><value>The NPU is off in the firmware settings. Turn it on there.</value></data>
+  <data name="Why_Off" xml:space="preserve"><value>Somebody has turned the NPU off in Windows. Turn it on in the Device Manager.</value></data>
+  <data name="Why_Error" xml:space="preserve"><value>The driver did not start. Restart Windows. When that does not help, update the drivers on the page Updates.</value></data>
+  <data name="Why_Restart" xml:space="preserve"><value>Restart Windows, then the NPU is ready.</value></data>
+  <data name="ChatDesktop" xml:space="preserve"><value>Open Charsiu Desktop</value></data>
+  <data name="ChatConsole" xml:space="preserve"><value>Chat in a console</value></data>
+  <data name="DesktopNote.Text" xml:space="preserve"><value>Charsiu Desktop is a chat in a window of its own. You can install it on the page Updates.</value></data>
+  <data name="ModelsHeader.Text" xml:space="preserve"><value>Models</value></data>
+  <data name="Free" xml:space="preserve"><value>{0} free on this disk.</value></data>
+  <data name="InUse" xml:space="preserve"><value>In use.</value></data>
+  <data name="NoModels.Text" xml:space="preserve"><value>There is no model yet. Chat offers a list to download one from.</value></data>
+  <data name="NoTools.Text" xml:space="preserve"><value>charsiu is not installed. Run the setup of Rockchip Tools again.</value></data>
+  <data name="Test" xml:space="preserve"><value>Test speed</value></data>
+  <data name="Remove" xml:space="preserve"><value>Delete</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Stop.Content" xml:space="preserve"><value>Stop</value></data>
+  <data name="TestNote.Text" xml:space="preserve"><value>A test writes 64 tokens. The first time with a model it takes one to two minutes, because its weights are prepared.</value></data>
+  <data name="Testing" xml:space="preserve"><value>Testing {0}</value></data>
+  <data name="Speed" xml:space="preserve"><value>{0}: {1} tokens a second on the NPU.</value></data>
+  <data name="SpeedCpu" xml:space="preserve"><value>{0}: {1} tokens a second, but on the CPU. The model does not fit on the NPU, or the NPU is not ready.</value></data>
+  <data name="AskRemove" xml:space="preserve"><value>The model and everything charsiu keeps for it are deleted from this disk. You can download it again later.</value></data>
+  <data name="Error_npu_busy" xml:space="preserve"><value>charsiu is running already. Close Charsiu Desktop and the consoles with charsiu, then try again.</value></data>
+  <data name="Error_model_gone" xml:space="preserve"><value>This model is not there any more.</value></data>
+  <data name="Error_model_stays" xml:space="preserve"><value>The model could not be deleted. Close the programs that use it and try again.</value></data>
+  <data name="Error_test_failed" xml:space="preserve"><value>The test gave no result. Try the model in a chat: charsiu says there what is wrong.</value></data>
+  <data name="Error_no_charsiu" xml:space="preserve"><value>charsiu is not installed. Run the setup of Rockchip Tools again.</value></data>
+  <data name="ErrorOther" xml:space="preserve"><value>This did not work ({0}).</value></data>
+</root>

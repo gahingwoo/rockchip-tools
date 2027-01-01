@@ -128,6 +128,11 @@ Compare each file with the SHA-256 on the release page.
   not publish it. Windows shows the dumps to administrators only: for those run
   `rktool diagnostics --full` as administrator.
 
+## NPU page
+
+Whether the NPU works and what to do when it does not, the language models on this disk, and how fast each one is.
+**Test speed** takes one to two minutes the first time with a model. **Delete** takes the model and its cache away.
+
 ## Monitor page
 
 It has the settings of the monitor: where the small view is, whether clicks go

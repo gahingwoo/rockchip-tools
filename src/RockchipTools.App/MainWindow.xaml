@@ -26,6 +26,9 @@
             <NavigationViewItem x:Name="HardwareItem" x:Uid="/Shell/NavHardware" Tag="Hardware" Visibility="Collapsed">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem x:Name="NpuItem" x:Uid="/Shell/NavNpu" Tag="Npu" Visibility="Collapsed">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE99A;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem x:Uid="/Shell/NavMonitor" Tag="Monitor">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
