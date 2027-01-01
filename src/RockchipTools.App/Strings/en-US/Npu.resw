@@ -30,7 +30,7 @@
   <data name="Speed" xml:space="preserve"><value>{0}: {1} tokens a second on the NPU.</value></data>
   <data name="SpeedCpu" xml:space="preserve"><value>{0}: {1} tokens a second, but on the CPU. The model does not fit on the NPU, or the NPU is not ready.</value></data>
   <data name="AskRemove" xml:space="preserve"><value>The model and everything charsiu keeps for it are deleted from this disk. You can download it again later.</value></data>
-  <data name="Error_npu_busy" xml:space="preserve"><value>charsiu is running already. Close Charsiu Desktop and the consoles with charsiu, then try again.</value></data>
+  <data name="Error_npu_busy" xml:space="preserve"><value>charsiu is running already. Turn off the service for other programs, close Charsiu Desktop and the consoles with charsiu, then try again.</value></data>
   <data name="Error_model_gone" xml:space="preserve"><value>This model is not there any more.</value></data>
   <data name="Error_model_stays" xml:space="preserve"><value>The model could not be deleted. Close the programs that use it and try again.</value></data>
   <data name="Error_test_failed" xml:space="preserve"><value>The test gave no result. Try the model in a chat: charsiu says there what is wrong.</value></data>
@@ -44,4 +44,18 @@
   <data name="Installed" xml:space="preserve"><value>Charsiu Desktop is installed.</value></data>
   <data name="NoModels.Text" xml:space="preserve"><value>There is no model yet. Charsiu Desktop and the command line offer a list to download one from.</value></data>
   <data name="Error_no_desktop" xml:space="preserve"><value>Charsiu Desktop is not there any more. Install it again.</value></data>
+  <data name="ServerHeader.Text" xml:space="preserve"><value>For other programs</value></data>
+  <data name="ServerIntro.Text" xml:space="preserve"><value>Chat, translation and coding programs that take an OpenAI address can use the model on the NPU.</value></data>
+  <data name="ServerModel.Header" xml:space="preserve"><value>Model</value></data>
+  <data name="ServerStart" xml:space="preserve"><value>Turn on</value></data>
+  <data name="ServerStop" xml:space="preserve"><value>Turn off</value></data>
+  <data name="ServerOff" xml:space="preserve"><value>Off.</value></data>
+  <data name="ServerOn" xml:space="preserve"><value>On, with {0}.</value></data>
+  <data name="ServerStarts" xml:space="preserve"><value>Starting the service with {0}</value></data>
+  <data name="ServerCharsiu" xml:space="preserve"><value>charsiu answers there already: somebody started it in a console. Close that first.</value></data>
+  <data name="ServerOther" xml:space="preserve"><value>Another program uses this address, such as Ollama. Close it first.</value></data>
+  <data name="ServerNote.Text" xml:space="preserve"><value>Put this address into the program. As the key, type anything. Only this computer can reach it. The service goes on when this window is closed, and ends when you sign out of Windows.</value></data>
+  <data name="Copy.Content" xml:space="preserve"><value>Copy</value></data>
+  <data name="Error_serve_failed" xml:space="preserve"><value>The service did not start. Close other programs to free memory, or take a smaller model.</value></data>
+  <data name="Error_port_taken" xml:space="preserve"><value>Another program uses this address. Close it, then try again.</value></data>
 </root>

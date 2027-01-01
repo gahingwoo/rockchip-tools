@@ -41,6 +41,23 @@ public sealed partial class NpuPage : Page
 
     private void OnStopClick(object sender, RoutedEventArgs e) => ViewModel.StopTest();
 
+    public static string SwitchText(bool on) => s_texts.Get(on ? "ServerStop" : "ServerStart");
+
+    private async void OnServeClick(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.IsServing) Scroller.ChangeView(null, 0, null, true);
+        await ViewModel.ServeAsync(!ViewModel.IsServing);
+    }
+
+    private void OnCopyClick(object sender, RoutedEventArgs e)
+    {
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(ViewModel.ServerAddress);
+        try { Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data); }
+        // Another program has the clipboard.
+        catch (System.Runtime.InteropServices.COMException x) { ErrorLog.Write(x); }
+    }
+
     private async void OnDesktopClick(object sender, RoutedEventArgs e) => await ViewModel.DesktopAsync();
 
     private async void OnConsoleClick(object sender, RoutedEventArgs e) => await ViewModel.ConsoleAsync();

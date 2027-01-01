@@ -133,6 +133,9 @@ Compare each file with the SHA-256 on the release page.
 Whether the NPU works and what to do when it does not, the language models on this disk, and how fast each one is.
 It installs Charsiu Desktop, or opens charsiu on the command line. **Test speed** takes one to two minutes the first time with a model. **Delete** takes the model and its cache away.
 
+**For other programs**: turn the service on, and programs that take an OpenAI address can use the model. Put in
+`http://127.0.0.1:11434/v1` and any key. Only this computer can reach it. It ends when you sign out.
+
 ## Monitor page
 
 It has the settings of the monitor: where the small view is, whether clicks go

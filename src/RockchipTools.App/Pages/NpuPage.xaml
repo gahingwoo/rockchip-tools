@@ -69,6 +69,24 @@
                            Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
+            <StackPanel Margin="0,12,0,0" Spacing="8">
+                <TextBlock x:Uid="/Npu/ServerHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock x:Uid="/Npu/ServerIntro" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <ComboBox x:Uid="/Npu/ServerModel" AutomationProperties.AutomationId="NpuServerModel" MinWidth="260" ItemsSource="{x:Bind ViewModel.ServerModels, Mode=OneWay}"
+                          SelectedIndex="{x:Bind ViewModel.ServedModel, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsNotServing, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CanServe, Mode=OneWay}" />
+                <Button Content="{x:Bind local:NpuPage.SwitchText(ViewModel.IsServing), Mode=OneWay}" AutomationProperties.AutomationId="NpuServe" MinHeight="40"
+                        IsEnabled="{x:Bind ViewModel.CanServe, Mode=OneWay}" Click="OnServeClick" />
+                <TextBlock Text="{x:Bind ViewModel.ServerText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="NpuServerText" />
+                <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsServing, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.ServerAddress}" FontFamily="Consolas" VerticalAlignment="Center" IsTextSelectionEnabled="True" />
+                        <Button x:Uid="/Npu/Copy" MinHeight="36" Click="OnCopyClick" />
+                    </StackPanel>
+                    <TextBlock x:Uid="/Npu/ServerNote" TextWrapping="Wrap"
+                               Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
             <StackPanel Margin="0,12,0,0" Spacing="4">
                 <TextBlock x:Uid="/Npu/ModelsHeader" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <TextBlock Text="{x:Bind ViewModel.Space, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

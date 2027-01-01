@@ -30,7 +30,7 @@
   <data name="Speed" xml:space="preserve"><value>{0}：在 NPU 上每秒 {1} 个 token。</value></data>
   <data name="SpeedCpu" xml:space="preserve"><value>{0}：每秒 {1} 个 token，但用的是 CPU。模型在 NPU 上放不下，或者 NPU 没有准备好。</value></data>
   <data name="AskRemove" xml:space="preserve"><value>会从硬盘上删除这个模型，以及 charsiu 为它保存的所有文件。以后可以重新下载。</value></data>
-  <data name="Error_npu_busy" xml:space="preserve"><value>charsiu 已经在运行。请关掉 Charsiu Desktop 和运行 charsiu 的命令行窗口，再试一次。</value></data>
+  <data name="Error_npu_busy" xml:space="preserve"><value>charsiu 已经在运行。请关闭给其他软件用的服务、Charsiu Desktop 和运行 charsiu 的命令行窗口，再试一次。</value></data>
   <data name="Error_model_gone" xml:space="preserve"><value>这个模型已经不在了。</value></data>
   <data name="Error_model_stays" xml:space="preserve"><value>模型没能删除。请关掉正在使用它的程序，再试一次。</value></data>
   <data name="Error_test_failed" xml:space="preserve"><value>没有测出结果。请用这个模型聊天，charsiu 会说明哪里有问题。</value></data>
@@ -44,4 +44,18 @@
   <data name="Installed" xml:space="preserve"><value>Charsiu Desktop 已经装好。</value></data>
   <data name="NoModels.Text" xml:space="preserve"><value>还没有模型。在 Charsiu Desktop 或命令行里，可以从列表里选一个下载。</value></data>
   <data name="Error_no_desktop" xml:space="preserve"><value>Charsiu Desktop 已经不在了，请重新安装。</value></data>
+  <data name="ServerHeader.Text" xml:space="preserve"><value>给其他软件用</value></data>
+  <data name="ServerIntro.Text" xml:space="preserve"><value>能填写 OpenAI 接口地址的聊天、翻译和写代码软件，可以使用 NPU 上的模型。</value></data>
+  <data name="ServerModel.Header" xml:space="preserve"><value>模型</value></data>
+  <data name="ServerStart" xml:space="preserve"><value>打开</value></data>
+  <data name="ServerStop" xml:space="preserve"><value>关闭</value></data>
+  <data name="ServerOff" xml:space="preserve"><value>已关闭。</value></data>
+  <data name="ServerOn" xml:space="preserve"><value>已打开，模型是 {0}。</value></data>
+  <data name="ServerStarts" xml:space="preserve"><value>正在用 {0} 启动服务</value></data>
+  <data name="ServerCharsiu" xml:space="preserve"><value>这个地址上已经有 charsiu 在运行，是在命令行里启动的。请先关掉它。</value></data>
+  <data name="ServerOther" xml:space="preserve"><value>这个地址被其他程序占用了，例如 Ollama。请先关掉它。</value></data>
+  <data name="ServerNote.Text" xml:space="preserve"><value>把这个地址填进软件里，密钥随便填。只有这台电脑能访问。关掉这个窗口后服务会继续，注销 Windows 时结束。</value></data>
+  <data name="Copy.Content" xml:space="preserve"><value>复制</value></data>
+  <data name="Error_serve_failed" xml:space="preserve"><value>服务没有启动。请关掉一些程序腾出内存，或者换一个小一点的模型。</value></data>
+  <data name="Error_port_taken" xml:space="preserve"><value>这个地址被其他程序占用了。请先关掉它，再试一次。</value></data>
 </root>

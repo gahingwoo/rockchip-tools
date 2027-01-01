@@ -281,6 +281,21 @@ public sealed class FakeBackend : IToolBackend
         return Task.CompletedTask;
     }
 
+    public NpuServer Server { get; set; } = NpuServer.Off;
+    public Task<NpuServer> GetServerAsync(CancellationToken ct = default) => PartAsync("npu server", Server);
+
+    public async Task<NpuServer> StartServerAsync(string model, CancellationToken ct = default)
+    {
+        Enter("npu serve " + model);
+        try { await Task.Delay(StepDelay * 5, ct); }
+        catch (OperationCanceledException) { return Server; }
+        if (NpuError is not null) throw new UpdateException(NpuError);
+        return Server = new NpuServer(ServerState.Ours, Npu.Models.First(m => m.Path == model).Name);
+    }
+
+    public Task<NpuServer> StopServerAsync(CancellationToken ct = default)
+    { Enter("npu serve off"); return Task.FromResult(Server = NpuServer.Off); }
+
     public void OpenDesktop() => Enter("npu desktop");
     public void OpenConsole() => Enter("npu console");
 

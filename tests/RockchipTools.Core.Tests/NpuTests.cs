@@ -56,6 +56,48 @@ public sealed class NpuTests : IDisposable
         Assert.Null(Charsiu.Speed(["charsiu: out of memory", "prompt 23 tok in 295 ms, 78.08 tok/s"]));
     }
 
+    [Fact]
+    public void WhoAnswersAtTheAddress()
+    {
+        const string charsiu = "charsiu, model Qwen3-0.6B, context 2048\nPOST /v1/chat/completions\n";
+        Assert.Equal(new NpuServer(ServerState.Ours, "Qwen3-0.6B"), NpuServer.Of(charsiu, true));
+        Assert.Equal(new NpuServer(ServerState.Charsiu, "Qwen3-0.6B"), NpuServer.Of(charsiu, false));
+        foreach (var other in new[] { "Ollama is running", "", "charsiu" }) Assert.Equal(ServerState.Other, NpuServer.Of(other, true).State);
+    }
+
+    [Fact]
+    public async Task TheServiceForOtherPrograms()
+    {
+        var backend = Backend();
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
+        await page.LoadAsync();
+        // What charsiu takes by itself comes first.
+        Assert.Equal((0, "ServerOff", true, false), (page.ServedModel, page.ServerText, page.CanServe, page.IsServing));
+        page.ServedModel = 1;
+        page.ServedModel = -1;
+        await page.LoadAsync();
+        Assert.Equal(1, page.ServedModel);
+        backend.NpuError = "serve_failed";
+        await page.ServeAsync(true);
+        Assert.Equal(("Error_serve_failed", false, false), (page.Error, page.IsServing, page.IsTesting));
+        backend.NpuError = null;
+        await page.ServeAsync(true);
+        Assert.Equal(("", true, "ServerOn", true), (page.Error, page.IsServing, page.ServerText, page.CanServe));
+        Assert.Equal("npu serve " + page.Models[1].Path, backend.Calls[^1]);
+        // Another page object, later: it still runs.
+        var later = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
+        await later.LoadAsync();
+        Assert.Equal((true, 1), (later.IsServing, later.ServedModel));
+        await later.ServeAsync(false);
+        Assert.Equal((false, "npu serve off"), (later.IsServing, backend.Calls[^1]));
+        foreach (var (state, text) in new[] { (ServerState.Other, "ServerOther"), (ServerState.Charsiu, "ServerCharsiu") })
+        {
+            backend.Server = new NpuServer(state, null);
+            await page.LoadAsync();
+            Assert.Equal((text, false, false), (page.ServerText, page.CanServe, page.IsServing));
+        }
+    }
+
     private sealed class Texts : IUpdateTexts
     {
         public string Get(string key) => key is "Speed" or "SpeedCpu" ? key + " {0} {1}" : key is "Cores" or "Driver" or "Temperature" or "State_Error" ? key + " {0}" : key;

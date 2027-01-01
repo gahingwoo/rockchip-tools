@@ -31,6 +31,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     private readonly OtherBoard _other;
     private readonly HardwareSettings _hardware;
     private readonly Charsiu _charsiu;
+    private readonly CharsiuServer _server;
     private Counters? _counters;
 
     public WindowsBackend(string programFolder, string appVersion, string userFolder)
@@ -53,6 +54,7 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
             _helper, new UserInstaller(), TrustedKeys.Manifest) { Control = () => _control.Current };
         _devices = new DriverService(_machine, _layout, new DeviceNodes(), _helper, _updates);
         _hardware = new HardwareSettings(_machine);
+        _server = new CharsiuServer(userFolder);
         _charsiu = Charsiu.Of(Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         _other = new OtherBoard(_machine, _layout, new DeviceNodes(), _helper, _updates);
     }
@@ -439,6 +441,23 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         NothingElseRuns();
         var (code, lines) = await CharsiuAsync(Charsiu.RemoveWords(path), TimeSpan.FromMinutes(2), ct).ConfigureAwait(false);
         if (code != 0 || File.Exists(path)) throw new UpdateException("model_stays", string.Join(" | ", lines.TakeLast(3)));
+    }, ct);
+
+    public Task<NpuServer> GetServerAsync(CancellationToken ct = default) => _server.LookAsync(ct);
+
+    public Task<NpuServer> StartServerAsync(string model, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        var path = _charsiu.Known(model);
+        var script = CharsiuScript ?? throw new UpdateException("no_charsiu");
+        if ((await _server.LookAsync(CancellationToken.None).ConfigureAwait(false)).State != ServerState.Off) throw new UpdateException("port_taken");
+        NothingElseRuns();
+        return await _server.StartAsync(script, path, ct).ConfigureAwait(false);
+    });
+
+    public Task<NpuServer> StopServerAsync(CancellationToken ct = default) => Task.Run(async () =>
+    {
+        _server.Stop();
+        return await _server.LookAsync(ct).ConfigureAwait(false);
     }, ct);
 
     public void OpenDesktop()

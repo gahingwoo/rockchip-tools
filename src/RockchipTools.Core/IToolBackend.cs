@@ -86,6 +86,10 @@ public interface IToolBackend
     // A short answer from that model. Minutes, the first time. Cancelled: null.
     Task<NpuSpeed?> TestNpuAsync(string model, CancellationToken ct = default);
     Task RemoveModelAsync(string model, CancellationToken ct = default);
+    // charsiu for the other programs of this computer (CharsiuServer). Cancelled: off.
+    Task<NpuServer> GetServerAsync(CancellationToken ct = default);
+    Task<NpuServer> StartServerAsync(string model, CancellationToken ct = default);
+    Task<NpuServer> StopServerAsync(CancellationToken ct = default);
     // Charsiu Desktop, and charsiu in a console.
     void OpenDesktop();
     void OpenConsole();

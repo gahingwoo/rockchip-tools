@@ -15,5 +15,6 @@ whose NPU we have a driver for. The Hardware page then leaves its lines about th
 | Test speed | `charsiu run MODEL` with 64 tokens; the rate of its last line. No `staging` in that line: the CPU did it |
 | Charsiu Desktop | installed here, as the Updates page does it (`update-charsiu` can close that), then opened |
 | The command line | `charsiu` in a console |
+| For other programs | `charsiu serve` in the background, on 127.0.0.1:11434 only (`CharsiuServer.cs`). `serve.txt` in `%LOCALAPPDATA%\\Rockchip Tools` has its process, `serve.log` what it said. Only that process is ended |
 
 Delete and the test take a model of the list only, and not while `charsiu_run` or `charsiu_serve` runs.

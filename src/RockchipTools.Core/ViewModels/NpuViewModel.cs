@@ -64,6 +64,56 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
     private ControlText? Closed => backend.Control.Closed.GetValueOrDefault("update-charsiu");
     public string DesktopNote => HasDesktop || Closed is null ? texts.Get("DesktopNote") : updates.Get("Error_closed");
 
+    // The service for other programs: one model, at one address.
+    private NpuServer _server = NpuServer.Off;
+    private int _served;
+    public string ServerAddress => CharsiuAddress;
+    public const string CharsiuAddress = "http://127.0.0.1:11434/v1";
+    public bool IsServing => _server.State is ServerState.Ours;
+    public bool IsNotServing => !IsServing;
+    public IReadOnlyList<string> ServerModels => [.. Models.Select(m => m.Name)];
+    // A list that is being filled says -1.
+    public int ServedModel { get => _served; set { if (value >= 0) Set(ref _served, value); } }
+    public bool CanServe => CanStart && (IsServing || (HasModels && _overview is { HasTools: true } && _server.State == ServerState.Off));
+    public string ServerText => _server.State switch
+    {
+        ServerState.Ours => string.Format(texts.Get("ServerOn"), _server.Model),
+        ServerState.Charsiu => texts.Get("ServerCharsiu"),
+        ServerState.Other => texts.Get("ServerOther"),
+        _ => texts.Get("ServerOff"),
+    };
+
+    public async Task ServeAsync(bool on)
+    {
+        if (on == IsServing || !CanServe) { Changed(); return; }
+        if (!on)
+        {
+            await RunAsync(async () => _server = await backend.StopServerAsync());
+            Changed();
+            return;
+        }
+        var model = Models[Math.Clamp(_served, 0, Models.Count - 1)];
+        await WorkAsync(string.Format(texts.Get("ServerStarts"), model.Name), async stop => _server = await backend.StartServerAsync(model.Path, stop));
+    }
+
+    // Something that takes its time, with what is said meanwhile and a way to stop it.
+    private async Task WorkAsync(string says, Func<CancellationToken, Task> work)
+    {
+        using var stop = _stop = new CancellationTokenSource();
+        Result = "";
+        ErrorCode = null;
+        Testing = says;
+        IsTesting = true;
+        Changed();
+        try { await RunAsync(() => work(stop.Token)); }
+        finally
+        {
+            _stop = null;
+            IsTesting = false;
+        }
+        Changed();
+    }
+
     public bool IsTesting { get => _isTesting; private set { if (Set(ref _isTesting, value)) Raise(nameof(CanStart)); } }
     // One thing at a time.
     public bool CanStart => !IsTesting && !IsBusy;
@@ -89,36 +139,29 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
 
     private async Task ReadAsync()
     {
+        var served = _served < Models.Count && Models.Count > 0 ? Models[_served].Path : null;
         _overview = await backend.GetNpuAsync();
         _device = _overview.Device ?? _device;
         Models = _overview.Models.Select(m => new NpuModelRow(m.Name,
             ValueFormat.Bytes(m.Bytes) + (m.InUse ? " " + texts.Get("InUse") : ""), m.Path, texts.Get("Test"), texts.Get("Remove"))).ToList();
+        _server = await backend.GetServerAsync();
+        // The choice stays; else what runs now, else what charsiu takes by itself.
+        var all = _overview.Models.ToList();
+        var at = all.FindIndex(m => m.Path == served);
+        if (at < 0) at = all.FindIndex(m => m.Name == _server.Model);
+        if (at < 0) at = all.FindIndex(m => m.InUse);
+        _served = Math.Max(0, at);
     }
 
     public async Task TestAsync(string path)
     {
         if (!CanStart || Models.FirstOrDefault(m => m.Path == path) is not { } model) return;
-        using var stop = _stop = new CancellationTokenSource();
-        Result = "";
-        ErrorCode = null;
-        Testing = string.Format(texts.Get("Testing"), model.Name);
-        IsTesting = true;
-        Changed();
-        try
+        await WorkAsync(string.Format(texts.Get("Testing"), model.Name), async stop =>
         {
-            await RunAsync(async () =>
-            {
-                if (await backend.TestNpuAsync(path, stop.Token) is not { } speed) return;
-                IsSlow = !speed.OnNpu;
-                Result = string.Format(texts.Get(speed.OnNpu ? "Speed" : "SpeedCpu"), model.Name, speed.PerSecond.ToString("0.0", CultureInfo.InvariantCulture));
-            });
-        }
-        finally
-        {
-            _stop = null;
-            IsTesting = false;
-        }
-        Changed();
+            if (await backend.TestNpuAsync(path, stop) is not { } speed) return;
+            IsSlow = !speed.OnNpu;
+            Result = string.Format(texts.Get(speed.OnNpu ? "Speed" : "SpeedCpu"), model.Name, speed.PerSecond.ToString("0.0", CultureInfo.InvariantCulture));
+        });
     }
 
     public void StopTest() => _stop?.Cancel();
@@ -148,33 +191,18 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
     private async Task InstallDesktopAsync()
     {
         if (!CanDesktop) return;
-        using var stop = _stop = new CancellationTokenSource();
-        Result = "";
-        ErrorCode = null;
-        Testing = texts.Get("Installing");
-        IsTesting = true;
-        Changed();
-        try
+        await WorkAsync(texts.Get("Installing"), async stop =>
         {
-            await RunAsync(async () =>
-            {
-                var all = await backend.GetUpdatesAsync(CheckMode.Now, stop.Token);
-                if (all.Items.FirstOrDefault(i => i.Id == Products.Charsiu)?.Available is not string version) throw new UpdateException(all.Error ?? "offline");
-                var progress = new Progress<UpdateProgress>(p => Testing = $"{texts.Get("Installing")}: {updates.Get("Step_" + p.Step)}{(p.Percent is int n ? $" {n} %" : "")}");
-                var done = await backend.InstallUpdatesAsync(new Dictionary<string, string> { [Products.Charsiu] = version }, progress, stop.Token);
-                if (done.Items.FirstOrDefault(i => i.Error is not null)?.Error is string error && error != "cancelled") throw new UpdateException(error);
-                await ReadAsync();
-                if (!HasDesktop) return;
-                IsSlow = false;
-                Result = texts.Get("Installed");
-            });
-        }
-        finally
-        {
-            _stop = null;
-            IsTesting = false;
-        }
-        Changed();
+            var all = await backend.GetUpdatesAsync(CheckMode.Now, stop);
+            if (all.Items.FirstOrDefault(i => i.Id == Products.Charsiu)?.Available is not string version) throw new UpdateException(all.Error ?? "offline");
+            var progress = new Progress<UpdateProgress>(p => Testing = $"{texts.Get("Installing")}: {updates.Get("Step_" + p.Step)}{(p.Percent is int n ? $" {n} %" : "")}");
+            var done = await backend.InstallUpdatesAsync(new Dictionary<string, string> { [Products.Charsiu] = version }, progress, stop);
+            if (done.Items.FirstOrDefault(i => i.Error is not null)?.Error is string error && error != "cancelled") throw new UpdateException(error);
+            await ReadAsync();
+            if (!HasDesktop) return;
+            IsSlow = false;
+            Result = texts.Get("Installed");
+        });
     }
 
     private void Changed()
@@ -182,7 +210,8 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
         foreach (var name in new[]
         {
             nameof(State), nameof(Works), nameof(Why), nameof(HasWhy), nameof(Details), nameof(Models), nameof(HasModels), nameof(HasNoModels), nameof(HasNoTools),
-            nameof(Space), nameof(HasDesktop), nameof(DesktopText), nameof(CanDesktop), nameof(CanConsole), nameof(DesktopNote), nameof(CanStart), nameof(Error), nameof(HasError),
+            nameof(Space), nameof(HasDesktop), nameof(DesktopText), nameof(CanDesktop), nameof(CanConsole), nameof(DesktopNote), nameof(IsServing), nameof(IsNotServing), nameof(ServerModels), nameof(ServedModel),
+            nameof(CanServe), nameof(ServerText), nameof(CanStart), nameof(Error), nameof(HasError),
         }) Raise(name);
     }
 }

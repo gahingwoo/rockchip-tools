@@ -165,6 +165,9 @@ function Test-NpuPage([string]$lang) {
     if (-not (Find-Ui $p $UI::AutomationIdProperty 'NpuStop')) { throw 'the test cannot be stopped' }
     Start-Sleep -Seconds 5
     Save-Picture $p "Npu-2-result-$lang"
+    (Find-Ui $p $UI::AutomationIdProperty 'NpuServe').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 4
+    Save-Picture $p "Npu-2b-service-$lang"
     (Find-Ui $p $UI::NameProperty "$delete $name").GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Seconds 2
     Save-Picture $p "Npu-3-delete-$lang"
