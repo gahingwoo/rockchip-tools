@@ -134,6 +134,16 @@ It has the settings of the monitor: where the small view is, whether clicks go
 through it, how opaque its background is, headphones, start with Windows. The readings are in the monitor
 itself.
 
+## Hardware page
+
+Settings of the graphics driver: display, video and graphics. It shows those that fit the board, and is not in the
+list when there are none. Choose, press **Save changes** and restart Windows. **Back to the defaults** takes your choices
+out again.
+
+After a change of a display setting, Windows asks after the restart whether you want to keep it. Without an answer
+within 30 seconds the old settings come back and Windows restarts once more. If there is no picture at all, switch the
+board off and on again: that also brings them back.
+
 ## Language
 
 *Settings and about* at the bottom left: the language of Windows, English or
