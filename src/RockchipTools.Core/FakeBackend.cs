@@ -194,7 +194,8 @@ public sealed class FakeBackend : IToolBackend
     // Those of an RK3588, as the file has them.
     public HardwareState Hardware { get; set; } = new([.. SettingsFile.LoadEmbedded().Settings.Where(s => s.Chips.Contains("rk3588")).Select(s =>
         new HardwareSetting(s.Id, s.Page == "video_ai" ? HardwareSetting.Video : s.Page, s.Title, s.Description, s.Values, null,
-            s.Id == "gpu.usbc_dp" ? null : s.Defaults[0].Value, s.InForceMap.Count > 0 ? s.Defaults[0].Value : null))], false, true);
+            s.Id == "gpu.usbc_dp" ? null : s.Defaults[0].Value, s.InForceMap.Count > 0 ? s.Defaults[0].Value : null))], false, true,
+        new NpuInfo(Devices.DeviceState.Works, 0, "8.12.15.369", 3));
     public string? HardwareError { get; set; }
 
     public Task<HardwareState> GetHardwareAsync(CancellationToken ct = default) => Task.FromResult(Hardware);

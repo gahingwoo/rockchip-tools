@@ -9,6 +9,10 @@
   <data name="Group_display" xml:space="preserve"><value>Display</value></data>
   <data name="Group_video" xml:space="preserve"><value>Video</value></data>
   <data name="Group_graphics" xml:space="preserve"><value>Graphics</value></data>
+  <data name="NpuName.Text" xml:space="preserve"><value>Neural processor</value></data>
+  <data name="NpuUse.Text" xml:space="preserve"><value>Runs language models with charsiu. Copilot and other AI programs cannot use it.</value></data>
+  <data name="NpuCores" xml:space="preserve"><value>{0} cores.</value></data>
+  <data name="NpuDriver" xml:space="preserve"><value>Driver {0}.</value></data>
   <data name="DisplayNote.Text" xml:space="preserve"><value>After a change of a display setting Windows asks whether to keep it. Without an answer within 30 seconds it goes back and Windows restarts once. If there is no picture at all, switch the board off and on once more: that takes the change back too.</value></data>
   <data name="IsDefault" xml:space="preserve"><value>{0} (default)</value></data>
   <data name="DriverDecides" xml:space="preserve"><value>Decided by the driver (default)</value></data>

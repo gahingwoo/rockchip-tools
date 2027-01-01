@@ -9,6 +9,10 @@
   <data name="Group_display" xml:space="preserve"><value>显示</value></data>
   <data name="Group_video" xml:space="preserve"><value>视频</value></data>
   <data name="Group_graphics" xml:space="preserve"><value>图形</value></data>
+  <data name="NpuName.Text" xml:space="preserve"><value>神经网络处理器</value></data>
+  <data name="NpuUse.Text" xml:space="preserve"><value>可以用 charsiu 运行语言模型。Copilot 等其他 AI 程序用不了。</value></data>
+  <data name="NpuCores" xml:space="preserve"><value>{0} 个核。</value></data>
+  <data name="NpuDriver" xml:space="preserve"><value>驱动 {0}。</value></data>
   <data name="DisplayNote.Text" xml:space="preserve"><value>更改显示设置并重启后，会问你是否保留。30 秒内没有回答就恢复原样，并再重启一次。如果完全没有画面，再断电开机一次，也会恢复原样。</value></data>
   <data name="IsDefault" xml:space="preserve"><value>{0}（默认）</value></data>
   <data name="DriverDecides" xml:space="preserve"><value>由驱动决定（默认）</value></data>

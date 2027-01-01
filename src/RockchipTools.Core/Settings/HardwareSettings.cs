@@ -15,8 +15,16 @@ public sealed record HardwareSetting(
     public const string Display = "display", Video = "video", Graphics = "graphics";
 }
 
+// The neural processor, to look at only. Problem: a CM_PROB number.
+public sealed record NpuInfo(Devices.DeviceState State, uint Problem, string? Version, int Cores)
+{
+    public static NpuInfo? Of(IEnumerable<Devices.DriverDevice> devices, string? soc) =>
+        devices.FirstOrDefault(d => d.Rule.Kind == "npu") is not { } d ? null
+            : new NpuInfo(d.State, d.Node?.Problem ?? 0, d.Version, soc switch { "RK3588" => 3, "RK3576" => 2, _ => 0 });
+}
+
 // WasTakenBack: the last change of display settings went back by itself.
-public sealed record HardwareState(IReadOnlyList<HardwareSetting> Settings, bool WasTakenBack, bool LacksVulkanRuntime);
+public sealed record HardwareState(IReadOnlyList<HardwareSetting> Settings, bool WasTakenBack, bool LacksVulkanRuntime, NpuInfo? Npu = null);
 
 // The settings of data/settings.json on this computer. Reading needs no
 // rights; Apply is for the elevated helper.

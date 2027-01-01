@@ -144,6 +144,8 @@ After a change of a display setting, Windows asks after the restart whether you 
 within 30 seconds the old settings come back and Windows restarts once more. If there is no picture at all, switch the
 board off and on again: that also brings them back.
 
+Below the settings the page says whether the NPU works, and which driver it has.
+
 ## Language
 
 *Settings and about* at the bottom left: the language of Windows, English or

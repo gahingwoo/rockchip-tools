@@ -282,5 +282,19 @@ public sealed class HardwareTests : IDisposable
         Assert.True(page.IsEmpty);
     }
 
+    [Fact]
+    public async Task TheNpuIsShownWhereItIsOpen()
+    {
+        var backend = new FakeBackend { Control = Control("""{"schema":1,"open":[{"function":"hardware-npu"}]}""") };
+        Assert.True(HardwareViewModel.MayShow(backend.Control));
+        var page = new HardwareViewModel(backend, new Texts(), new Texts(), "en");
+        await page.LoadAsync();
+        Assert.Equal((false, true, "State_Works", "NpuCores NpuDriver"), (page.IsEmpty, page.HasNpu, page.NpuState, page.NpuDetails));
+        backend.Control = RemoteControl.Empty;
+        await page.LoadAsync();
+        Assert.Equal((true, false, ""), (page.IsEmpty, page.HasNpu, page.NpuState));
+        Assert.Null(NpuInfo.Of([], "RK3588"));
+    }
+
     public void Dispose() => _rig.Dispose();
 }

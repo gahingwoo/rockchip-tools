@@ -43,7 +43,8 @@ public sealed partial class MainWindow : Window
         try
         {
             var control = App.Backend.Control;
-            var there = HardwareViewModel.MayShow(control) && (await App.Backend.GetHardwareAsync()).Settings.Any(s => control.IsOpen(s.Id));
+            var there = HardwareViewModel.MayShow(control) && await App.Backend.GetHardwareAsync() is var h &&
+                (h.Npu is not null || h.Settings.Any(s => control.IsOpen(s.Id)));
             HardwareItem.Visibility = there ? Visibility.Visible : Visibility.Collapsed;
             if (!there && ReferenceEquals(Nav.SelectedItem, HardwareItem)) Nav.SelectedItem = Nav.MenuItems[0];
         }

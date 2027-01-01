@@ -87,7 +87,7 @@ public sealed record HardwareGroup(string Name, IReadOnlyList<HardwareRow> Rows)
 
 // The settings of the graphics driver that are open on this computer. Nothing
 // is written before "Save", which takes all changes at once.
-public sealed class HardwareViewModel(IToolBackend backend, IUpdateTexts texts, IUpdateTexts errors, string language) : ViewModelBase
+public sealed class HardwareViewModel(IToolBackend backend, IUpdateTexts texts, IUpdateTexts errors, string language, IUpdateTexts? states = null) : ViewModelBase
 {
     private IReadOnlyList<HardwareGroup> _groups = [];
     private string _result = "";
@@ -96,7 +96,18 @@ public sealed class HardwareViewModel(IToolBackend backend, IUpdateTexts texts, 
     public IReadOnlyList<HardwareGroup> Groups { get => _groups; private set => Set(ref _groups, value); }
     private IEnumerable<HardwareRow> Rows => _groups.SelectMany(g => g.Rows);
 
-    public bool IsEmpty => !Rows.Any();
+    public bool IsEmpty => !Rows.Any() && !HasNpu;
+
+    // The neural processor has nothing to choose here.
+    private NpuInfo? _npu;
+    public bool HasNpu => _npu is not null;
+    public string NpuState => _npu is null ? "" : _npu.State == Devices.DeviceState.Error
+        ? string.Format((states ?? texts).Get("State_Error"), _npu.Problem) : (states ?? texts).Get("State_" + _npu.State);
+    public string NpuDetails => string.Join(" ", new[]
+    {
+        _npu is { Cores: > 0 } ? string.Format(texts.Get("NpuCores"), _npu.Cores) : "",
+        _npu?.Version is string v ? string.Format(texts.Get("NpuDriver"), v) : "",
+    }.Where(t => t.Length > 0));
     public bool CanSave => !IsBusy && Rows.Any(r => r.IsChanged);
     public bool CanReset => !IsBusy && Rows.Any(r => r.IsStored);
     public bool NeedsRestart => _saved || Rows.Any(r => r.WaitsForRestart);
@@ -107,11 +118,13 @@ public sealed class HardwareViewModel(IToolBackend backend, IUpdateTexts texts, 
     public bool HasResult => _result.Length > 0;
 
     // Is there anything to show on this computer?
-    public static bool MayShow(RemoteControl control) => RemoteControl.Settings.Any(control.IsOpen);
+    public static bool MayShow(RemoteControl control) => control.IsOpen(RemoteControl.HardwareNpu) || RemoteControl.Settings.Any(control.IsOpen);
 
     public Task LoadAsync() => RunAsync(async () =>
     {
         var state = await backend.GetHardwareAsync();
+        _npu = backend.Control.IsOpen(RemoteControl.HardwareNpu) ? state.Npu : null;
+        foreach (var name in new[] { nameof(HasNpu), nameof(NpuState), nameof(NpuDetails) }) Raise(name);
         // A choice that is not saved yet stays when only the page is opened again.
         if (!_isSaving && Rows.Any(r => r.IsChanged)) return;
         WasTakenBack = state.WasTakenBack;

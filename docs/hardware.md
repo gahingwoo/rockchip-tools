@@ -18,6 +18,11 @@ On one computer, as administrator (0 closes it); then start the window again:
 
 Closing one only hides it: a value somebody has chosen stays in the registry.
 
+## The NPU
+
+Below the settings, to look at only: the state of the NPU's device as on the Drivers page, the version of its
+driver, and how many cores the chip has. The function is `hardware-npu`, closed in the program; the page is there for it alone too.
+
 ## What is shown and written
 
 - **Default** comes from the file. `gpu.usbc_dp` has none: the driver decides by the board.

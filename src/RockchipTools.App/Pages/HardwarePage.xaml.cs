@@ -19,7 +19,8 @@ public sealed partial class HardwarePage : Page
 
     public HardwarePage()
     {
-        ViewModel = s_viewModel ??= new HardwareViewModel(App.Backend, s_texts, new PageTexts(Texts.Of("Updates")), Texts.Language);
+        ViewModel = s_viewModel ??= new HardwareViewModel(App.Backend, s_texts, new PageTexts(Texts.Of("Updates")), Texts.Language,
+            new PageTexts(Texts.Of("Drivers")));
         InitializeComponent();
         Loaded += async (_, _) =>
         {

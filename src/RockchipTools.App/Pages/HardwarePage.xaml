@@ -70,6 +70,24 @@
             <TextBlock x:Uid="/Hardware/DisplayNote" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasDisplay, Mode=OneWay}"
                        Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}" ItemTemplate="{StaticResource GroupTemplate}" IsTabStop="False" />
+            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasNpu, Mode=OneWay}">
+                <TextBlock Text="NPU" AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <Grid ColumnSpacing="16" Padding="0,10,0,10"
+                      BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock x:Uid="/Hardware/NpuName" TextWrapping="Wrap" />
+                        <TextBlock x:Uid="/Hardware/NpuUse" TextWrapping="Wrap"
+                                   Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.NpuDetails, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="HardwareNpuDetails"
+                                   Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.NpuState, Mode=OneWay}" AutomationProperties.AutomationId="HardwareNpuState" />
+                </Grid>
+            </StackPanel>
         </StackPanel>
         </Grid>
     </ScrollViewer>
