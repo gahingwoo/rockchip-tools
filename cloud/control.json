@@ -6,6 +6,46 @@
     {
       "function": "other-rk3588",
       "from": "0.1.2"
+    },
+    {
+      "function": "gpu.video_decode",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.video_av1",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.video_10bit",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.video_processor",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.vulkan",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.usbc_dp",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.hdmi_extend",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.hdmi_10bit",
+      "from": "0.1.4"
+    },
+    {
+      "function": "gpu.display_off_signal",
+      "from": "0.1.4"
+    },
+    {
+      "function": "hardware-npu",
+      "from": "0.1.4"
     }
   ],
   "notice": null
