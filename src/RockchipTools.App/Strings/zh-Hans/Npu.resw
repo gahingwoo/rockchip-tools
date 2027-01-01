@@ -43,4 +43,5 @@
   <data name="Installing" xml:space="preserve"><value>正在安装 Charsiu Desktop</value></data>
   <data name="Installed" xml:space="preserve"><value>Charsiu Desktop 已经装好。</value></data>
   <data name="NoModels.Text" xml:space="preserve"><value>还没有模型。在 Charsiu Desktop 或命令行里，可以从列表里选一个下载。</value></data>
+  <data name="Error_no_desktop" xml:space="preserve"><value>Charsiu Desktop 已经不在了，请重新安装。</value></data>
 </root>
