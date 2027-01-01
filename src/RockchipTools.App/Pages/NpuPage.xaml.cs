@@ -16,7 +16,7 @@ public sealed partial class NpuPage : Page
 
     public NpuPage()
     {
-        ViewModel = s_viewModel ??= new NpuViewModel(App.Backend, s_texts, new PageTexts(Texts.Of("Drivers")));
+        ViewModel = s_viewModel ??= new NpuViewModel(App.Backend, s_texts, new PageTexts(Texts.Of("Drivers")), new PageTexts(Texts.Of("Updates")));
         InitializeComponent();
         Loaded += async (_, _) =>
         {
@@ -41,7 +41,9 @@ public sealed partial class NpuPage : Page
 
     private void OnStopClick(object sender, RoutedEventArgs e) => ViewModel.StopTest();
 
-    private async void OnChatClick(object sender, RoutedEventArgs e) => await ViewModel.ChatAsync();
+    private async void OnDesktopClick(object sender, RoutedEventArgs e) => await ViewModel.DesktopAsync();
+
+    private async void OnConsoleClick(object sender, RoutedEventArgs e) => await ViewModel.ConsoleAsync();
 
     private async void OnRemoveClick(object sender, RoutedEventArgs e)
     {

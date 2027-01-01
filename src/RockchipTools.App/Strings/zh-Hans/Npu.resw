@@ -17,13 +17,9 @@
   <data name="Why_Off" xml:space="preserve"><value>有人在 Windows 里关掉了 NPU。请在设备管理器里启用。</value></data>
   <data name="Why_Error" xml:space="preserve"><value>驱动没有启动。请重启 Windows。还不行的话，在“更新”页更新驱动。</value></data>
   <data name="Why_Restart" xml:space="preserve"><value>重启 Windows 后，NPU 就可以用了。</value></data>
-  <data name="ChatDesktop" xml:space="preserve"><value>打开 Charsiu Desktop</value></data>
-  <data name="ChatConsole" xml:space="preserve"><value>在命令行里聊天</value></data>
-  <data name="DesktopNote.Text" xml:space="preserve"><value>Charsiu Desktop 是带窗口的聊天程序，可以在“更新”页安装。</value></data>
   <data name="ModelsHeader.Text" xml:space="preserve"><value>模型</value></data>
   <data name="Free" xml:space="preserve"><value>这块硬盘还剩 {0}。</value></data>
   <data name="InUse" xml:space="preserve"><value>正在使用。</value></data>
-  <data name="NoModels.Text" xml:space="preserve"><value>还没有模型。打开聊天后，可以从列表里选一个下载。</value></data>
   <data name="NoTools.Text" xml:space="preserve"><value>没有安装 charsiu。请重新运行 Rockchip Tools 的安装程序。</value></data>
   <data name="Test" xml:space="preserve"><value>测速</value></data>
   <data name="Remove" xml:space="preserve"><value>删除</value></data>
@@ -40,4 +36,11 @@
   <data name="Error_test_failed" xml:space="preserve"><value>没有测出结果。请用这个模型聊天，charsiu 会说明哪里有问题。</value></data>
   <data name="Error_no_charsiu" xml:space="preserve"><value>没有安装 charsiu。请重新运行 Rockchip Tools 的安装程序。</value></data>
   <data name="ErrorOther" xml:space="preserve"><value>没有成功（{0}）。</value></data>
+  <data name="InstallDesktop" xml:space="preserve"><value>安装 Charsiu Desktop</value></data>
+  <data name="OpenDesktop" xml:space="preserve"><value>打开 Charsiu Desktop</value></data>
+  <data name="Console.Content" xml:space="preserve"><value>打开命令行</value></data>
+  <data name="DesktopNote" xml:space="preserve"><value>Charsiu Desktop 是带窗口的聊天程序，命令行用的是同样的模型。</value></data>
+  <data name="Installing" xml:space="preserve"><value>正在安装 Charsiu Desktop</value></data>
+  <data name="Installed" xml:space="preserve"><value>Charsiu Desktop 已经装好。</value></data>
+  <data name="NoModels.Text" xml:space="preserve"><value>还没有模型。在 Charsiu Desktop 或命令行里，可以从列表里选一个下载。</value></data>
 </root>

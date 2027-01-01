@@ -156,7 +156,7 @@ function Test-HardwarePage([string]$lang) {
 # The NPU: a made-up test, and the question before a model goes.
 function Test-NpuPage([string]$lang) {
     $p = Start-Window @('--demo', '--page', 'Npu', '--lang', $lang) 6
-    foreach ($id in 'NpuState', 'NpuChat') { if (-not (Find-Ui $p $UI::AutomationIdProperty $id)) { throw "no $id on the NPU page" } }
+    foreach ($id in 'NpuState', 'NpuDesktop', 'NpuConsole') { if (-not (Find-Ui $p $UI::AutomationIdProperty $id)) { throw "no $id on the NPU page" } }
     $test, $delete = if ($lang -eq 'en-US') { 'Test speed', 'Delete' } else { [string][char[]](0x6D4B, 0x901F) -replace ' ', [string][char[]](0x5220, 0x9664) -replace ' ' }
     $name = 'Qwen3-0.6B-Q4_0'
     (Find-Ui $p $UI::NameProperty "$test $name").GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

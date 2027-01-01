@@ -13,6 +13,7 @@ whose NPU we have a driver for. The Hardware page then leaves its lines about th
 | Models | the `.gguf` files in charsiu's folder (`CHARSIU_MODELS`, `CHARSIU_HOME`, else `%LOCALAPPDATA%\charsiu\models`), each with its cache and step table |
 | Delete | `charsiu rm -f MODEL` |
 | Test speed | `charsiu run MODEL` with 64 tokens; the rate of its last line. No `staging` in that line: the CPU did it |
-| Chat | Charsiu Desktop, else `charsiu` in a console |
+| Charsiu Desktop | installed here, as the Updates page does it (`update-charsiu` can close that), then opened |
+| The command line | `charsiu` in a console |
 
 Delete and the test take a model of the list only, and not while `charsiu_run` or `charsiu_serve` runs.

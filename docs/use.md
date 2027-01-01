@@ -131,7 +131,7 @@ Compare each file with the SHA-256 on the release page.
 ## NPU page
 
 Whether the NPU works and what to do when it does not, the language models on this disk, and how fast each one is.
-**Test speed** takes one to two minutes the first time with a model. **Delete** takes the model and its cache away.
+It installs Charsiu Desktop, or opens charsiu on the command line. **Test speed** takes one to two minutes the first time with a model. **Delete** takes the model and its cache away.
 
 ## Monitor page
 

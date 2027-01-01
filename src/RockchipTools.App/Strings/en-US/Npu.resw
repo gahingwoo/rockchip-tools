@@ -17,13 +17,9 @@
   <data name="Why_Off" xml:space="preserve"><value>Somebody has turned the NPU off in Windows. Turn it on in the Device Manager.</value></data>
   <data name="Why_Error" xml:space="preserve"><value>The driver did not start. Restart Windows. When that does not help, update the drivers on the page Updates.</value></data>
   <data name="Why_Restart" xml:space="preserve"><value>Restart Windows, then the NPU is ready.</value></data>
-  <data name="ChatDesktop" xml:space="preserve"><value>Open Charsiu Desktop</value></data>
-  <data name="ChatConsole" xml:space="preserve"><value>Chat in a console</value></data>
-  <data name="DesktopNote.Text" xml:space="preserve"><value>Charsiu Desktop is a chat in a window of its own. You can install it on the page Updates.</value></data>
   <data name="ModelsHeader.Text" xml:space="preserve"><value>Models</value></data>
   <data name="Free" xml:space="preserve"><value>{0} free on this disk.</value></data>
   <data name="InUse" xml:space="preserve"><value>In use.</value></data>
-  <data name="NoModels.Text" xml:space="preserve"><value>There is no model yet. Chat offers a list to download one from.</value></data>
   <data name="NoTools.Text" xml:space="preserve"><value>charsiu is not installed. Run the setup of Rockchip Tools again.</value></data>
   <data name="Test" xml:space="preserve"><value>Test speed</value></data>
   <data name="Remove" xml:space="preserve"><value>Delete</value></data>
@@ -40,4 +36,11 @@
   <data name="Error_test_failed" xml:space="preserve"><value>The test gave no result. Try the model in a chat: charsiu says there what is wrong.</value></data>
   <data name="Error_no_charsiu" xml:space="preserve"><value>charsiu is not installed. Run the setup of Rockchip Tools again.</value></data>
   <data name="ErrorOther" xml:space="preserve"><value>This did not work ({0}).</value></data>
+  <data name="InstallDesktop" xml:space="preserve"><value>Install Charsiu Desktop</value></data>
+  <data name="OpenDesktop" xml:space="preserve"><value>Open Charsiu Desktop</value></data>
+  <data name="Console.Content" xml:space="preserve"><value>Open the command line</value></data>
+  <data name="DesktopNote" xml:space="preserve"><value>Charsiu Desktop is a chat in a window of its own. The command line has the same models.</value></data>
+  <data name="Installing" xml:space="preserve"><value>Installing Charsiu Desktop</value></data>
+  <data name="Installed" xml:space="preserve"><value>Charsiu Desktop is installed.</value></data>
+  <data name="NoModels.Text" xml:space="preserve"><value>There is no model yet. Charsiu Desktop and the command line offer a list to download one from.</value></data>
 </root>

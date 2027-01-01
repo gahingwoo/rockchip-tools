@@ -63,8 +63,10 @@ public sealed class NpuTests : IDisposable
 
     private static FakeBackend Backend(bool open = true) => new()
     {
-        Control = RemoteControl.Parse(System.Text.Encoding.UTF8.GetBytes(open ? """{"schema":1,"open":[{"function":"npu-page"}]}""" : """{"schema":1}"""), "0.1.5")!,
+        Control = Control(open ? """{"schema":1,"open":[{"function":"npu-page"}]}""" : """{"schema":1}"""),
     };
+
+    private static RemoteControl Control(string json) => RemoteControl.Parse(System.Text.Encoding.UTF8.GetBytes(json), "0.1.5")!;
 
     [Fact]
     public async Task ThePageTestsAndRemovesAModel()
@@ -73,11 +75,11 @@ public sealed class NpuTests : IDisposable
         Assert.True(NpuViewModel.MayShow(backend));
         Assert.False(NpuViewModel.MayShow(Backend(false)));
         Assert.False(NpuViewModel.MayShow(new FakeBackend { Control = backend.Control, HasNpu = false }));
-        var page = new NpuViewModel(backend, new Texts(), new Texts());
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
         await page.LoadAsync();
         Assert.Equal((true, "State_Works", "", "Cores 3 Driver 1.10.16.24 Temperature 51"), (page.Works, page.State, page.Why, page.Details));
         Assert.DoesNotContain("npu find", backend.Calls);
-        Assert.Equal((2, "2.6 GB InUse", "ChatConsole", true), (page.Models.Count, page.Models[0].Details, page.ChatText, page.LacksDesktop));
+        Assert.Equal((2, "2.6 GB InUse", "InstallDesktop", true), (page.Models.Count, page.Models[0].Details, page.DesktopText, page.CanConsole));
         var path = page.Models[1].Path;
         await page.TestAsync(path);
         Assert.Equal(("Speed Qwen3-0.6B-Q4_0 27.9", false, false), (page.Result, page.IsSlow, page.IsTesting));
@@ -99,11 +101,37 @@ public sealed class NpuTests : IDisposable
     }
 
     [Fact]
+    public async Task CharsiuDesktopIsInstalledHereAndThenOpened()
+    {
+        var backend = Backend();
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
+        await page.LoadAsync();
+        backend.InstallResult = new UpdateResult([new UpdateOutcome("charsiu", "hash_mismatch", false)], false, false);
+        await page.DesktopAsync();
+        Assert.Equal(("Error_hash_mismatch", "", false), (page.Error, page.Result, page.HasDesktop));
+        backend.InstallResult = null;
+        await page.DesktopAsync();
+        Assert.Contains("update install charsiu", backend.Calls);
+        Assert.Equal(("", "Installed", "OpenDesktop", false), (page.Error, page.Result, page.DesktopText, page.IsTesting));
+        await page.DesktopAsync();
+        await page.ConsoleAsync();
+        Assert.Equal(new[] { "npu desktop", "npu console" }, backend.Calls.TakeLast(2));
+        // The control file can close the installation, not the program.
+        var closed = new FakeBackend { Control = Control("""{"schema":1,"open":[{"function":"npu-page"}],"closed":[{"function":"update-charsiu","reason":{"en":"x","zh-Hans":"x"}}]}""") };
+        page = new NpuViewModel(closed, new Texts(), new Texts(), new Texts());
+        await page.LoadAsync();
+        Assert.Equal((false, "Error_closed"), (page.CanDesktop, page.DesktopNote));
+        closed.Npu = closed.Npu with { HasDesktop = true };
+        await page.LoadAsync();
+        Assert.Equal((true, "DesktopNote"), (page.CanDesktop, page.DesktopNote));
+    }
+
+    [Fact]
     public async Task AStoppedTestSaysNothing()
     {
         var backend = Backend();
         backend.StepDelay = TimeSpan.FromSeconds(30);
-        var page = new NpuViewModel(backend, new Texts(), new Texts());
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
         var load = page.LoadAsync();
         backend.StepDelay = TimeSpan.FromSeconds(30);
         await load;
@@ -125,7 +153,7 @@ public sealed class NpuTests : IDisposable
         var backend = Backend();
         backend.Npu = backend.Npu with { Device = null };
         backend.NpuFound = state is { } s ? new NpuInfo(s, 31, null, 3) : null;
-        var page = new NpuViewModel(backend, new Texts(), new Texts());
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
         await page.LoadAsync();
         Assert.Equal((says, why, false), (page.State, page.Why, page.Works));
     }

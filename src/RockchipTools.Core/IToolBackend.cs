@@ -86,8 +86,9 @@ public interface IToolBackend
     // A short answer from that model. Minutes, the first time. Cancelled: null.
     Task<NpuSpeed?> TestNpuAsync(string model, CancellationToken ct = default);
     Task RemoveModelAsync(string model, CancellationToken ct = default);
-    // Charsiu Desktop, else charsiu in a console.
-    void OpenChat();
+    // Charsiu Desktop, and charsiu in a console.
+    void OpenDesktop();
+    void OpenConsole();
 
     // The devices with our drivers. What is changed starts with the next restart.
     // An UpdateException says why something was not done.

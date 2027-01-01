@@ -187,6 +187,7 @@ public sealed class FakeBackend : IToolBackend
                 catch (OperationCanceledException) { }
             }
         }
+        if (InstallResult is null && versions.ContainsKey(Products.Charsiu) && !ct.IsCancellationRequested) Npu = Npu with { HasDesktop = true };
         return InstallResult ?? new UpdateResult(
             versions.Keys.Select(id => new UpdateOutcome(id, ct.IsCancellationRequested ? "cancelled" : null, false)).ToList(),
             versions.ContainsKey("drivers") && !ct.IsCancellationRequested, false);
@@ -280,7 +281,8 @@ public sealed class FakeBackend : IToolBackend
         return Task.CompletedTask;
     }
 
-    public void OpenChat() => Enter("npu chat");
+    public void OpenDesktop() => Enter("npu desktop");
+    public void OpenConsole() => Enter("npu console");
 
     public DeviceOverview Devices { get; set; } = new(
     [

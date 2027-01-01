@@ -14,7 +14,7 @@ public sealed record NpuModelRow(string Name, string Details, string Path, strin
 }
 
 // The NPU: does it run, what is on the disk for it, and how fast it is.
-public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpdateTexts states) : ViewModelBase
+public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpdateTexts states, IUpdateTexts updates) : ViewModelBase
 {
     private NpuOverview? _overview;
     private NpuInfo? _device;
@@ -56,9 +56,13 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
     public bool HasNoTools => _overview is { HasTools: false };
     public string Space => _overview?.FreeBytes is long f ? string.Format(texts.Get("Free"), ValueFormat.Bytes(f)) : "";
 
-    public bool CanChat => _overview is { HasTools: true } or { HasDesktop: true };
-    public string ChatText => texts.Get(_overview is { HasDesktop: true } ? "ChatDesktop" : "ChatConsole");
-    public bool LacksDesktop => _overview is { HasDesktop: false };
+    // Two ways to talk to a model: a window of its own, which is installed here, and the console.
+    public bool HasDesktop => _overview is { HasDesktop: true };
+    public string DesktopText => texts.Get(HasDesktop ? "OpenDesktop" : "InstallDesktop");
+    public bool CanDesktop => CanStart && (HasDesktop || (_overview is not null && Closed is null));
+    public bool CanConsole => CanStart && _overview is { HasTools: true };
+    private ControlText? Closed => backend.Control.Closed.GetValueOrDefault("update-charsiu");
+    public string DesktopNote => HasDesktop || Closed is null ? texts.Get("DesktopNote") : updates.Get("Error_closed");
 
     public bool IsTesting { get => _isTesting; private set { if (Set(ref _isTesting, value)) Raise(nameof(CanStart)); } }
     // One thing at a time.
@@ -68,7 +72,7 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
     public bool HasResult => _result.Length > 0;
     // The CPU did it: nothing to be content with.
     public bool IsSlow { get => _isSlow; private set => Set(ref _isSlow, value); }
-    public string Error => ErrorCode is string code ? texts.Get("Error_" + code) is { Length: > 0 } t ? t : string.Format(texts.Get("ErrorOther"), code) : "";
+    public string Error => ErrorCode is string code ? texts.Get("Error_" + code) is { Length: > 0 } t ? t : updates.Get("Error_" + code) is { Length: > 0 } u ? u : string.Format(texts.Get("ErrorOther"), code) : "";
     public bool HasError => ErrorCode is not null;
 
     public async Task LoadAsync()
@@ -130,9 +134,46 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
         Changed();
     }
 
-    public async Task ChatAsync()
+    public Task DesktopAsync() => HasDesktop ? OpenAsync(backend.OpenDesktop) : InstallDesktopAsync();
+
+    public Task ConsoleAsync() => OpenAsync(backend.OpenConsole);
+
+    private async Task OpenAsync(Action open)
     {
-        await RunAsync(() => { backend.OpenChat(); return Task.CompletedTask; });
+        await RunAsync(() => { open(); return Task.CompletedTask; });
+        Changed();
+    }
+
+    // The newest release, as the Updates page installs it.
+    private async Task InstallDesktopAsync()
+    {
+        if (!CanDesktop) return;
+        using var stop = _stop = new CancellationTokenSource();
+        Result = "";
+        ErrorCode = null;
+        Testing = texts.Get("Installing");
+        IsTesting = true;
+        Changed();
+        try
+        {
+            await RunAsync(async () =>
+            {
+                var all = await backend.GetUpdatesAsync(CheckMode.Now, stop.Token);
+                if (all.Items.FirstOrDefault(i => i.Id == Products.Charsiu)?.Available is not string version) throw new UpdateException(all.Error ?? "offline");
+                var progress = new Progress<UpdateProgress>(p => Testing = $"{texts.Get("Installing")}: {updates.Get("Step_" + p.Step)}{(p.Percent is int n ? $" {n} %" : "")}");
+                var done = await backend.InstallUpdatesAsync(new Dictionary<string, string> { [Products.Charsiu] = version }, progress, stop.Token);
+                if (done.Items.FirstOrDefault(i => i.Error is not null)?.Error is string error && error != "cancelled") throw new UpdateException(error);
+                await ReadAsync();
+                if (!HasDesktop) return;
+                IsSlow = false;
+                Result = texts.Get("Installed");
+            });
+        }
+        finally
+        {
+            _stop = null;
+            IsTesting = false;
+        }
         Changed();
     }
 
@@ -141,7 +182,7 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
         foreach (var name in new[]
         {
             nameof(State), nameof(Works), nameof(Why), nameof(HasWhy), nameof(Details), nameof(Models), nameof(HasModels), nameof(HasNoModels), nameof(HasNoTools),
-            nameof(Space), nameof(CanChat), nameof(ChatText), nameof(LacksDesktop), nameof(CanStart), nameof(Error), nameof(HasError),
+            nameof(Space), nameof(HasDesktop), nameof(DesktopText), nameof(CanDesktop), nameof(CanConsole), nameof(DesktopNote), nameof(CanStart), nameof(Error), nameof(HasError),
         }) Raise(name);
     }
 }

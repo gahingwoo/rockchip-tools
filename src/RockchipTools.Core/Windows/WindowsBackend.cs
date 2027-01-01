@@ -441,13 +441,14 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
         if (code != 0 || File.Exists(path)) throw new UpdateException("model_stays", string.Join(" | ", lines.TakeLast(3)));
     }, ct);
 
-    public void OpenChat()
+    public void OpenDesktop()
     {
-        if (_machine.CharsiuProgram is string program)
-        {
-            Process.Start(new ProcessStartInfo(program) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(program)! })?.Dispose();
-            return;
-        }
+        var program = _machine.CharsiuProgram ?? throw new UpdateException("no_desktop");
+        Process.Start(new ProcessStartInfo(program) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(program)! })?.Dispose();
+    }
+
+    public void OpenConsole()
+    {
         var command = Path.Combine(Path.GetDirectoryName(CharsiuScript ?? throw new UpdateException("no_charsiu"))!, "bin", "charsiu.cmd");
         Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), $"/k \"{command}\"")
             { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })?.Dispose();
