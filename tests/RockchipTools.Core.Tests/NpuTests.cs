@@ -168,6 +168,18 @@ public sealed class NpuTests : IDisposable
         Assert.Equal((true, "DesktopNote"), (page.CanDesktop, page.DesktopNote));
     }
 
+    // A ComboBox writes the first item back when its list is filled.
+    [Fact]
+    public async Task TheListDoesNotTakeTheChoiceAway()
+    {
+        var backend = Backend();
+        backend.Npu = backend.Npu with { Models = backend.Npu.Models.Select((m, i) => m with { InUse = i == 1 }).ToList() };
+        var page = new NpuViewModel(backend, new Texts(), new Texts(), new Texts());
+        page.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(page.ServerModels)) page.ServedModel = 0; };
+        await page.LoadAsync();
+        Assert.Equal(1, page.ServedModel);
+    }
+
     // Two programs cannot have the NPU: the second one waits for the first.
     [Fact]
     public async Task OpeningCharsiuDesktopEndsTheService()

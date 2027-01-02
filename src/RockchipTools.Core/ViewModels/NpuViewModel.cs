@@ -224,11 +224,17 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
 
     private void Changed()
     {
+        // A list that gets its items chooses the first one: that is nobody's choice.
+        var served = _served;
         foreach (var name in new[]
         {
             nameof(State), nameof(Works), nameof(Why), nameof(HasWhy), nameof(Details), nameof(Models), nameof(HasModels), nameof(HasNoModels), nameof(HasNoTools),
             nameof(Space), nameof(HasDesktop), nameof(DesktopText), nameof(CanDesktop), nameof(CanConsole), nameof(DesktopNote), nameof(IsServing), nameof(IsNotServing), nameof(ServerModels), nameof(ServedModel),
             nameof(CanServe), nameof(ServerText), nameof(CanStart), nameof(Error), nameof(HasError),
-        }) Raise(name);
+        })
+        {
+            if (name == nameof(ServedModel)) _served = served;
+            Raise(name);
+        }
     }
 }
