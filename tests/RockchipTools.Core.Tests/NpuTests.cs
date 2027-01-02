@@ -35,13 +35,16 @@ public sealed class NpuTests : IDisposable
         // The only one is what charsiu takes.
         Assert.Equal(new NpuModel("b", b, 100, true), Assert.Single(charsiu.Models()));
         Put(Path.Combine("models", "b.gguf.wcache"), 20);
+        // The RK3576 keeps the packed weights too.
+        Put(Path.Combine("models", "b.gguf.wcache.pk"), 30);
         Put(Path.Combine("models", "b.gguf.aclip"), 3);
         Put(Path.Combine("aclip", "b.gguf.0123.aclip"), 4);
         Put(Path.Combine("cache", "b.gguf-01234567.wcache"), 50);
+        Put(Path.Combine("cache", "b.gguf-01234567.wcache.pk"), 5);
         Put(Path.Combine("cache", "bb.gguf-01234567.wcache"), 1000);
         var a = Put(Path.Combine("models", "A.gguf"), 10);
         File.WriteAllText(Path.Combine(_home, "config.ini"), $"# path = no\n[pull]\npath = no\n[model]\npath = {b}\n");
-        Assert.Equal(new[] { new NpuModel("A", a, 10, false), new NpuModel("b", b, 177, true) }, charsiu.Models());
+        Assert.Equal(new[] { new NpuModel("A", a, 10, false), new NpuModel("b", b, 212, true) }, charsiu.Models());
         Assert.Equal(b, charsiu.Known(b));
         foreach (var other in new[] { Path.Combine(_home, "config.ini"), "b", Path.Combine(_home, "models", "c.gguf") })
             Assert.Equal("model_gone", Assert.Throws<UpdateException>(() => charsiu.Known(other)).Code);

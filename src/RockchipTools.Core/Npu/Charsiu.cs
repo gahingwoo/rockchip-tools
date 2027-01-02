@@ -55,9 +55,11 @@ public sealed partial class Charsiu(string home, string models)
             if (Directory.Exists(folder)) sum += new DirectoryInfo(folder).GetFiles(pattern).Sum(x => x.Length);
         }
         Add(models, f.Name + ".wcache");
+        Add(models, f.Name + ".wcache.pk");
         Add(models, f.Name + ".aclip");
         Add(Path.Combine(home, "aclip"), f.Name + ".*.aclip");
         Add(Path.Combine(home, "cache"), f.Name + "-*.wcache");
+        Add(Path.Combine(home, "cache"), f.Name + "-*.wcache.pk");
         return sum;
     }
 
