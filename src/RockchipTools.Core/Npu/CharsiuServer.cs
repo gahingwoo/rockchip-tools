@@ -71,7 +71,8 @@ public sealed class CharsiuServer(string userFolder)
         Directory.CreateDirectory(userFolder);
         var info = new ProcessStartInfo(Path.Combine(system, "cmd.exe"), $"/d /s /c \"\"{shell}\" {Charsiu.Arguments(script, "serve")} > \"{Log}\" 2>&1\"")
         {
-            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(script)!,
+            // Not the folder of charsiu: an update replaces it while the service is on.
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = userFolder,
         };
         // Not among the words: a name can have any character.
         info.Environment["CHARSIU_MODEL"] = model;

@@ -212,9 +212,23 @@ function Remove-OldApp {
     Say "$old removed"
 }
 
+# A program that was stopped lets go of its files a moment later. A console that
+# stands in a folder keeps only the folder itself: then an empty one is enough.
+function Clear-Place([string]$p) {
+    for ($i = 1; ; $i++) {
+        try { Remove-Tree $p; return }
+        catch {
+            if ((Test-Path -LiteralPath $p -PathType Container) -and -not @(Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue).Count) { return }
+            if ($i -ge 20) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
 function Install-Files([string]$Tools, [bool]$Monitor, [bool]$Npu) {
-    foreach ($f in $BundleFiles + 'setup') { Remove-Tree (Join-Path $Dir $f) }
-    Copy-Item -LiteralPath (Join-Path $Tools 'setup') -Destination (Join-Path $Dir 'setup') -Recurse -Force
+    foreach ($f in $BundleFiles + 'setup') { Clear-Place (Join-Path $Dir $f) }
+    # into $Dir, which also fills a folder that is still there
+    Copy-Item -LiteralPath (Join-Path $Tools 'setup') -Destination $Dir -Recurse -Force
     # an update brings the uninstaller of its version; the installer has written it already
     $u = Join-Path $Tools 'root\uninstall.exe'
     if (Test-Path -LiteralPath $u) { Copy-Item -LiteralPath $u -Destination $Dir -Force }
@@ -224,7 +238,7 @@ function Install-Files([string]$Tools, [bool]$Monitor, [bool]$Npu) {
             if (Test-Path -LiteralPath $s) { Copy-Item -LiteralPath $s -Destination $Dir -Force }
         }
     }
-    if ($Npu) { Copy-Item -LiteralPath (Join-Path $Tools 'npu') -Destination (Join-Path $Dir 'npu') -Recurse -Force }
+    if ($Npu) { Copy-Item -LiteralPath (Join-Path $Tools 'npu') -Destination $Dir -Recurse -Force }
 }
 
 switch ($Do) {
