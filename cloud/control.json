@@ -50,6 +50,10 @@
     {
       "function": "gpu.ddc_ci",
       "from": "0.1.4"
+    },
+    {
+      "function": "npu-page",
+      "from": "0.1.5"
     }
   ],
   "notice": null
