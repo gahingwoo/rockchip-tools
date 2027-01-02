@@ -218,7 +218,11 @@ function Clear-Place([string]$p) {
     for ($i = 1; ; $i++) {
         try { Remove-Tree $p; return }
         catch {
-            if ((Test-Path -LiteralPath $p -PathType Container) -and -not @(Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue).Count) { return }
+            if (Test-Path -LiteralPath $p -PathType Container) {
+                # Remove-Item stops at the first folder it cannot take, with files left in the others
+                Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+                if (-not @(Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue).Count) { return }
+            }
             if ($i -ge 20) { throw }
             Start-Sleep -Milliseconds 500
         }
