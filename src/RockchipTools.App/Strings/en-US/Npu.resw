@@ -54,7 +54,7 @@
   <data name="ServerStarts" xml:space="preserve"><value>Starting the service with {0}</value></data>
   <data name="ServerCharsiu" xml:space="preserve"><value>charsiu answers there already: somebody started it in a console. Close that first.</value></data>
   <data name="ServerOther" xml:space="preserve"><value>Another program uses this address, such as Ollama. Close it first.</value></data>
-  <data name="ServerNote.Text" xml:space="preserve"><value>Put this address into the program. As the key, type anything. Only this computer can reach it. The service goes on when this window is closed, and ends when you sign out of Windows. One program at a time can use the NPU, so Charsiu Desktop has to wait while the service is on.</value></data>
+  <data name="ServerNote.Text" xml:space="preserve"><value>Put this address into the program. As the key, type anything. Only this computer can reach it. The service goes on when this window is closed, and ends when you sign out of Windows. Charsiu Desktop 0.4.3 and later uses this service too.</value></data>
   <data name="ServerStopped" xml:space="preserve"><value>The service for other programs is off now: one program at a time can use the NPU, and Charsiu Desktop has it.</value></data>
   <data name="Copy.Content" xml:space="preserve"><value>Copy</value></data>
   <data name="Error_serve_failed" xml:space="preserve"><value>The service did not start. Close other programs to free memory, or take a smaller model.</value></data>

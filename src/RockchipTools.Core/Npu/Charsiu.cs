@@ -10,7 +10,11 @@ public sealed record NpuModel(string Name, string Path, long Bytes, bool InUse);
 
 // Device: null when no NPU runs with a driver; FindNpuAsync knows more, later.
 // HasTools: charsiu is here. HasDesktop: Charsiu Desktop is.
-public sealed record NpuOverview(NpuInfo? Device, int? Millicelsius, bool HasTools, bool HasDesktop, IReadOnlyList<NpuModel> Models, long? FreeBytes);
+public sealed record NpuOverview(NpuInfo? Device, int? Millicelsius, bool HasTools, bool HasDesktop, IReadOnlyList<NpuModel> Models, long? FreeBytes)
+{
+    // Since 0.4.3 Charsiu Desktop uses a service that is on, in place of a server of its own.
+    public bool DesktopShares { get; init; }
+}
 
 // OnNpu: false when charsiu took the CPU.
 public sealed record NpuSpeed(double PerSecond, bool OnNpu);

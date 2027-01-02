@@ -401,7 +401,8 @@ public sealed class WindowsBackend : IToolBackend, IDisposable
     public Task<NpuOverview> GetNpuAsync(CancellationToken ct = default) => Task.Run(() => new NpuOverview(
         NpuInfo.Of(_machine, new DeviceNodes()),
         Temperatures().FirstOrDefault(t => t.Place == "npu")?.Millicelsius,
-        CharsiuScript is not null, _machine.CharsiuProgram is not null, _charsiu.Models(), _charsiu.FreeBytes()), ct);
+        CharsiuScript is not null, _machine.CharsiuProgram is not null, _charsiu.Models(), _charsiu.FreeBytes())
+        { DesktopShares = ReleaseVersion.Parse(_machine.CharsiuVersion) is { } v && v.CompareTo(ReleaseVersion.Parse("0.4.3")!) >= 0 }, ct);
 
     public Task<NpuInfo?> FindNpuAsync(CancellationToken ct = default) => Task.Run(() => NpuInfo.Of(_devices.Get().Devices, _machine.Soc), ct);
 

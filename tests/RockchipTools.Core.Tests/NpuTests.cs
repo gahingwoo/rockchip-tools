@@ -185,7 +185,7 @@ public sealed class NpuTests : IDisposable
 
     // Two programs cannot have the NPU: the second one waits for the first.
     [Fact]
-    public async Task OpeningCharsiuDesktopEndsTheService()
+    public async Task OpeningAnOlderCharsiuDesktopEndsTheService()
     {
         var backend = Backend();
         backend.Npu = backend.Npu with { HasDesktop = true };
@@ -195,6 +195,12 @@ public sealed class NpuTests : IDisposable
         Assert.True(page.IsServing);
         await page.DesktopAsync();
         Assert.Equal((false, "ServerStopped", "", "npu desktop"), (page.IsServing, page.Result, page.Error, backend.Calls[^1]));
+        // Since 0.4.3 it uses the service.
+        backend.Npu = backend.Npu with { DesktopShares = true };
+        await page.LoadAsync();
+        await page.ServeAsync(true);
+        await page.DesktopAsync();
+        Assert.Equal((true, "", "", "npu desktop"), (page.IsServing, page.Result, page.Error, backend.Calls[^1]));
     }
 
     [Fact]

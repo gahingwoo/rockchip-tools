@@ -186,10 +186,10 @@ public sealed class NpuViewModel(IToolBackend backend, IUpdateTexts texts, IUpda
             await InstallDesktopAsync();
             return;
         }
-        // One program at a time has the NPU: Charsiu Desktop would wait for the service without an end.
-        var served = IsServing;
+        // One program at a time has the NPU: an older Charsiu Desktop would wait for the service without an end.
+        var served = IsServing && _overview is not { DesktopShares: true };
         if (served) await ServeAsync(false);
-        if (HasError || IsServing) return;
+        if (served && (HasError || IsServing)) return;
         await OpenAsync(backend.OpenDesktop);
         if (!served || HasError) return;
         IsSlow = false;
